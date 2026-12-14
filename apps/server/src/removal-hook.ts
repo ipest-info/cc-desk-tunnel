@@ -1,8 +1,10 @@
 // What the service tells Claude Code about a removal on one of the user's computers that its own check would ask
-// about there (removal-check.ts): to ask the user first, why, in the words the CLI uses for its own, and on which
-// computer. The service's sessions answer from their PreToolUse hook (claude.ts); a terminal's CLI runs this file as
-// a command hook (terminal-transcript.ts), which reads the hook's input on its standard input and writes the answer.
-// The hook never allows a command and never refuses one; one it cannot read it leaves as it is.
+// about there (removal-check.ts): that it is refused, why, in the words the CLI uses for its own, and on which
+// computer. Such a removal is refused outright, in every permission mode, and nobody can approve it: the user runs it
+// on that computer themselves if they want it. One the check cannot rule out, among commands nested too deep to read,
+// is asked about instead. The service's sessions answer from their PreToolUse hook (claude.ts); a terminal's CLI runs
+// this file as a command hook (terminal-transcript.ts), which reads the hook's input on its standard input and writes
+// the answer. The hook never allows a command; one it cannot read it leaves as it is.
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,21 +22,31 @@ export function removalReason(removal: Removal) {
     : `Dangerous removal of a system path: ${where}`;
 }
 
+// What Claude reads of a removal refused: that it did not run, that no one can let it, and what to do instead.
+export function removalRefusal(removal: Removal) {
+  return `${removalReason(removal)}. CC Desk Tunnel refuses this removal on the user's computers in every permission mode: it was not run, and it cannot be approved. Do not try to run it another way. If the user wants it done, tell them what it would remove and that they can run it themselves on that computer.`;
+}
+
 // The answer for a Bash or Monitor call, from the hook's input: `projectPath` is the session's project on its computer.
-export function removalAsk(input: unknown, projectPath?: string) {
+export function removalAnswer(input: unknown, projectPath?: string) {
   const command = (input as { tool_input?: { command?: unknown } } | null)?.tool_input?.command;
   // Every computer's host name begins `device`.
   if (typeof command !== 'string' || !command.includes('device')) return undefined;
   const removal = deviceRemoval(command, projectPath);
-  return removal
-    ? {
-        hookSpecificOutput: {
+  if (!removal) return undefined;
+  return {
+    hookSpecificOutput: removal.unchecked
+      ? {
           hookEventName: 'PreToolUse' as const,
           permissionDecision: 'ask' as const,
           permissionDecisionReason: removalReason(removal),
+        }
+      : {
+          hookEventName: 'PreToolUse' as const,
+          permissionDecision: 'deny' as const,
+          permissionDecisionReason: removalRefusal(removal),
         },
-      }
-    : undefined;
+  };
 }
 
 // Where Node keeps this file compiled for the terminals' hooks. Compiling it each time would add a few tenths of a
@@ -78,7 +90,7 @@ export function removalHookCommand(projectPath?: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const answer = removalAsk(JSON.parse(readFileSync(0, 'utf8')), process.argv[2] || undefined);
+    const answer = removalAnswer(JSON.parse(readFileSync(0, 'utf8')), process.argv[2] || undefined);
     if (answer) process.stdout.write(JSON.stringify(answer));
   } catch {
     // An input it cannot read leaves the command to the CLI.

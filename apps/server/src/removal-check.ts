@@ -3,9 +3,9 @@
 // classifier of auto mode makes of it (https://code.claude.com/docs/en/permission-modes#critical-paths). It looks for
 // them in the commands its tools run on this server. What Claude runs on one of the user's computers, the script on
 // the standard input of `ssh device-pwsh` or the command line after `ssh device`, is only data to `ssh` there, so the
-// service looks for the same removals in it here, against the same list of targets, and its hook has the CLI ask
-// about them (claude.ts, removal-hook.ts), the ones the CLI refuses outright too, so that the user decides. It
-// never allows anything. As the CLI's own check does, it sees the removals a command writes out, not those a script
+// service looks for the same removals in it here, against the same list of targets, and its hook has the CLI refuse
+// them outright, in every permission mode (claude.ts, removal-hook.ts); one it cannot rule out it has the CLI ask
+// about. It never allows anything. As the CLI's own check does, it sees the removals a command writes out, not those a script
 // works out as it runs, and what it cannot read it leaves to the CLI's permission flow.
 
 // A removal found: what it names, as written, and the host it was sent to.
@@ -340,39 +340,72 @@ const nested = (script: string, shell: Shell, context: Context, positional = con
     depth: context.depth + 1,
   });
 
+// Commands that run the rest of their words as a command, with their options that take a value: the letters of the
+// short ones and the names of the long ones. Every other option of theirs is a flag. Each has its own, so that a
+// letter that takes a value for one is not taken for another's flag: `nice -n 10` and `timeout -s KILL` take one,
+// while `sudo -n`, `sudo -s` and `sudo -k` are flags, and the word after them is the command.
+const WRAPPERS: Record<string, { short: string; long: string[] }> = {
+  sudo: {
+    short: 'CDgprRtTuU',
+    long: [
+      'chdir',
+      'chroot',
+      'close-from',
+      'command-timeout',
+      'group',
+      'host',
+      'other-user',
+      'prompt',
+      'role',
+      'type',
+      'user',
+    ],
+  },
+  command: { short: '', long: [] },
+  builtin: { short: '', long: [] },
+  exec: { short: 'a', long: [] },
+  nohup: { short: '', long: [] },
+  time: { short: 'fo', long: ['format', 'output'] },
+  nice: { short: 'n', long: ['adjustment'] },
+  timeout: { short: 'ks', long: ['kill-after', 'signal'] },
+  env: { short: 'CSu', long: ['chdir', 'split-string', 'unset'] },
+  busybox: { short: '', long: [] },
+  sshpass: { short: 'dfpP', long: [] },
+};
+
+// How many words an option of a wrapper takes, itself among them: two when it takes a value written apart from it,
+// as `-u root` or `--user root`; one when it is a flag, or its value is joined to it, as `-uroot` and `--user=root`.
+// In a group of short options, `-nu root`, a letter that takes a value takes the rest of the group or the next word.
+function optionWords(option: string, wrapper: { short: string; long: string[] }) {
+  if (option.startsWith('--'))
+    return !option.includes('=') && wrapper.long.includes(option.slice(2)) ? 2 : 1;
+  for (let at = 1; at < option.length; at++)
+    if (wrapper.short.includes(option[at])) return at === option.length - 1 ? 2 : 1;
+  return 1;
+}
+
 // Commands that run the rest of their words as a command, and how many of the words after them are their own.
 function commandWord(words: Word[], from: number): number | undefined {
   let index = from;
   while (index < words.length) {
-    const text = literal(words[index]);
-    // Variables set for the command alone.
-    if (text !== undefined && /^[A-Za-z_][A-Za-z0-9_]*=/.test(text)) {
+    // Variables set for the command alone, whatever their value: `NAME=text`, `NAME="$OTHER"` or `NAME=$(pwd)`.
+    const first = words[index][0];
+    if (first && 'text' in first && !first.quoted && /^[A-Za-z_][A-Za-z0-9_]*=/.test(first.text)) {
       index++;
       continue;
     }
     const name = commandName(words[index]);
-    if (
-      [
-        'sudo',
-        'command',
-        'builtin',
-        'exec',
-        'nohup',
-        'time',
-        'nice',
-        'timeout',
-        'env',
-        'busybox',
-        'sshpass',
-      ].includes(name)
-    ) {
+    const wrapper = Object.hasOwn(WRAPPERS, name) ? WRAPPERS[name] : undefined;
+    if (wrapper) {
       index++;
       while (index < words.length) {
         const option = literal(words[index]);
         if (option === undefined || !option.startsWith('-')) break;
-        const values =
-          name === 'sshpass' ? ['-p', '-f', '-d', '-P'] : ['-u', '-g', '-n', '-s', '-k'];
-        index += values.includes(option) && name !== 'env' ? 2 : 1;
+        if (option === '--') {
+          index++;
+          break;
+        }
+        index += optionWords(option, wrapper);
       }
       // `timeout` takes how long first, `env` variables.
       if (name === 'timeout' && index < words.length) index++;

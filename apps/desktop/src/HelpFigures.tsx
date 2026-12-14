@@ -101,15 +101,16 @@ export default function Figure({
           note={t('help:figures.runsOn', { device: other })}
         />
       );
-    // A safety check's card in Auto approval: the removal, why it is asked about, and the time left to answer.
+    // A safety check's card in Auto approval: a removal on another computer nested too deep for the service to rule
+    // out (one it finds is refused without a card), why it is asked about, and the time left to answer.
     case 'safety-approval':
       return (
         <Approval
           tool="Bash"
-          command={`ssh device-${slug(other)}-bash  # rm -rf ~`}
+          command={`ssh device-${slug(other)}-bash  # bash -c "bash -c '… rm -rf ~ …'"`}
           device={other}
           note=""
-          safety={`Dangerous rm operation on critical path: ~ (on device-${slug(other)}-bash)`}
+          safety={`Dangerous rm operation not ruled out — commands nested too deep to check: bash -c "bash -c '…'" (on device-${slug(other)}-bash)`}
         />
       );
     case 'modes':

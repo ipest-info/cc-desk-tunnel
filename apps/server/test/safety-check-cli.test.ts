@@ -118,8 +118,8 @@ test(
 );
 
 // A removal Claude sends to one of the user's computers, which the CLI's own check never sees: the service has the CLI
-// ask about it in any mode, bypassing permissions too, as that check would, and passes on that it stands for the
-// check. A removal of the project's build output there is asked about as the mode has it, and is no safety check.
+// refuse it in any mode, bypassing permissions too, before anyone is asked, and Claude is told it cannot be approved.
+// A removal of the project's build output there is asked about as the mode has it, and is no safety check.
 // `disableAllHooks` in the user's settings, which Claude can write too, turns off the user's own hooks, not this one.
 for (const [permissionMode, disabled] of [
   ['default', false],
@@ -127,7 +127,7 @@ for (const [permissionMode, disabled] of [
   ['bypassPermissions', true],
 ] as const)
   test(
-    `a removal of the home folder on one of the user's computers is asked about as a safety check (${permissionMode}${disabled ? ', hooks disabled' : ''})`,
+    `a removal of the home folder on one of the user's computers is refused (${permissionMode}${disabled ? ', hooks disabled' : ''})`,
     { skip },
     async () => {
       const home = mkdtempSync(join(tmpdir(), 'safety-cli-'));
@@ -155,7 +155,10 @@ for (const [permissionMode, disabled] of [
           ? ["ssh device-bash <<'SH'\ncd /home/alex/app && rm -rf dist\nSH"]
           : []),
       ];
+      const told: string[] = [];
       const model = await scriptedModel((request) => {
+        if (request.tools?.length)
+          for (const result of results(request)) told.push(JSON.stringify(result.content));
         const command = commands[turns(request)];
         return command ? [{ tool: 'Bash', input: { command } }] : [{ text: '好了。' }];
       });
@@ -190,17 +193,17 @@ for (const [permissionMode, disabled] of [
             controls: {},
           },
         );
-        assert.equal(asked.length, commands.length, JSON.stringify(asked));
+        // Nobody was asked about the removal: only about the build output's, where the mode asks.
+        assert.equal(asked.length, commands.length - 1, JSON.stringify(asked));
         assert.doesNotMatch(ssh.sent(), /rm ~/);
         // The setting is read: the user's own hook did not run.
         if (disabled) assert.ok(!existsSync(ownHook));
-        assert.equal(asked[0]!.safetyCheck, true);
-        assert.equal(
-          asked[0]!.reason,
-          'Dangerous rm operation on critical path: ~ (on device-bash)',
+        assert.match(
+          told[0] ?? '',
+          /Dangerous rm operation on critical path: ~ \(on device-bash\)\. .*cannot be approved/,
         );
         if (permissionMode === 'default')
-          assert.equal(asked[1]!.safetyCheck, undefined, JSON.stringify(asked[1]));
+          assert.equal(asked[0]!.safetyCheck, undefined, JSON.stringify(asked[0]));
       } finally {
         await model.close();
         rmSync(home, { recursive: true, force: true });
@@ -261,7 +264,7 @@ test(
 
 // A subagent's commands pass the same check: the hook the service gives the CLI runs for them too.
 test(
-  "a subagent's removal on one of the user's computers is asked about as well",
+  "a subagent's removal on one of the user's computers is refused as well",
   { skip },
   async () => {
     const home = mkdtempSync(join(tmpdir(), 'safety-cli-'));
@@ -317,8 +320,7 @@ test(
           controls: {},
         },
       );
-      assert.equal(asked.length, 1, JSON.stringify(asked));
-      assert.equal(asked[0]!.safetyCheck, true);
+      assert.equal(asked.length, 0, JSON.stringify(asked));
       assert.doesNotMatch(ssh.sent(), /rm ~/);
       assert.match(ssh.sent(), /ls dist/);
     } finally {
@@ -330,7 +332,8 @@ test(
 
 // In the auto and bypassPermissions modes a removal's prompt has a time limit, as Claude Code's own has in its
 // terminal; asking otherwise waits. One that runs out, or is not shown after too many have, tells Claude it was not run
-// and what to do instead.
+// and what to do instead. On one of the user's computers the prompt is that of a removal the check cannot rule out,
+// nested deeper than it reads: one it finds is refused without one.
 for (const permissionMode of ['default', 'auto', 'bypassPermissions'] as const)
   test(
     `a removal's prompt is timed only where Claude Code times its own (${permissionMode})`,
@@ -340,7 +343,9 @@ for (const permissionMode of ['default', 'auto', 'bypassPermissions'] as const)
       const ssh = standIn(home);
       const sessionId = randomUUID();
       // The service's own check, and Claude Code's on the server, where `rm ~` removes no folder.
-      const commands = ["ssh device-bash <<'SH'\nrm ~\nSH", 'rm ~'];
+      let nested = 'rm ~';
+      for (let depth = 0; depth < 8; depth++) nested = `bash -c ${JSON.stringify(nested)}`;
+      const commands = [`ssh device-bash <<'SH'\n${nested}\nSH`, 'rm ~'];
       const told: string[] = [];
       const model = await scriptedModel((request) => {
         if (!request.tools?.length) return [{ text: '好了。' }];
@@ -392,10 +397,7 @@ for (const permissionMode of ['default', 'auto', 'bypassPermissions'] as const)
         );
         if (permissionMode === 'default') return;
         assert.match(told[0] ?? '', /NOT run/);
-        assert.match(
-          told[0] ?? '',
-          /Dangerous rm operation on critical path: ~ \(on device-bash\)/,
-        );
+        assert.match(told[0] ?? '', /Dangerous rm operation not ruled out/);
         assert.doesNotMatch(told[0] ?? '', /unanswered 3 times/);
         if (permissionMode === 'bypassPermissions')
           assert.match(

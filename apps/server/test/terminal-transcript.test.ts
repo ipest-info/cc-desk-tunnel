@@ -701,8 +701,8 @@ test('the hooks file is read as it grows, and says what the CLI is doing', (t) =
 });
 
 // A removal on one of the user's computers that the CLI's own check would ask about there: the terminal's CLI runs the
-// service's hook before each Bash or Monitor command, which has it ask about such a removal and leaves the rest.
-test("a terminal's settings have the CLI ask about a removal on one of the user's computers", () => {
+// service's hook before each Bash or Monitor command, which has it refuse such a removal and leaves the rest.
+test("a terminal's settings have the CLI refuse a removal on one of the user's computers", () => {
   const directory = mkdtempSync(join(tmpdir(), 'terminal-removal-'));
   try {
     const provider = join(directory, 'provider.json');
@@ -734,13 +734,13 @@ test("a terminal's settings have the CLI ask about a removal on one of the user'
       execFileSync('sh', ['-c', command], {
         input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_input: { command: script } }),
       }).toString();
-    assert.deepEqual(JSON.parse(answer(`ssh device-bash <<'SH'\nrm -rf "/home/alex/it's"\nSH`)), {
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'ask',
-        permissionDecisionReason: `Dangerous rm operation on critical path: /home/alex/it's (on device-bash)`,
-      },
-    });
+    const refused = JSON.parse(answer(`ssh device-bash <<'SH'\nrm -rf "/home/alex/it's"\nSH`));
+    assert.equal(refused.hookSpecificOutput.hookEventName, 'PreToolUse');
+    assert.equal(refused.hookSpecificOutput.permissionDecision, 'deny');
+    assert.match(
+      refused.hookSpecificOutput.permissionDecisionReason,
+      /^Dangerous rm operation on critical path: \/home\/alex\/it's \(on device-bash\)\. .*cannot be approved/,
+    );
     assert.equal(answer(`ssh device-bash <<'SH'\nrm -rf "/home/alex/it's/dist"\nSH`), '');
     assert.equal(answer('rm -rf ~'), '');
   } finally {

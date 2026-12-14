@@ -32,7 +32,7 @@ import { loginOf, nativeCapabilities, nativeMetrics, Quotas } from './native-con
 import type { NativeInput } from './native-input.ts';
 import { readNativeSettings } from './native-settings.ts';
 import { questionTally } from './question.ts';
-import { removalAsk } from './removal-hook.ts';
+import { removalAnswer } from './removal-hook.ts';
 import { countdownOff } from './approval-countdown.ts';
 import { children, expendable } from './memory.ts';
 import { failedInjectedMcps } from './mcp.ts';
@@ -433,15 +433,23 @@ export async function runClaude(
         settingSources: ['user', 'project', 'local'],
         hooks: {
           // Claude Code asks about a removal of a drive, a home folder or the project in any permission mode, but sees
-          // none in a command for one of the user's computers, which it hands to `ssh`; this has it ask all the same.
+          // none in a command for one of the user's computers, which it hands to `ssh`; this refuses such a removal
+          // there outright, and asks about one it cannot rule out (removal-hook.ts).
           PreToolUse: [
             {
               matcher: 'Bash|Monitor',
               hooks: [
                 async (input) => {
                   try {
-                    const answer = removalAsk(input, run.execution ? run.projectPath : undefined);
-                    if (answer && 'tool_use_id' in input) guarded.add(input.tool_use_id);
+                    const answer = removalAnswer(
+                      input,
+                      run.execution ? run.projectPath : undefined,
+                    );
+                    if (
+                      answer?.hookSpecificOutput.permissionDecision === 'ask' &&
+                      'tool_use_id' in input
+                    )
+                      guarded.add(input.tool_use_id);
                     return answer ?? {};
                   } catch {
                     return {};
