@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
+import { selfSignedService } from './fixtures/self-signed-service.mjs';
 
 const require = createRequire(import.meta.url);
 const terminal = pathToFileURL(join(import.meta.dirname, '../src/terminal.mjs')).href;
@@ -153,6 +154,60 @@ test(
     assert.deepEqual(JSON.parse(readFileSync(join(directory, 'config.json'), 'utf8')).waits, {
       ssh: 30,
     });
+  },
+);
+
+// `ccdt login` in a terminal, to a self-signed service and without a fingerprint: the fingerprint is asked for, one
+// mistyped is asked for again, and the line openssl prints is taken as it is pasted, then kept with the service.
+test(
+  'in a real terminal, ccdt login asks for the fingerprint of a self-signed certificate',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const pty = require('node-pty');
+    const service = await selfSignedService(t);
+    const directory = mkdtempSync(join(tmpdir(), 'ccdt-pin-'));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const child = pty.spawn(
+      process.execPath,
+      [join(import.meta.dirname, '../bin/ccdt.mjs'), 'login', service.url, '--no-save'],
+      {
+        cols: 200,
+        rows: 30,
+        cwd: directory,
+        env: {
+          ...process.env,
+          CCDT_CONFIG_DIR: directory,
+          CCDT_TOKEN: 's'.repeat(32),
+          APPDATA: directory,
+          XDG_CONFIG_HOME: directory,
+        },
+        name: 'xterm-256color',
+      },
+    );
+    let screen = '';
+    child.onData((data) => (screen += data));
+    const exited = new Promise((resolve) => child.onExit(resolve));
+    // A test that fails part way leaves no terminal behind to keep the run going.
+    t.after(() => child.kill('SIGKILL'));
+    const until = async (pattern) => {
+      for (let i = 0; i < 100 && !pattern.test(screen); i++)
+        await new Promise((r) => setTimeout(r, 100));
+      assert.match(screen, pattern);
+    };
+    await until(/服务证书指纹（SHA256，Esc 取消）：/);
+    assert.match(screen, /服务证书不是受信任的机构签发的。/);
+    assert.match(screen, /sudo cc-desk-tunnel connection/);
+    assert.doesNotMatch(screen, /已登录/);
+    child.write('AB:CD\r');
+    await until(/这不是 SHA256 指纹/);
+    child.write(`sha256 Fingerprint=${service.fingerprint}\r`);
+    await until(/已登录 wss:/);
+    assert.equal((await exited).exitCode, 0);
+    const saved = JSON.parse(readFileSync(join(directory, 'config.json'), 'utf8'));
+    assert.deepEqual(
+      saved.servers.map(({ url, fingerprint }) => ({ url, fingerprint })),
+      [{ url: service.url, fingerprint: service.fingerprint }],
+    );
   },
 );
 

@@ -74,7 +74,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 ccdt login
 ```
 
-用方向键在图形客户端保存的服务端里选一个（按它的连接名列出，已登录的会标出），地址和证书指纹取自它的设置，只需要输入服务凭据（与图形客户端填的相同，输入时不显示）。最后一项“输入其他地址…”用来登录图形客户端没有保存的服务端；也可以直接写上地址：`ccdt login wss://<服务器>:8787/ws --fingerprint <证书指纹>`。还没有登录过任何服务端时，直接运行 `ccdt` 也会先进入登录。
+用方向键在图形客户端保存的服务端里选一个（按它的连接名列出，已登录的会标出），地址和证书指纹取自它的设置，只需要输入服务凭据（与图形客户端填的相同，输入时不显示）。最后一项“输入其他地址…”用来登录图形客户端没有保存的服务端；也可以直接写上地址：`ccdt login wss://<服务器>:8787/ws --fingerprint <证书指纹>`。服务端用自签证书（安装时没有域名）而没有写指纹时，`ccdt login` 会在终端里要你粘贴指纹：在服务器上运行 `sudo cc-desk-tunnel connection` 查看，带不带冒号都可以，整行粘贴 openssl 打印的 `sha256 Fingerprint=…` 也可以；不在终端里运行时则提示改用 `--fingerprint`。还没有登录过任何服务端时，直接运行 `ccdt` 也会先进入登录。
 
 凭据按系统的方式保存：Windows 的 DPAPI、macOS 的钥匙串、Linux 的 Secret Service（GNOME Keyring、KWallet）。没有这些，或者它们用不了时（例如通过 SSH 登录、没有图形界面的 Linux 服务器，或 SSH 会话里锁着的钥匙串），存进只有当前账户能读的设置文件，登录时会说明。不想保存时加 `--no-save`，之后用 `CCDT_TOKEN` 环境变量提供。
 

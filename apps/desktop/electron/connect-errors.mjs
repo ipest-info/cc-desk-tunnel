@@ -32,6 +32,14 @@ export function passing(error) {
     )
   );
 }
+// Whether `words`, what controlFailure said, is a certificate no authority vouches for, such as the self-signed one
+// of an installation without a domain: the fingerprint the installation gave is what lets it be trusted.
+export const wantsFingerprint = (words) =>
+  words?.key === 'desktop:connect.lines' &&
+  words.params?.what?.key === 'desktop:connect.untrusted.what';
+// What went wrong in `words`, a phrase of controlFailure's, without what to check.
+export const failureWhat = (words) =>
+  words?.key === 'desktop:connect.lines' ? words.params?.what : words;
 // The control connection to `target` (host:port) failed with `error`; `proxy` is the system proxy it went through.
 export function controlFailure(error, target, proxy) {
   const code = String(error?.code ?? '');
