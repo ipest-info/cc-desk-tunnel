@@ -493,10 +493,23 @@ export class SessionStore {
   // What a computer reports of a project's Git remote. Projects with the same one share a memory from then, those
   // the user linked or took out of a group aside: one that has none, or is the only one with its remote, keeps its
   // own memory. Says whether anything changed.
+  // The remote is recorded together with the grouping, or not at all, so that a grouping that failed half-way (a
+  // memory file that could not be copied) is tried again with the next report; copying the memory again is harmless.
   remote(deviceId: string, path: string, remote: string | null) {
     if (!this.isProject(deviceId, path)) return false;
+    if ((this.memoryRow(deviceId, path)?.remote ?? null) === remote) return false;
+    this.database.exec('BEGIN');
+    try {
+      const changed = this.recordRemote(deviceId, path, remote);
+      this.database.exec('COMMIT');
+      return changed;
+    } catch (error) {
+      this.database.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  private recordRemote(deviceId: string, path: string, remote: string | null) {
     const before = this.memoryRow(deviceId, path);
-    if ((before?.remote ?? null) === remote) return false;
     this.database
       .prepare(
         `INSERT INTO project_memory (device_id, path_key, remote) VALUES (?, ?, ?)

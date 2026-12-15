@@ -23,7 +23,7 @@ export type Removal = {
 
 // How deep the check follows commands run by other commands; past that, one that names a removal is asked about.
 const DEPTH = 6;
-const REMOVES = /(^|[^w.-])(rm|rmdir|rd|del|erase|ri|remove-item)([^w.-]|$)/i;
+const REMOVES = /(^|[^\w.-])(rm|rmdir|rd|del|erase|ri|remove-item)([^\w.-]|$)/i;
 const unchecked = (text: string, host: string): Removal | undefined =>
   REMOVES.test(text)
     ? { target: text.trim().replace(/\s+/g, ' ').slice(0, 120), host, rm: true, unchecked: true }
@@ -52,6 +52,14 @@ type Context = {
   directories: Set<string>;
   // The directories `pushd` left.
   stack: (Place | undefined)[];
+  // Where `cd -` goes: the directory before the last change, none when it cannot be told; absent while there was
+  // none, when `cd -` fails and stays.
+  oldpwd?: { place: Place | undefined };
+  // Whether `set -e` has the script end at a command that fails.
+  errexit?: boolean;
+  // How many more times a script is followed both ways past a `cd` that may fail (`walkSh`), shared by the scripts
+  // nested in it, so that the check takes time in proportion to the script still.
+  forks?: { left: number };
   // Whether something gives the positional parameters `$1` and `$@` values: a function, `set --`, or the arguments
   // after the script of `bash -c`.
   positional: boolean;
@@ -196,7 +204,14 @@ function serverScript(
           if (found) return found;
         }
     const at = commandWord(words, 0);
-    if (at === undefined || commandName(words[at]) !== 'ssh') continue;
+    if (at === undefined) continue;
+    // A command the server's shell runs in a shell of its own: `bash -c '…'`, `eval '…'`, `bash <<'SH'`.
+    const runs = serverRuns(commandName(words[at]), words.slice(at + 1), input, assigned, stdinOf);
+    for (const text of runs) {
+      const found = serverScript(text, project, depth + 1);
+      if (found) return found;
+    }
+    if (commandName(words[at]) !== 'ssh') continue;
     const target = sshTarget(words.slice(at + 1));
     if (!target) continue;
     // What `ssh` reads from its standard input: here-documents, or the output of `cat` or `echo` piped to it.
@@ -219,7 +234,9 @@ function serverScript(
         stdin.push(escapes(args.length ? args.join(/\\n/.test(format) ? '\n' : ' ') : format));
       }
     }
-    const remote = target.command.map((word) => serverText(word, assigned)).join(' ');
+    const line = target.command.map((word) => serverText(word, assigned)).join(' ');
+    // With both, `ssh` refuses to run either; each is read all the same.
+    const remotes = [line, target.given ?? ''].filter((text) => text.trim());
     const home = project && homeOf(project);
     // An SSH command starts in the home folder.
     const context = (): Context => ({
@@ -231,26 +248,56 @@ function serverScript(
       stack: [],
       positional: false,
       depth: 0,
+      forks: { left: FORKS },
     });
     // A host named after a shell runs its script in that shell; the computer's own name runs a command line, in cmd.exe
     // on Windows and the login shell elsewhere, either of which is read here.
-    const shell = /-pwsh$/i.test(target.host)
-      ? 'ps'
-      : /-(bash|zsh)$/i.test(target.host)
-        ? 'sh'
-        : undefined;
+    const shell = target.overridden
+      ? undefined
+      : /-pwsh$/i.test(target.host)
+        ? 'ps'
+        : /-(bash|zsh)$/i.test(target.host)
+          ? 'sh'
+          : undefined;
+    // A command line that starts PowerShell has it read the standard input, as `pwsh -Command -` does.
+    const powershell = remotes.some((text) =>
+      /(^|[\s;&|"'\\/])(pwsh|powershell)(\.exe)?\b/i.test(text),
+    );
     const scripts: [string, Shell][] = shell
       ? stdin.map((text) => [text, shell])
-      : [remote, ...stdin].flatMap((text): [string, Shell][] => [
-          [text, 'cmd'],
-          [text, 'sh'],
-        ]);
+      : [
+          ...remotes.flatMap((text): [string, Shell][] => [
+            [text, 'cmd'],
+            [text, 'sh'],
+          ]),
+          ...stdin.flatMap((text): [string, Shell][] => [
+            [text, 'cmd'],
+            [text, 'sh'],
+            ...(powershell ? [[text, 'ps'] as [string, Shell]] : []),
+          ]),
+        ];
     for (const [text, kind] of scripts) {
       const found = scan(text, kind, context());
       if (found) return found;
     }
   }
   return undefined;
+}
+
+// The scripts a command on the server runs in another shell of its own: what `bash -c` and the like are given, what
+// `eval` makes of its words, the here-document or string a shell reads without a script named.
+function serverRuns(
+  name: string,
+  args: Word[],
+  input: Input[],
+  assigned: Set<string>,
+  stdinOf: (inputs: Input[]) => string[],
+): string[] {
+  if (name === 'eval') return [args.map((word) => serverText(word, assigned)).join(' ')];
+  if (!SHELLS.includes(name)) return [];
+  const at = args.findIndex((word) => /^-[a-z]*c[a-z]*$/.test(literal(word) ?? ''));
+  if (at >= 0) return args[at + 1] ? [serverText(args[at + 1]!, assigned)] : [];
+  return args.some((word) => !/^-/.test(literal(word) ?? '-')) ? [] : stdinOf(input);
 }
 
 // The host and the command line of an `ssh` to one of the user's computers, whose host names all begin `device`.
@@ -292,10 +339,14 @@ function sshTarget(args: Word[]) {
       const value = [...option.slice(1)].findIndex((letter) => SSH_VALUES.has(letter));
       at += value >= 0 && value === option.length - 2 ? 2 : 1;
     }
-    const command = args.slice(at);
+    // Given on the command line, the option takes the place of the one a shell's host has (tunnel.ts): the command it
+    // names, or with `none` the command line, runs in the computer's own shell, which reads the standard input too.
+    const none = given !== undefined && /^\s*none\s*$/i.test(given);
     return {
       host,
-      command: command.length || !given ? command : [[{ text: given, quoted: true }]],
+      command: args.slice(at),
+      ...(given !== undefined ? { overridden: true } : {}),
+      ...(given !== undefined && !none ? { given } : {}),
     };
   }
   return undefined;
@@ -308,18 +359,7 @@ function scan(script: string, shell: Shell, context: Context): Removal | undefin
   if (shell === 'sh') {
     if (/(^|[\s;&|(){}])([A-Za-z_][\w-]*\s*\(\s*\)|function\s+[\w-]+|set\s+--?\s)/.test(script))
       context.positional = true;
-    // The current directory of each subshell the commands are in.
-    const outer: (Place | undefined)[] = [];
-    for (const { words, input, subshell } of lexSh(script)) {
-      while (outer.length > subshell) context.cwd = outer.pop();
-      while (outer.length < subshell) outer.push(context.cwd);
-      const found = shCommand(
-        words,
-        context,
-        input.map((item) => item.text),
-      );
-      if (found) return found;
-    }
+    return walkSh(lexSh(script), 0, context, []);
   } else if (shell === 'ps') {
     for (const words of lexPs(script)) {
       const found = psCommand(words, context);
@@ -331,6 +371,74 @@ function scan(script: string, shell: Shell, context: Context): Removal | undefin
       if (found) return found;
     }
   return undefined;
+}
+// How many times a script is followed both ways, past a `cd` that may fail; past that, where it is cannot be told.
+const FORKS = 8;
+// The commands of a sh script from `from` on, `outer` the current directory of each subshell they are in. A `cd` that
+// fails leaves the script where it was, and unless only its success lets them run, or `set -e` ends the script there,
+// the commands after it run there too: `cd build; rm -rf *` empties the folder it started in when there is no `build`.
+function walkSh(
+  commands: ShCommand[],
+  from: number,
+  context: Context,
+  outer: (Place | undefined)[],
+): Removal | undefined {
+  for (let index = from; index < commands.length; index++) {
+    const { words, input, subshell } = commands[index]!;
+    while (outer.length > subshell) context.cwd = outer.pop();
+    while (outer.length < subshell) outer.push(context.cwd);
+    const before = { cwd: context.cwd, stack: context.stack, oldpwd: context.oldpwd };
+    const found = shCommand(
+      words,
+      context,
+      input.map((item) => item.text),
+    );
+    if (found) return found;
+    if (context.cwd === before.cwd) continue;
+    const resume = afterFailure(commands, index, !!context.errexit);
+    if (resume === undefined) continue;
+    const forks = context.forks ?? { left: 0 };
+    if (forks.left <= 0) {
+      context.cwd = undefined;
+      continue;
+    }
+    forks.left--;
+    const failed = walkSh(
+      commands,
+      resume,
+      { ...context, ...before, directories: new Set(context.directories) },
+      [...outer],
+    );
+    if (failed) return failed;
+  }
+  return undefined;
+}
+// Where a script goes on when the command at `index` fails: past the commands of its list that run only once it
+// succeeded, to the first that runs either way or only because it failed. None where nothing runs after it: it is a
+// condition, whose commands run only once it succeeds; `set -e` ends the script there; or what runs because it failed
+// ends the script, as `|| exit 1` and `|| { echo …; exit 1; }` do.
+function afterFailure(commands: ShCommand[], index: number, errexit: boolean) {
+  const failed = commands[index]!;
+  if (failed.condition) return undefined;
+  let at = index;
+  while (commands[at]?.next === '&&') at++;
+  if (errexit && at === index && failed.next === ';') return undefined;
+  const resume = at + 1;
+  const handler = commands[resume];
+  if (!handler) return undefined;
+  if (commands[at]!.next === '||') {
+    const level = commands[at]!.group;
+    const ends = (command: ShCommand) =>
+      ['exit', 'return'].includes(
+        commandName(command.words[commandWord(command.words, 0) ?? 0] ?? []),
+      );
+    // A brace group after `||` is what runs because the command failed, as a whole.
+    if (handler.group > level) {
+      for (let j = resume; j < commands.length && commands[j]!.group > level; j++)
+        if (commands[j]!.group === level + 1 && ends(commands[j]!)) return undefined;
+    } else if (ends(handler)) return undefined;
+  }
+  return resume;
 }
 const nested = (script: string, shell: Shell, context: Context, positional = context.positional) =>
   scan(script, shell, {
@@ -446,15 +554,35 @@ function shCommand(words: Word[], context: Context, input: string[] = []): Remov
     // Given two, `cd` fails and stays, as it does reading cmd's `cd /d D:\work`.
     if (operands.length > 1) return undefined;
     const target = operands[0];
-    if (name === 'pushd') context.stack = [...context.stack, context.cwd];
-    context.cwd = target ? cdPlace(wordText(target, 'sh', context), 'sh', context) : home(context);
+    const before = context.cwd;
+    // `cd -` goes back to where the last change left, and fails while there was none.
+    if (name === 'cd' && target && literal(target) === '-') {
+      if (!context.oldpwd) return undefined;
+      context.cwd = context.oldpwd.place;
+    } else {
+      if (name === 'pushd') context.stack = [...context.stack, context.cwd];
+      context.cwd = target
+        ? cdPlace(wordText(target, 'sh', context), 'sh', context)
+        : home(context);
+    }
+    context.oldpwd = { place: before };
     return undefined;
   }
   if (name === 'popd') {
+    context.oldpwd = { place: context.cwd };
     context.cwd = context.stack.at(-1);
     context.stack = context.stack.slice(0, -1);
     return undefined;
   }
+  // `set -e` and `set -o errexit`, and their `+` that turns it off.
+  if (name === 'set')
+    for (const [index, word] of args.entries()) {
+      const option = literal(word) ?? '';
+      const on = option.startsWith('-');
+      if (/^[-+][a-zA-Z]*e[a-zA-Z]*$/.test(option)) context.errexit = on;
+      if (/^[-+]o$/.test(option) && literal(args[index + 1] ?? []) === 'errexit')
+        context.errexit = on;
+    }
   if (name === 'eval')
     return nested(args.map((word) => script(word, 'sh', 'sh', context)).join(' '), 'sh', context);
   // A shell reading its script from a here-document or string.
@@ -671,6 +799,19 @@ function shTarget(word: Word, recursive: boolean, context: Context): Removal | u
       return hit();
     return undefined;
   }
+  // A command's output first in the word: were it empty, what follows starts at the root, and were it the current
+  // directory, as `$(pwd)` and `$(git rev-parse --show-toplevel)` are, what follows is in a folder that may be the
+  // project. Followed by nothing but slashes, `*` or `..`, it is a removal of everything at the root or in that folder.
+  if ('substitution' in first) {
+    const rest = wordText(word.slice(1), 'sh', context);
+    if (
+      rest.startsWith('/') &&
+      rest
+        .split('/')
+        .every((segment) => segment === '' || segment === '..' || /^\.?\*+$/.test(segment))
+    )
+      return hit();
+  }
   // A command's output at the end names what is before it, were it empty.
   const last = word.at(-1)!;
   const text = wordText(
@@ -694,7 +835,8 @@ function pathCheck(
   const slash = /[\\/]$/.test(text);
   const place = placeOf(text, shell, context);
   // A last `*` (or `.*`) takes everything in the folder before it; `*.log` or `*/node_modules` take only some of it.
-  const everything = /(^|[\\/])\.?\*[\\/]?$/.test(text);
+  // `**` is `*` to sh, and every folder below too with `globstar`; PowerShell reads it as `*`.
+  const everything = /(^|[\\/])\.?\*+[\\/]?$/.test(text);
   // After a `cd` to where cannot be told, as in `cd "$DIR" && rm -rf a/*`, that may be any folder.
   if (!place) return everything ? 'critical' : undefined;
   if (place === 'other') return undefined;
@@ -736,9 +878,14 @@ function psCommand(words: Word[], context: Context): Removal | undefined {
     return psRemoval(args, context);
   if (['set-location', 'sl', 'cd', 'chdir', 'push-location', 'pushd'].includes(name)) {
     const target = pathArguments(args)[0];
-    context.cwd = target
-      ? cdPlace(wordText(target.word, 'ps', context), 'ps', context)
-      : context.cwd;
+    if (!target) return undefined;
+    const before = context.cwd;
+    // `Set-Location -` goes back to where the last change left.
+    if (literal(target.word) === '-' && !['push-location', 'pushd'].includes(name)) {
+      if (!context.oldpwd) return undefined;
+      context.cwd = context.oldpwd.place;
+    } else context.cwd = cdPlace(wordText(target.word, 'ps', context), 'ps', context);
+    context.oldpwd = { place: before };
     return undefined;
   }
   if (name === 'invoke-expression' || name === 'iex') {
@@ -753,7 +900,7 @@ function psCommand(words: Word[], context: Context): Removal | undefined {
 // The paths given to a PowerShell command: `-Path`, `-LiteralPath` and their aliases, or the first word that is no
 // parameter, each with what follows it after commas.
 const PS_VALUES = new Set(
-  'filter include exclude credential stream erroraction ea warningaction wa informationaction infa errorvariable ev warningvariable wv outvariable ov outbuffer ob pipelinevariable pv informationvariable iv stackname'.split(
+  'filter include exclude credential stream erroraction ea warningaction wa informationaction infa progressaction proga errorvariable ev warningvariable wv outvariable ov outbuffer ob pipelinevariable pv informationvariable iv stackname'.split(
     ' ',
   ),
 );
@@ -813,7 +960,7 @@ function psRemoval(args: Word[], context: Context): Removal | undefined {
     });
     const text = wordText(word, 'ps', context);
     // A wildcard at the end empties whatever is before it, a variable not excepted.
-    if (!isLiteral && (text.trimEnd() === '*' || /[\\/]\*$/.test(text))) return hit(true);
+    if (!isLiteral && (/^\*+$/.test(text.trimEnd()) || /[\\/]\*+$/.test(text))) return hit(true);
     if (text.includes(UNKNOWN)) continue;
     const place = placeOf(text, 'ps', context);
     if (place && place !== 'other' && critical(place)) return hit();
@@ -856,7 +1003,7 @@ function cmdCommand(words: Word[], context: Context): Removal | undefined {
       if (text.startsWith('/')) continue;
       if (text.includes(UNKNOWN)) continue;
       // A wildcard at the end counts as the folder it empties.
-      const folder = text.replace(/[\\/]?\*(\.\*)?$/, '') || (text.startsWith('*') ? CWD : text);
+      const folder = text.replace(/[\\/]?\*+(\.\*+)?$/, '') || (text.startsWith('*') ? CWD : text);
       const place = placeOf(folder, 'cmd', context);
       if (place && place !== 'other' && critical(place))
         return { target: shown(word), host: context.host, rm: false };
@@ -1120,17 +1267,40 @@ function shown(word: Word): string {
 // substitution runs is kept as its text for `scan`.
 // What a command reads: a here-document's text, expanded by the shell unless its delimiter is quoted, or a string.
 type Input = { text: string; expand?: boolean; word?: Word };
-type ShCommand = { words: Word[]; input: Input[]; piped: boolean; subshell: number };
+// `next`: what ends the command, which tells what runs after it when it fails; `group`: the brace groups it is in;
+// `condition`: it is the condition of `if`, `elif`, `while` or `until`.
+type Next = '&&' | '||' | '|' | ';';
+type ShCommand = {
+  words: Word[];
+  input: Input[];
+  piped: boolean;
+  subshell: number;
+  group: number;
+  next: Next;
+  condition?: boolean;
+};
 const SH_BREAK = new Set([' ', '\t', '\r', '\n', ';', '&', '|', '(', ')', '<', '>']);
 function lexSh(src: string): ShCommand[] {
   const commands: ShCommand[] = [];
   const heredocs: { delimiter: string; strip: boolean; expand: boolean; into: ShCommand }[] = [];
   let subshell = 0;
-  let command: ShCommand = { words: [], input: [], piped: false, subshell };
+  let group = 0;
+  const fresh = (piped: boolean): ShCommand => ({
+    words: [],
+    input: [],
+    piped,
+    subshell,
+    group,
+    next: ';',
+  });
+  let command = fresh(false);
   let i = 0;
-  const finish = (piped = false) => {
-    if (command.words.length || command.input.length) commands.push(command);
-    command = { words: [], input: [], piped, subshell };
+  const finish = (piped = false, next: Next = ';') => {
+    if (command.words.length || command.input.length) {
+      command.next = next;
+      commands.push(command);
+    }
+    command = fresh(piped);
   };
   const blank = () => {
     while (src[i] === ' ' || src[i] === '\t') i++;
@@ -1293,12 +1463,13 @@ function lexSh(src: string): ShCommand[] {
     if (c === '|') {
       const or = src[i + 1] === '|';
       i += or || src[i + 1] === '&' ? 2 : 1;
-      finish(!or);
+      finish(!or, or ? '||' : '|');
       continue;
     }
     if (c === '&' || c === ';' || c === '(' || c === ')') {
+      const and = c === '&' && src[i + 1] === '&';
       i += (c === '&' || c === ';') && src[i + 1] === c ? 2 : 1;
-      finish();
+      finish(false, and ? '&&' : ';');
       // A subshell's `cd` stays in it.
       if (c === '(') subshell++;
       if (c === ')' && subshell > 0) subshell--;
@@ -1312,7 +1483,11 @@ function lexSh(src: string): ShCommand[] {
     const parts = word();
     const text = literal(parts);
     if (text === '{' || text === '}' || text === '!') {
-      if (text !== '!') finish();
+      if (text !== '!') {
+        finish();
+        group = Math.max(0, group + (text === '{' ? 1 : -1));
+        command.group = group;
+      }
       continue;
     }
     // Words that open or close a compound command leave the command after them.
@@ -1320,8 +1495,10 @@ function lexSh(src: string): ShCommand[] {
       text !== undefined &&
       ['then', 'do', 'else', 'elif', 'if', 'while', 'until', 'fi', 'done', 'esac'].includes(text) &&
       !command.words.length
-    )
+    ) {
+      if (['if', 'elif', 'while', 'until'].includes(text)) command.condition = true;
       continue;
+    }
     // A descriptor number right before a redirection is none of the command's words.
     if (text !== undefined && /^[0-9]+$/.test(text) && (src[i] === '<' || src[i] === '>')) continue;
     if (parts.length) command.words.push(parts);

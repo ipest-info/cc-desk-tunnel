@@ -10,6 +10,7 @@ export class NativeInput {
   private wake?: () => void;
   private ended = false;
   private accepting = true;
+  private sent = 0;
   private sessionId: string;
   private emit: (event: EventPayload) => void;
   constructor(sessionId: string, emit: (event: EventPayload) => void) {
@@ -26,6 +27,7 @@ export class NativeInput {
     this.assertWritable();
     this.outstanding.set(id, { delivered: false, received: false });
     this.messages.push({ id, text });
+    this.sent += 1;
     this.emit({ type: 'message.delivery', messageId: id, status: 'submitted' });
     this.wake?.();
   }
@@ -49,6 +51,10 @@ export class NativeInput {
         origin: { kind: 'human' },
       };
     }
+  }
+  // How many messages were submitted so far.
+  get submitted() {
+    return this.sent;
   }
   observe(message: SDKMessage) {
     if (

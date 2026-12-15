@@ -81,8 +81,9 @@ export async function listenForwardRequests(
     socket.on('error', () => socket.destroy());
     socket.on('close', () => controller.abort());
     socket.on('data', (chunk: string) => {
-      text += chunk;
+      // One request a connection: what follows it is not kept for the minutes the user has to answer.
       if (asked) return;
+      text += chunk;
       if (text.length > 4096) {
         socket.destroy();
         return;

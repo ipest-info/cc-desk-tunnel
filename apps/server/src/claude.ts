@@ -1,4 +1,14 @@
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
+import { replaceFile } from './replace-file.ts';
 import { delimiter, join } from 'node:path';
 import { query, getSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import type {
@@ -169,11 +179,13 @@ export type ClaudeRun = {
   // Asks the user about a tool call. A question Claude asks comes back with the answers chosen, or with how it went
   // unanswered; Claude's plan with how the user decided on it. A `timed` approval is denied when nobody answers it in
   // time, or at once when too many have gone unanswered (`expired`, with how many then: approval-countdown.ts).
+  // `withdrawn` aborts when the CLI no longer asks (it cancelled the tool call): the request goes, unanswered.
   approve: (
     toolId: string,
     waiting: 'approval' | 'question' | 'plan',
     why?: { reason?: string; safetyCheck?: boolean },
     timed?: boolean,
+    withdrawn?: AbortSignal,
   ) => Promise<{
     allowed: boolean;
     answers?: Record<string, string>;
@@ -290,15 +302,49 @@ export function nativeDirectory(dataDir: string, root: string) {
 export function prepareNativeDirectory(options: ClaudeOptions, dataDir: string, sessionId: string) {
   const cwd = nativeDirectory(dataDir, sessionId);
   mkdirSync(cwd, { recursive: true, mode: 0o700 });
+  // Claude works in this directory and may change what is in it. The service, which Landlock does not confine, would
+  // write through a link it left in place of the settings' directory: the link goes, and the directory is made anew.
   const settingsDirectory = join(cwd, '.claude');
+  if (lstatSync(settingsDirectory, { throwIfNoEntry: false })?.isSymbolicLink())
+    rmSync(settingsDirectory, { force: true });
   mkdirSync(settingsDirectory, { recursive: true, mode: 0o700 });
   const localSettingsPath = join(settingsDirectory, 'settings.local.json');
-  const settings = existsSync(localSettingsPath)
-    ? JSON.parse(readFileSync(localSettingsPath, 'utf8'))
-    : {};
-  settings.cleanupPeriodDays = options.contextRetentionDays ?? 3650;
-  writeFileSync(localSettingsPath, JSON.stringify(settings, null, 2) + '\n', { mode: 0o600 });
+  const settings = localSettings(localSettingsPath);
+  const days = options.contextRetentionDays ?? 3650;
+  if (settings.cleanupPeriodDays === days) return cwd;
+  settings.cleanupPeriodDays = days;
+  // Whole or not at all, for a CLI starting meanwhile; in place of a link, not through it.
+  replaceFile(localSettingsPath, JSON.stringify(settings, null, 2) + '\n');
   return cwd;
+}
+
+// The session's own settings, kept as they are but for its retention. Only a file is read: through a link the service
+// would read, and hand Claude, whatever it points at; a pipe would hold it. What does not parse as settings is started
+// over, rather than failing every run of the session.
+function localSettings(path: string): Record<string, unknown> {
+  let text: string;
+  try {
+    const fd = openSync(
+      path,
+      constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+    );
+    try {
+      if (!fstatSync(fd).isFile()) return {};
+      text = readFileSync(fd, 'utf8');
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return {};
+  }
+  try {
+    const value: unknown = JSON.parse(text);
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
 }
 
 // Why the CLI asks about a call: its reason, and whether one of its own safety checks asks. Bypassing permissions
@@ -491,6 +537,7 @@ export async function runClaude(
                   question ? 'question' : planned ? 'plan' : 'approval',
                   why,
                   !!why && timedAsk(context, mode, removal, untimed),
+                  context.signal,
                 );
           if (question && unanswered) {
             // A CLI that knows of it is told how the question went: the tool's result says so, and Claude reads
@@ -652,12 +699,16 @@ export async function runClaude(
         // The turn a finished task starts follows at once, announced by the CLI's `init`. When none does,
         // as after the user ended the last task, nothing is left to wait for.
         clearTimeout(settle);
-        if (idle && !background)
+        if (idle && !background) {
+          // A message sent meanwhile starts a turn of its own, however long the CLI takes to announce it.
+          const sent = run.input.submitted;
           settle = setTimeout(() => {
+            if (run.input.submitted !== sent) return;
             settled = true;
             run.input.close();
             running.close();
           }, 3000);
+        }
       } else if (
         (message.type === 'system' && message.subtype === 'init') ||
         ['user', 'assistant', 'stream_event'].includes(message.type)
@@ -701,6 +752,8 @@ export async function runClaude(
         const endedAt = Date.now();
         await refresh;
         const done = run.input.endTurn(message, background > 0);
+        // The run's outcome is known from here: a stop or a disconnection after it does not change it.
+        if (done) settled = true;
         const outputTotal = Object.values(message.modelUsage ?? {}).reduce(
           (sum, model) => sum + model.outputTokens,
           0,
@@ -746,7 +799,6 @@ export async function runClaude(
           // The CLI ends once its input does, and says on the way out what it could not save (`session_writes_lost`),
           // so it is heard out for a few seconds rather than stopped. The run's outcome is known already: how the
           // process ends does not change it.
-          settled = true;
           run.input.close();
           exiting = setTimeout(() => running.close(), EXIT_MS);
           continue;
@@ -788,7 +840,7 @@ export async function runClaude(
         exitCode: null,
       });
     }
-  if (run.signal.aborted) return 'cancelled';
+  if (run.signal.aborted && !settled) return 'cancelled';
   if (failure || !mapper.result) {
     run.emit({
       type: 'run.error',

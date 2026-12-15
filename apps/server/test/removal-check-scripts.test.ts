@@ -475,6 +475,83 @@ Remove-Item -Recurse -Force D:` + '\\',
   ],
   // The CLI asks here as it cannot tell where `cd logs` leads; this check follows the `cd` from the home folder.
   ['doc example cd logs a/*', 'pass', bash('cd logs && rm -rf a/*')],
+  // A command's output first in a word: were it empty, the rest starts at the root; `$(pwd)` may be the project.
+  ['$(pwd)/*', 'ask', bash('rm -rf "$(pwd)"/*')],
+  ['`pwd`/*', 'ask', bash('rm -rf `pwd`/*')],
+  ['$(git toplevel)/*', 'ask', bash('rm -rf "$(git rev-parse --show-toplevel)"/*')],
+  ['$(pwd)/..', 'ask', bash('rm -rf "$(pwd)"/..')],
+  ['$(pwd)/dist', 'pass', bash('rm -rf "$(pwd)"/dist')],
+  ['$(mktemp)', 'pass', bash('rm -f "$(mktemp)"')],
+  // `**` is `*`, and with `globstar` every folder below as well.
+  ['~/**', 'ask', bash('rm -rf ~/**')],
+  ['dist/**', 'pass', bash('rm -rf ./dist/**')],
+  ['ps home\\**', 'ask', pwsh(R`Remove-Item C:\Users\alex\** -Recurse -Force`)],
+  ['cmd home\\**', 'ask', bare(`'del /s /q C:\\Users\\alex\\**'`)],
+  // A `cd` that fails leaves the script where it started, the home folder, for what follows unless only its
+  // success lets that run.
+  ['cd ; rm *', 'ask', bash('cd /d/work/app/build; rm -rf *')],
+  ['cd newline rm *', 'ask', bash('cd /d/work/app/build\nrm -rf *')],
+  ['cd && rm *', 'pass', bash('cd /d/work/app/build && rm -rf *')],
+  ['cd && echo ; rm *', 'ask', bash('cd /d/work/app/build && echo ok; rm -rf *')],
+  ['cd || exit', 'pass', bash('cd /d/work/app/build || exit 1\nrm -rf *')],
+  ['cd || { exit }', 'pass', bash('cd /d/work/app/build || { echo no; exit 1; }\nrm -rf *')],
+  ['cd || echo', 'ask', bash('cd /d/work/app/build || echo no\nrm -rf *')],
+  ['if cd', 'pass', bash('if cd /d/work/app/build; then rm -rf *; fi')],
+  ['set -e cd', 'pass', bash('set -e\ncd /d/work/app/build\nrm -rf *')],
+  ['set -euo pipefail cd', 'pass', bash('set -euo pipefail\ncd /d/work/app/build\nrm -rf *')],
+  ['set -o errexit cd', 'pass', bash('set -o errexit\ncd /d/work/app/build\nrm -rf *')],
+  ['set +e cd', 'ask', bash('set -e\nset +e\ncd /d/work/app/build; rm -rf *')],
+  ['set -e cd && list', 'ask', bash('set -e\ncd /d/work/app/build && echo ok; rm -rf *')],
+  ['subshell cd ; rm *', 'ask', bash('(cd /d/work/app/build; rm -rf *)')],
+  ['cd ; rm dist', 'pass', bash('cd /d/work/app/build; rm -rf dist')],
+  ['cd lines typical', 'pass', bash('cd /d/work/app\nrm -rf node_modules dist/*\nnpm ci')],
+  // `cd -` goes back to the folder before.
+  ['cd - home', 'ask', bash('cd /d/work/app/build && cd ~ && cd /tmp && cd - && rm -rf *')],
+  ['cd - build', 'pass', bash('cd ~ && cd /d/work/app/build && cd /tmp && cd - && rm -rf *')],
+  [
+    'Set-Location - home',
+    'ask',
+    pwsh(R`Set-Location C:\Users\alex
+Set-Location D:\work\app
+Set-Location -
+Remove-Item . -Recurse -Force`),
+  ],
+  // Variables set for the command alone.
+  ['NAME=$(pwd) rm ~', 'ask', bash('X=$(pwd) rm -rf ~')],
+  ['NAME="$X" rm ~', 'ask', bash('X="$Y" rm -rf ~')],
+  // `-o RemoteCommand` on the command line replaces the shell a host is named after: the computer's own runs it.
+  ['RemoteCommand on -pwsh host', 'ask', `ssh -o RemoteCommand='rd /s /q C:\\' device-pwsh`],
+  ['-oRemoteCommand on -bash host', 'ask', `ssh -oRemoteCommand='rm -rf ~' device-bash`],
+  ['RemoteCommand=none on -pwsh host', 'ask', `ssh -o RemoteCommand=none device-pwsh 'rm -rf ~'`],
+  [
+    'RemoteCommand=none on -pwsh host stdin',
+    'ask',
+    `ssh -o RemoteCommand=none device-pwsh <<'SH'\nrm -rf ~\nSH`,
+  ],
+  ['RemoteCommand harmless', 'pass', `ssh -o RemoteCommand='dir' device-pwsh`],
+  // PowerShell started by the command line reads the standard input.
+  [
+    'bare pwsh -Command - stdin',
+    'ask',
+    `ssh device pwsh -Command - <<'PS'\nRemove-Item -Recurse -Force C:\\Users\\alex\nPS`,
+  ],
+  ['bare bash -s stdin dist/*', 'pass', `ssh device bash -s <<'SH'\nrm -rf build/*\nSH`],
+  // A shell on the server that runs `ssh`.
+  ['server bash -c ssh', 'ask', `bash -c "ssh device 'rm -rf ~'"`],
+  ['server timeout bash -lc ssh', 'ask', `timeout 60 bash -lc "ssh device 'rm -rf ~'"`],
+  ['server sh -c heredoc', 'ask', `sh -c 'ssh device-bash <<"SH"\nrm -rf ~\nSH'`],
+  ['server eval ssh', 'ask', `eval "ssh device 'rm -rf ~'"`],
+  ['server bash heredoc ssh', 'ask', `bash <<'EOS'\nssh device 'rm -rf ~'\nEOS`],
+  ['server bash -c no ssh', 'pass', `bash -c 'rm -rf ~/tmp/x'`],
+  // A parameter that takes a value.
+  [
+    'ps -ProgressAction',
+    'ask',
+    pwsh(R`Remove-Item -ProgressAction SilentlyContinue C:\Users\alex -Recurse`),
+  ],
+  // Nested deeper than the check reads: only a word that is a removal is asked about, not `rm` inside another word.
+  ['too deep, alarm', 'pass', bash(`${'eval '.repeat(8)}echo alarm format`)],
+  ['too deep, rm', 'ask', bash(`${'eval '.repeat(8)}rm -rf build`)],
 ];
 
 for (const [name, expect, command, project] of P)
@@ -505,6 +582,10 @@ const stress: [string, string][] = [
   ['cmd %~ no digit', bare("'rd %~x'")],
   ["sh unterminated $'", bash("rm -rf $'abc")],
   ['sh unterminated heredoc delim', 'ssh device-bash <<'],
+  [
+    'sh many cds that may fail',
+    bash(Array.from({ length: 3000 }, (_, i) => `cd p${i}; rm -rf dist; cd -`).join('\n')),
+  ],
 ];
 for (const [name, command] of stress)
   test(`reads quickly: ${name}`, () => {
