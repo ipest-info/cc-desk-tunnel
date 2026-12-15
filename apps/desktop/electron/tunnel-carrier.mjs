@@ -119,10 +119,16 @@ export function openCarrier(
     }
     const local = connect({ port: target.port, host: target.host, allowHalfOpen: true });
     locals.add(local);
+    // A connection still being made is given up at once: `resetAndDestroy` would wait for it to be made, and the
+    // stream it was for would be gone by then.
     const reset = () => {
-      if (!local.destroyed) local.resetAndDestroy();
+      if (local.destroyed) return;
+      if (local.connecting) local.destroy();
+      else local.resetAndDestroy();
     };
     local.once('connect', () => {
+      // The stream may have been reset, or lost with its carrier, while the connection was being made.
+      if (stream.closed || stream.destroyed) return void local.destroy();
       stream.respond({ ':status': 200 });
       local.pipe(stream);
       stream.pipe(local);

@@ -8,10 +8,13 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Duplex, PassThrough } from 'node:stream';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { WebSocket, WebSocketServer, createWebSocketStream } from 'ws';
 import { createFiles, sftpRead } from '../electron/files.mjs';
 import { FileService, sftpPath } from '../../server/src/files.ts';
 import { failureText } from '../electron/words.mjs';
@@ -57,6 +60,51 @@ async function fixture(t) {
   mkdirSync(remote, { recursive: true });
   return { files, local, remote, at: (file) => sftpPath(file), opened: () => opened };
 }
+
+// The file connection rides a WebSocket, whose stream ends as the socket closes but never says `close`, nor does the
+// SSH connection on it then: the next request opens a new connection rather than failing on the one that is gone.
+test('a file connection that is gone is opened again for the next request', async (t) => {
+  const base = mkdtempSync(join(tmpdir(), 'cc-files-'));
+  // A service with no SFTP server of its own refuses each session, over a connection that works.
+  const service = new FileService(join(base, 'data'), { sftpServer: null });
+  const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+  await once(wss, 'listening');
+  const served = [];
+  // As the service takes a file connection: its first frame, then SSH over the rest.
+  wss.on('connection', (socket) => {
+    served.push(socket);
+    socket.once('message', () => {
+      const stream = createWebSocketStream(socket);
+      stream.on('error', () => socket.terminate());
+      service.serve(stream, () => undefined);
+    });
+  });
+  let opened = 0;
+  const files = createFiles({
+    open: async () => {
+      opened++;
+      const socket = new WebSocket(`ws://127.0.0.1:${wss.address().port}`);
+      await once(socket, 'open');
+      socket.send(JSON.stringify({ type: 'files.attach' }));
+      const stream = createWebSocketStream(socket);
+      stream.on('error', () => socket.terminate());
+      return stream;
+    },
+  });
+  t.after(async () => {
+    files.close();
+    service.close();
+    for (const socket of wss.clients) socket.terminate();
+    await new Promise((resolve) => wss.close(resolve));
+    rmSync(base, { recursive: true, force: true });
+  });
+  await assert.rejects(files.list('server', '/'), told(/没有提供文件访问/));
+  assert.equal(opened, 1);
+  served[0].terminate();
+  await delay(200);
+  await assert.rejects(files.list('server', '/'), told(/没有提供文件访问/));
+  assert.equal(opened, 2);
+});
 
 test(
   'lists, reads, makes, renames and removes files on the service and here alike',

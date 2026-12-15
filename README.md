@@ -127,25 +127,27 @@ Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、�
 在服务器上执行：
 
 ```sh
-sudo bash -c "$(curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/install.sh)"
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
 ```
 
-一路回车即可。装完会打印客户端要填的**服务地址、证书指纹、服务凭据**，以及要在防火墙放行的端口（默认 TCP 8787，只有这一个）。以后在客户端的“设置 → 关于与更新”里就能升级服务端，一般不用再登录服务器。
+一路回车即可。装完会打印客户端要填的**服务地址、证书指纹、服务凭据**，以及要在防火墙放行的端口（默认 TCP 8787，只有这一个）。服务端用本仓库的源码在服务器上构建，不跟随发布页升级，客户端里也不会提示升级服务端；要升级时在服务器上运行 `sudo cc-desk-tunnel upgrade`。
 
 <details>
 <summary>脚本做了什么 · 日常管理命令</summary>
 
-1. 检查 Docker、Docker Compose 等依赖。缺少时只告诉你安装命令，不替你安装系统软件。
-2. 从发布页下载最新的服务端程序包并校验，解压到 `/opt/cc-desk-tunnel`。
-3. 询问公网地址、证书方式、端口和数据目录（都有默认值），拉取这个版本的镜像并启动。镜像预先构建在 `ghcr.io/sun168567/cc-desk-tunnel`（x86_64 和 arm64 自动选择）；连不上 ghcr.io 时改为在服务器上构建，首次要多等几分钟。
+1. 检查 git、Docker、Docker Compose 等依赖。缺少时只告诉你安装命令，不替你安装系统软件。
+2. 把本仓库的 `main` 分支克隆到 `/opt/cc-desk-tunnel`；已经克隆过时获取分支的最新提交。那里原先是 `install.sh` 从发布页装的部署时，接管它：配置和数据保留，原来的程序目录改名留作备份。
+3. 询问公网地址、证书方式、端口和数据目录（都有默认值），用这份源码在服务器上构建镜像并启动，首次构建要几分钟。
 4. 打印客户端要填的三项信息和要放行的端口。脚本不修改防火墙、nginx 或 SSH 配置。
+
+换分支或标签用 `CC_DESK_TUNNEL_REF`，换仓库用 `CC_DESK_TUNNEL_REPO=所有者/仓库`，换目录用 `CC_DESK_TUNNEL_DIR`，写在 `sudo env` 之后。服务器上已有本仓库的检出时，也可以在检出里运行 `sudo bash deploy/install-source.sh`，直接安装那份源码。
 
 日常管理用 `cc-desk-tunnel` 命令，在任何目录下都能运行：
 
 ```sh
 sudo cc-desk-tunnel status    # 运行状态
 sudo cc-desk-tunnel logs      # 查看日志（Ctrl+C 退出）
-sudo cc-desk-tunnel upgrade   # 升级到最新版本；数据、账号和配置保留
+sudo cc-desk-tunnel upgrade   # 获取分支的最新提交，重新构建并替换容器；数据、账号和配置保留
 sudo cc-desk-tunnel help      # 全部命令：更换凭据、备份恢复、证书等
 ```
 
@@ -204,7 +206,7 @@ curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/
 > **服务器必须是你自己控制、可信的机器。** 连接期间，服务器能以你的用户身份在每台已连接的电脑上执行任意命令。服务器被攻陷，等于这些电脑都被攻陷；接入的电脑越多，影响面越大。
 
 1. 🔑 **服务凭据等同于完全控制权。** 拿到它的人能用你的 Claude 账号，并在你每台已连接的电脑上执行任意命令。用脚本生成的随机凭据，不要改成短口令，不要截图或贴到聊天、issue 里；泄漏后在服务器上运行 `sudo cc-desk-tunnel token` 更换。
-2. 🧱 **不是沙箱。** Claude 能访问你的用户在那台电脑上能访问的一切，不只是项目目录，也能连到你其他在线的电脑。审批沿用 Claude Code 自己的机制：服务端告诉自动审批项目在哪，项目内照本地项目的规矩放行，改项目以外的东西要你说过才放行；其他电脑按它对待任何 SSH 主机的规矩判断。这是逐条判断，可能误判，不是隔离。删掉整个盘、主目录这类命令（用 `rm` 删项目目录也算），发到你电脑上时也和在本机一样，任何审批模式下都先问你。服务器内核支持 Landlock 时，Claude 和插件读不到服务凭据、改不了服务程序，冒充不了你的客户端。
+2. 🧱 **不是沙箱。** Claude 能访问你的用户在那台电脑上能访问的一切，不只是项目目录，也能连到你其他在线的电脑。审批沿用 Claude Code 自己的机制：服务端告诉自动审批项目在哪，项目内照本地项目的规矩放行，改项目以外的东西要你说过才放行；其他电脑按它对待任何 SSH 主机的规矩判断。这是逐条判断，可能误判，不是隔离。删掉整个盘、主目录这类命令（用 `rm` 删项目目录也算），在服务器上运行时任何审批模式下都先问你；发到你电脑上的，服务端在任何审批模式下都直接拒绝，不能批准，确实要删请你自己在那台电脑上动手。服务器内核支持 Landlock 时，Claude 和插件读不到服务凭据、改不了服务程序，冒充不了你的客户端。
 3. 📤 **数据会离开本机。** Claude 读取的文件片段和命令输出经你的服务器发往模型服务；服务器上存着会话记录和 Claude 登录凭据，备份文件同样包含这些秘密。
 4. 🔏 **指纹要从可信渠道取得。** 使用自签证书时，证书指纹应来自你自己登录服务器看到的安装汇总，而不是别人转发的消息。
 
@@ -257,7 +259,7 @@ npm run dev               # 本地模拟服务 + 浏览器界面，不需要任�
 npm test                  # 单元测试；另有 typecheck、test:ui、check
 npm run package:windows   # 生成 Windows 安装包，准备步骤见 apps/desktop/README.md
 npm run package:macos     # 在 Mac 上生成当前芯片的 DMG，输出到 artifacts/macos/
-npm run package:server    # 生成服务端程序包，传到服务器后运行其中的 deploy/install.sh
+npm run package:server    # 生成服务端程序包，传到服务器后运行其中的 deploy/install-source.sh
 ```
 
 <details>

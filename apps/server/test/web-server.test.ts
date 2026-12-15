@@ -197,6 +197,32 @@ test('desktop explicitly enables Web, disabling only ends browsers, and desktop 
   assert.equal((await fetch(f.url + '/')).status, 404);
 });
 
+// A trusted proxy names the client's address in X-Real-IP, which may name its interface as well (`fe80::1%eth0`): the
+// browser's upgrade is answered as any other, and the service goes on.
+test(
+  'an address naming its interface, from a trusted proxy, is refused as any other and ends no service',
+  { timeout: 15_000 },
+  async (t) => {
+    const f = await fixture(t);
+    const desktop = await f.desktop();
+    const set = await desktop.request({
+      type: 'web.settings.update',
+      values: { enabled: true, proxyEnabled: true, trustedProxies: ['127.0.0.1'] },
+    });
+    assert.equal(set.ok, true);
+    const socket = new WebSocket(f.url.replace('http', 'ws') + '/api/ws', {
+      origin: f.url,
+      headers: { 'X-Real-IP': 'fe80::1%eth0' },
+    });
+    socket.on('error', () => {});
+    // Signed in by no cookie, it is refused.
+    const [, response] = await once(socket, 'unexpected-response');
+    assert.equal(response.statusCode, 401);
+    assert.equal((await fetch(f.url + '/health')).status, 200);
+    await f.desktop();
+  },
+);
+
 test('wrong browser sign-ins never lock out a desktop at the same address', async (t) => {
   const f = await fixture(t);
   const desktop = await f.desktop();

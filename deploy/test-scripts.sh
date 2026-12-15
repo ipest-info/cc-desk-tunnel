@@ -12,7 +12,7 @@ mkdir -p "$TEMP/bin" "$MOCK_RELEASE"
 # A program directory as a release archive unpacks it, at a version of our choosing.
 program() {
   mkdir -p "$1/deploy/docker" "$1/apps/desktop"
-  for file in manage.sh install.sh; do tr -d '\r' < "$ROOT/deploy/$file" > "$1/deploy/$file"; done
+  for file in manage.sh install.sh install-source.sh; do tr -d '\r' < "$ROOT/deploy/$file" > "$1/deploy/$file"; done
   cp "$ROOT/deploy/compose.yml" "$1/deploy/"
   cp "$ROOT/deploy/docker/compose.yaml" "$1/deploy/docker/"
   printf '{\n  "version": "%s",\n}\n' "$2" > "$1/apps/desktop/package.json"
@@ -243,6 +243,90 @@ test "$(grep -c '^pull ' "$MOCK_LOG")" = 1
 bash "$CC_DESK_TUNNEL_COMMAND" uninstall > /dev/null
 test ! -e "$CC_DESK_TUNNEL_COMMAND"
 
+# The installer from the sources, run on its own: it clones the branch, builds the image here and has the service
+# follow no releases, even under root's umask of 077. upgrade and the installer run again go on with the branch's
+# newest commit; changed files are not overwritten; an older ref's manage.sh is not taken.
+# (An assertion here fails the test as `! command` would not: set -e leaves out commands inverted with !.)
+refute() { ! "$@"; }
+gitq() { git -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
+commit() { gitq -C "$src" add -A && gitq -C "$src" commit -qm "$1"; }
+src="$TEMP/source"
+program "$src" 1.4.0
+gitq -C "$src" init -q && commit one
+tr -d '\r' < "$ROOT/deploy/install-source.sh" > "$TEMP/install-source.sh"
+export CC_DESK_TUNNEL_GIT_URL="$src" CC_DESK_TUNNEL_DIR="$TEMP/from-source"
+: > "$MOCK_LOG"
+(umask 077 && printf 'y\n' | bash "$TEMP/install-source.sh" init --host source.example.com \
+  --data "$TEMP/source-data" > "$TEMP/source.log" 2>&1)
+test "$(git -C "$TEMP/from-source" rev-parse HEAD)" = "$(git -C "$src" rev-parse HEAD)"
+test "$(git -C "$TEMP/from-source" config cc-desk-tunnel.ref)" = main
+test "$(stat -c %a "$TEMP/from-source/deploy/manage.sh")" = 644
+grep -qx "IMAGE_FROM='source'" "$TEMP/from-source/.local/docker.env"
+grep -qx "PROXY_RELEASE_REPO='none'" "$TEMP/source-data/config/service.env"
+grep -q 'sudo cc-desk-tunnel upgrade' "$TEMP/source.log"
+refute ls -d "$TEMP"/from-source.source-* 2> /dev/null
+MISSING_IMAGE=1 bash "$CC_DESK_TUNNEL_COMMAND" up > /dev/null
+grep -q ' build --pull' "$MOCK_LOG"
+refute grep -q '^pull ' "$MOCK_LOG"
+if bash "$CC_DESK_TUNNEL_COMMAND" pull > /dev/null 2>&1; then echo 'A deployment from the sources pulled an image.' >&2; exit 1; fi
+echo two > "$src/NOTES" && commit two
+: > "$MOCK_LOG"
+bash "$CC_DESK_TUNNEL_COMMAND" upgrade > "$TEMP/source.log" 2>&1
+test "$(cat "$TEMP/from-source/NOTES")" = two
+grep -q ' build --pull' "$MOCK_LOG" && grep -q ' up -d --no-build' "$MOCK_LOG"
+grep -q 'CC Desk Tunnel 部署汇总' "$TEMP/source.log"
+echo changed >> "$TEMP/from-source/deploy/compose.yml"
+echo three > "$src/NOTES" && commit three
+if bash "$CC_DESK_TUNNEL_COMMAND" upgrade > /dev/null 2>&1; then echo 'Changed files were overwritten.' >&2; exit 1; fi
+if printf 'y\n' | bash "$TEMP/install-source.sh" > /dev/null 2>&1; then echo 'Changed files were overwritten.' >&2; exit 1; fi
+test "$(cat "$TEMP/from-source/NOTES")" = two
+git -C "$TEMP/from-source" checkout -q -- deploy/compose.yml
+printf 'y\n' | bash "$TEMP/install-source.sh" > "$TEMP/source.log" 2>&1
+grep -q '检测到已有部署' "$TEMP/source.log"
+test "$(cat "$TEMP/from-source/NOTES")" = three
+gitq -C "$src" checkout -q -b old && sed -i 's/from-source)/gone)/' "$src/deploy/manage.sh" && commit old
+gitq -C "$src" checkout -q main
+if printf 'y\n' | CC_DESK_TUNNEL_REF=old CC_DESK_TUNNEL_DIR="$TEMP/old" bash "$TEMP/install-source.sh" init \
+  --host old.example.com --data "$TEMP/old-data" > /dev/null 2>&1; then echo 'An older manage.sh was taken.' >&2; exit 1; fi
+test ! -e "$TEMP/old" && test ! -e "$TEMP/old-data"
+# The deployment install.sh made above from a release is taken over: its configuration and data stay, the program
+# folder is kept aside, the release image goes and a program installed from the client no longer runs. Not by
+# sources older than what ran on the data.
+mkdir -p "$TEMP/installed-data/program"
+echo 1.5.0 > "$TEMP/installed-data/program/current"
+export CC_DESK_TUNNEL_DIR="$TEMP/installed"
+if printf 'y\n' | bash "$TEMP/install-source.sh" > /dev/null 2>&1; then echo 'Older sources took over newer data.' >&2; exit 1; fi
+test ! -e "$TEMP/installed/.git"
+refute ls -d "$TEMP"/installed.source-* 2> /dev/null
+echo 1.4.0 > "$TEMP/installed-data/program/current"
+: > "$MOCK_LOG"
+printf 'y\n' | bash "$TEMP/install-source.sh" > "$TEMP/source.log" 2>&1
+refute chinese "$TEMP/source.log"
+grep -q 'Found a deployment' "$TEMP/source.log"
+test "$(git -C "$TEMP/installed" rev-parse HEAD)" = "$(git -C "$src" rev-parse HEAD)"
+grep -qx "IMAGE_FROM='source'" "$TEMP/installed/.local/docker.env"
+grep -qx "CONNECTION_URL='wss://my_box.example.com/ws'" "$TEMP/installed/.local/docker.env"
+grep -qx "PROXY_IMAGE='cc-desk-tunnel:local'" "$TEMP/installed/.local/docker.env"
+grep -qx "PROXY_RELEASE_REPO='none'" "$TEMP/installed-data/config/service.env"
+grep -q "^PROXY_TOKEN=" "$TEMP/installed-data/config/service.env"
+test ! -e "$TEMP/installed-data/program/current"
+grep -q '"version": "1.4.0"' "$TEMP"/installed.release-*/apps/desktop/package.json
+grep -q '^image rm ghcr.io/sun168567/cc-desk-tunnel:1.4.0' "$MOCK_LOG"
+bash "$CC_DESK_TUNNEL_COMMAND" uninstall > /dev/null
+# Run from a checkout, it installs that checkout as it is, and upgrade builds it as it is then.
+unset CC_DESK_TUNNEL_DIR CC_DESK_TUNNEL_GIT_URL
+printf 'y\n' | bash "$src/deploy/install-source.sh" init --host here.example.com --data "$TEMP/here-data" \
+  > "$TEMP/source.log" 2>&1
+grep -qx "IMAGE_FROM='source'" "$src/.local/docker.env"
+grep -qF "'$src/deploy/manage.sh'" "$CC_DESK_TUNNEL_COMMAND"
+before="$(git -C "$src" rev-parse HEAD)"
+: > "$MOCK_LOG"
+bash "$CC_DESK_TUNNEL_COMMAND" upgrade > "$TEMP/source.log" 2>&1
+grep -q '不跟随任何分支' "$TEMP/source.log"
+grep -q ' build --pull' "$MOCK_LOG"
+test "$(git -C "$src" rev-parse HEAD)" = "$before"
+bash "$CC_DESK_TUNNEL_COMMAND" uninstall > /dev/null
+
 # The questions of a first install, on a terminal (script(1) gives it one), in each language: every answer is
 # checked as it is given and asked for again; the answers make the configuration.
 for language in zh en; do
@@ -264,4 +348,4 @@ for language in zh en; do
   grep -qx "DATA_DIR='$TEMP/setup-$language'" "$PROXY_DEPLOY_CONFIG"
   grep -qx "SCRIPT_LANG='$language'" "$PROXY_DEPLOY_CONFIG"
 done
-echo 'PASS: image choice, failures, release upgrade, backup and restore, language, installer, management command, setup questions.'
+echo 'PASS: image choice, failures, release upgrade, backup and restore, language, installer, installer from the sources, management command, setup questions.'

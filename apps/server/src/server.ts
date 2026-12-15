@@ -586,7 +586,15 @@ export function createProxyServer(options: ServerOptions) {
       wss.emit('connection', ws, address, details);
     });
   }
+  // An upgrade this fails on is refused alone: a throw in the server's `upgrade` listener would end the service.
   server.on('upgrade', (request, socket, head) => {
+    try {
+      upgrade(request, socket, head);
+    } catch {
+      socket.destroy();
+    }
+  });
+  function upgrade(request: IncomingMessage, socket: Duplex, head: Buffer) {
     if (!closing && web.matchesUpgrade(request)) {
       const address = web.address(request);
       const session = web.authenticate(request);
@@ -621,7 +629,7 @@ export function createProxyServer(options: ServerOptions) {
       return;
     }
     handOver(request, socket, head, throttle, address, { origin: originOf(request) });
-  });
+  }
 
   function send(peer: Peer, message: ServerMessage) {
     // History benefits from compression; small live events and control replies do not need it.

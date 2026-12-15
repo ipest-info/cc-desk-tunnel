@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { TestContext } from 'node:test';
-import { WebSocket, createWebSocketStream } from 'ws';
+import { WebSocket, WebSocketServer, createWebSocketStream } from 'ws';
 import ssh2 from 'ssh2';
 import type { SFTPWrapper } from 'ssh2';
 import { FILES_TARGET_ENV, PROTOCOL_VERSION, TUNNEL_CLOSE } from '@cc-desk-tunnel/protocol';
@@ -255,6 +257,79 @@ test(
 
 // ssh2 1.17 cannot read about one in 256 of the Ed25519 keys it makes, and a file service started with one such
 // would refuse every panel until a restart.
+// A file connection rides a WebSocket, whose stream ends as the socket closes but never says `close`, and the SSH
+// connection on it with it: the SFTP servers the connection started end all the same, whichever end closed it.
+for (const by of ['service', 'client'] as const)
+  test(`the SFTP servers of a file connection end with it, closed by the ${by}`, async (t) => {
+    const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-files-'));
+    const files = new FileService(directory, { sftpServer: null });
+    const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+    await once(wss, 'listening');
+    const pidFile = join(directory, 'pid');
+    // Stands in for an SFTP server: it reads its standard input and stays until it is ended.
+    const server = [
+      process.execPath,
+      '-e',
+      `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); process.stdin.resume(); setInterval(() => {}, 1000);`,
+    ];
+    let served: WebSocket | undefined;
+    // As the service takes a file connection: its first frame, then SSH over the rest.
+    wss.on('connection', (socket) => {
+      served = socket;
+      socket.once('message', () => {
+        const stream = createWebSocketStream(socket);
+        stream.on('error', () => socket.terminate());
+        files.serve(stream, () => server);
+      });
+    });
+    const socket = new WebSocket(`ws://127.0.0.1:${(wss.address() as AddressInfo).port}`);
+    const client = new ssh2.Client();
+    t.after(async () => {
+      client.end();
+      socket.terminate();
+      files.close();
+      await new Promise((resolve) => wss.close(resolve));
+      rmSync(directory, { recursive: true, force: true });
+    });
+    await once(socket, 'open');
+    socket.send(JSON.stringify({ type: 'files.attach' }));
+    const stream = createWebSocketStream(socket);
+    stream.on('error', () => {});
+    client.on('error', () => {});
+    await new Promise<void>((resolve, reject) => {
+      client.once('ready', resolve).once('error', reject);
+      client.connect({ sock: stream as never, username: 'files', hostVerifier: () => true });
+    });
+    await new Promise<void>((resolve, reject) =>
+      client.subsys('sftp', (error, channel) => {
+        if (error) return reject(error);
+        channel.on('error', () => {});
+        resolve();
+      }),
+    );
+    let pid = 0;
+    for (let attempt = 0; !pid; attempt++) {
+      assert.ok(attempt < 400, 'the SFTP server to start');
+      await delay(25);
+      if (existsSync(pidFile)) pid = Number(readFileSync(pidFile, 'utf8'));
+    }
+    const alive = () => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    assert.ok(alive());
+    if (by === 'service') served!.terminate();
+    else socket.close();
+    for (let attempt = 0; alive(); attempt++) {
+      assert.ok(attempt < 200, 'the SFTP server to end with its connection');
+      await delay(25);
+    }
+  });
+
 test('the file service starts with a host key ssh2 can read, every time', () => {
   for (let made = 0; made < 2000; made++)
     assert.ok(!(ssh2.utils.parseKey(hostKey()) instanceof Error));

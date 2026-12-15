@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { once } from 'node:events';
 import http from 'node:http';
 import http2 from 'node:http2';
+import dns from 'node:dns';
 import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -168,6 +169,46 @@ test('a reset either way is a reset: of the local connection, and of the stream'
   await closed(lost);
   assert.notEqual(lost.rstCode, http2.constants.NGHTTP2_NO_ERROR);
 });
+// A forward's target that takes a while to reach, such as a name looked up or a computer of the user's network: the
+// carrier may drop while its connection is being made. That connection is given up at once, and nothing fails when
+// it would have been made.
+test('a connection still being made when its carrier drops is given up, and nothing fails later', async (t) => {
+  const f = await fixture(t);
+  // The target's name is looked up slowly: the answer is held until the carrier is gone.
+  const held = [];
+  const lookup = dns.lookup;
+  t.mock.method(dns, 'lookup', (host, options, callback) => {
+    if (host !== 'slow.forward.test') return lookup(host, options, callback);
+    held.push(() =>
+      options.all
+        ? callback(null, [{ address: '127.0.0.1', family: 4 }])
+        : callback(null, '127.0.0.1', 4),
+    );
+  });
+  const carrier = openCarrier(
+    offer,
+    (authority) =>
+      authority === 'forward.test:80' ? { host: 'slow.forward.test', port: f.port } : undefined,
+    f.dial,
+    () => assert.fail('no failure'),
+  );
+  t.after(() => carrier.close());
+  await f.until(() => f.arrivals[0]?.session, 'the carrier to be taken');
+  const pending = f.arrivals[0].session.request({
+    ':method': 'CONNECT',
+    ':authority': 'forward.test:80',
+  });
+  pending.on('error', () => {});
+  await f.until(() => held.length === 1 && carrier.size === 1, 'the connection to be begun');
+  f.arrivals[0].socket.terminate();
+  await f.until(() => carrier.size === 0, 'the connection being made to be given up');
+  // The name is found after all: no connection is made, and the stream that is gone is not answered.
+  for (const answer of held) answer();
+  await delay(100);
+  assert.equal(f.locals.length, 0);
+  await f.until(() => f.arrivals.length === 2, 'a new carrier');
+});
+
 test('a carrier that cannot be dialed is tried again, its last failure kept meanwhile', async (t) => {
   const f = await fixture(t);
   const failures = [];

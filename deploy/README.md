@@ -4,42 +4,51 @@ Ubuntu amd64 优先；arm64 为实验性支持：镜像构建、部署自测和�
 
 ## 准备
 
-最省事的方式是一条命令。脚本检查 Docker 等依赖（缺少时给出安装命令，不代为安装），从发布页下载最新的服务端程序包并校验，解压到 `/opt/cc-desk-tunnel`，随后进入下面的交互安装；已有部署时改为询问是否升级。程序目录可用环境变量 `CC_DESK_TUNNEL_DIR` 更改，`CC_DESK_TUNNEL_VERSION=X.Y.Z` 可指定版本，`CC_DESK_TUNNEL_LANG=en` 让脚本和管理命令改说英文、之后的命令沿用（`=zh` 改回中文）；这些变量写在 `sudo env` 之后。
+最省事的方式是一条命令。脚本检查 git、Docker 等依赖（缺少时给出安装命令，不代为安装），把本仓库的 `main` 分支克隆到 `/opt/cc-desk-tunnel`，随后进入下面的交互安装；已有部署时改为获取分支的最新提交，询问后重新构建。镜像总在服务器上用这份源码构建，不拉取预构建镜像；首次构建需要几分钟，期间联网下载系统包、Node.js、Claude Code 和 npm 依赖。
 
 ```sh
-sudo bash -c "$(curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/install.sh)"
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
 ```
 
-镜像用 GitHub 上预先构建好的 `ghcr.io/sun168567/cc-desk-tunnel:X.Y.Z`，版本与程序包相同，x86_64 和 arm64 用同一个标签，Docker 自动选择。拉取不到时（服务器连不上 ghcr.io，或这个版本发布时还没有镜像），改为在服务器上从程序包构建，首次需要几分钟，期间联网下载系统包、Node.js、Claude Code 和 npm 依赖。想始终在本机构建（例如改过 Dockerfile）时设置 `CC_DESK_TUNNEL_BUILD=1`；只用预构建镜像、拉取不到就停下时设置 `CC_DESK_TUNNEL_BUILD=0`。
+可用的环境变量，写在 `sudo env` 之后：
 
-镜像不含 Windows 安装包：服务启动后自己下载同版本的安装包，放在数据目录里供客户端升级，下载失败不影响服务。
+| 变量 | 默认 | 作用 |
+| --- | --- | --- |
+| `CC_DESK_TUNNEL_REF` | `main` | 安装的分支或标签；之后的 `upgrade` 跟随它 |
+| `CC_DESK_TUNNEL_REPO` | `ipest-info/cc-desk-tunnel` | GitHub 上的仓库，`所有者/仓库` |
+| `CC_DESK_TUNNEL_GIT_URL` | `https://github.com/<仓库>.git` | 其他 git 地址，例如镜像站，或 root 能读取的私有仓库 |
+| `CC_DESK_TUNNEL_DIR` | `/opt/cc-desk-tunnel` | 程序目录 |
+| `CC_DESK_TUNNEL_LANG` | 中文 | `en` 让脚本和管理命令改说英文，之后的命令沿用；`zh` 改回中文 |
+
+例如安装另一个分支（脚本也取自那个分支）：
+
+```sh
+sudo env CC_DESK_TUNNEL_REF=分支名 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/分支名/deploy/install-source.sh)"
+```
+
+这样安装的部署：
+
+- 服务端不跟随发布页升级（数据目录的 `config/service.env` 里写有 `PROXY_RELEASE_REPO='none'`）：客户端不会提示升级服务端，服务端也不下载 Windows 安装包，下文“从客户端升级”不适用。
+- `sudo cc-desk-tunnel upgrade` 获取所跟随分支的最新提交，在本机重新构建镜像并替换容器。程序目录里改过的已跟踪文件不会被覆盖，升级停下并给出提示；在那里做的提交留在原来的分支上。
+- 同一目录里原先是 `install.sh` 从发布页安装的部署时（有 `deploy/manage.sh`，没有 `.git`），脚本接管它：部署配置和数据保留，原来的程序目录改名为 `/opt/cc-desk-tunnel.release-日期时间` 留作备份，原来的预构建镜像删除，从客户端装过的新版程序不再运行。数据运行过比这份源码更新的版本时拒绝安装：数据只能向前迁移。
 
 以 root 安装后多一个命令 `/usr/local/bin/cc-desk-tunnel`，就是 `deploy/manage.sh` 的快捷方式，下文的 `sudo bash deploy/manage.sh …` 都可以写成 `sudo cc-desk-tunnel …`，在任何目录下运行。卸载时一并删除。
 
-也可以手动准备：从项目的 GitHub 发布页取同一版本的三个文件：服务端程序包 `cc-desk-tunnel-server-X.Y.Z.tar.gz`、Windows 安装包 `CC-Desk-Tunnel-Setup-X.Y.Z-x64.exe` 和 `SHA256SUMS`。放到 VPS 的同一目录后先校验，再把程序包解压到专用程序目录：
+服务器上已有本仓库的检出（自己 `git clone` 的，或 `npm run package:server` 生成的程序包解开后的目录）时，在其中运行脚本，直接安装那份源码，不再克隆。之后 `upgrade` 按那里现有的源码重新构建，更新源码（例如 `git pull`）由你自己做。
+
+交互安装：不带参数运行，脚本依次询问公网地址（默认自动探测）、入口方式、端口、数据目录和服务凭据（留空自动生成），随后构建镜像、启动，并在结尾汇总客户端要填的地址 / 指纹 / 凭据、需放行的端口和下一步。已有部署配置时跳过问答，只重新构建镜像并启动。
 
 ```sh
-sha256sum -c SHA256SUMS
-sudo mkdir -p /opt/cc-desk-tunnel
-sudo tar -xzf cc-desk-tunnel-server-X.Y.Z.tar.gz -C /opt/cc-desk-tunnel
-cd /opt/cc-desk-tunnel
+sudo bash deploy/install-source.sh
 ```
 
-程序包不含秘密、Windows UI、开发测试和依赖。也可以自己打包：本机运行 `npm run package:server`，或直接使用完整仓库。
-
-交互安装：不带参数运行，脚本依次询问公网地址（默认自动探测）、入口方式、端口、数据目录和服务凭据（留空自动生成），随后取得镜像、启动，并在结尾汇总客户端要填的地址 / 指纹 / 凭据、需放行的端口和下一步。已有部署配置时跳过问答，只重新取得镜像并启动。
-
-```sh
-sudo bash deploy/install.sh
-```
+镜像不含 Windows 安装包；要让已连接的客户端看到升级，用下面的 `client` 命令把同版本的安装包交给服务端。
 
 升级与客户端分发：
 
 ```sh
-# 原地升级到最新版本：下载并校验程序包、解包覆盖程序目录、换上新镜像并替换容器；数据、账号和配置不动
+# 获取所跟随分支的最新提交，在本机重新构建镜像并替换容器；数据、账号和配置不动
 sudo bash deploy/manage.sh upgrade
-# 用手上的程序包升级（例如服务器连不上 GitHub）
-sudo bash deploy/manage.sh upgrade --from /path/cc-desk-tunnel-server.tar.gz
 # 把 Windows 安装包交给服务端；已连接的旧客户端下次连接时在左下角连接菜单看到“升级到 x.y.z”
 sudo bash deploy/manage.sh client /path/CC-Desk-Tunnel-Setup-X.Y.Z-x64.exe
 # 更换服务凭据（留空则随机生成）并重启；已保存旧凭据的客户端需重新填写
@@ -51,6 +60,9 @@ sudo bash deploy/manage.sh summary
 nginx 模式需按示例配置反代 `/client/installer`，客户端自升级才能下载。服务端只保留最近 3 个版本的安装包，更旧的自动删除。
 
 ### 从客户端升级
+
+> [!NOTE]
+> 本节只适用于跟随发布页的部署。用 `install-source.sh` 从源码安装的部署不查询发布页，升级在服务器上执行 `sudo cc-desk-tunnel upgrade`。
 
 服务端每 6 小时查询一次项目的 GitHub 发布页；有人在用客户端（图形客户端的窗口开在前台，或 `ccdt` 的终端开着）时，客户端在上一次查询满 1 小时后请服务端再查一次，同时在线的客户端再多也是约每小时一次。客户端连接菜单里的“检查更新”立即查询一次。有新版本时：
 
@@ -75,15 +87,16 @@ sudo bash deploy/manage.sh release-token /path/token.txt   # 不带参数则移�
 需要脚本化或分步执行时仍可用参数形式：
 
 ```sh
-sudo bash deploy/install.sh init --host VPS_IP
+# 在检出里运行；单独运行时写成 sudo bash -c "$(curl -fsSL …/deploy/install-source.sh)" _ init --host VPS_IP
+sudo bash deploy/install-source.sh init --host VPS_IP
 # 上一步打印数据目录；默认 sudo 安装为 /srv/cc-desk-tunnel
 # 按需编辑 <数据目录>/config/provider.json，不把 API key 放进镜像。
-# up 先取得镜像（拉取，拉不到则构建），再启动
+# up 先在本机构建镜像，再启动
 sudo bash deploy/manage.sh up
 sudo bash deploy/manage.sh connection
 ```
 
-`install.sh` 只检查 Docker / Compose 等依赖，缺少或 Docker 未运行时给出安装命令后退出；不安装系统软件，不修改 nginx、防火墙、SSH 或账号。在服务器上构建镜像时联网下载系统包、固定 Node / CLI 和锁定 npm 依赖；非 JS 编译安装，node-pty 在镜像构建阶段准备。Node 24 原生执行 TypeScript；发行检查仍必须 typecheck。
+`install-source.sh` 只检查 git、Docker / Compose 等依赖，缺少或 Docker 未运行时给出安装命令后退出；不安装系统软件，不修改 nginx、防火墙、SSH 或账号。在服务器上构建镜像时联网下载系统包、固定 Node / CLI 和锁定 npm 依赖；非 JS 编译安装，node-pty 在镜像构建阶段准备。Node 24 原生执行 TypeScript；发行检查仍必须 typecheck。
 
 默认一个公网 TCP 端口：WSS / HTTPS `8787`，登录、对话和执行通道都经它。运维 SSH 遵循服务器已有端口。云防火墙与主机策略自行放行，**不需要 UDP 或公开 Windows / Linux 随机 SSH 端口**。从 0.2.9 及更早版本升级的部署原先还放行了 `7000`，不再使用，可以去掉；用 `manage.sh upgrade` 升级时容器也不再发布它。Docker 发布端口可能绕过 UFW 的常规 INPUT 规则，应采用云安全组或 Docker 对应防火墙策略，不把启用 UFW 当成已限制发布端口。
 

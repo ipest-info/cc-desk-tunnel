@@ -253,10 +253,15 @@ export function createFiles({ open }) {
         throw error;
       });
       created.on('error', () => {});
-      created.once('close', () => {
+      // The connection is gone once its stream ends: a stream of a WebSocket ends as the socket closes but never
+      // says `close`, nor does the SSH connection on it then. The next request opens a new connection.
+      const gone = () => {
         if (client === created) client = null;
         sessions.clear();
-      });
+        stream.destroy();
+      };
+      created.once('end', gone);
+      created.once('close', gone);
       if (closed) {
         created.end();
         throw failure('desktop:files.closed');
