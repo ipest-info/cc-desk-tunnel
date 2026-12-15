@@ -359,7 +359,7 @@ function scan(script: string, shell: Shell, context: Context): Removal | undefin
   if (shell === 'sh') {
     if (/(^|[\s;&|(){}])([A-Za-z_][\w-]*\s*\(\s*\)|function\s+[\w-]+|set\s+--?\s)/.test(script))
       context.positional = true;
-    return walkSh(lexSh(script), 0, context, []);
+    return walkSh(lexSh(script), 0, context, [], new Map());
   } else if (shell === 'ps') {
     for (const words of lexPs(script)) {
       const found = psCommand(words, context);
@@ -377,16 +377,23 @@ const FORKS = 8;
 // The commands of a sh script from `from` on, `outer` the current directory of each subshell they are in. A `cd` that
 // fails leaves the script where it was, and unless only its success lets them run, or `set -e` ends the script there,
 // the commands after it run there too: `cd build; rm -rf *` empties the folder it started in when there is no `build`.
+// `seen`: the states each command was reached in, by every way the script was followed. A way that reaches a command
+// in a state another reached it in goes on as that one does, and is not followed again.
 function walkSh(
   commands: ShCommand[],
   from: number,
   context: Context,
   outer: (Place | undefined)[],
+  seen: Map<number, Set<string>>,
 ): Removal | undefined {
   for (let index = from; index < commands.length; index++) {
     const { words, input, subshell } = commands[index]!;
     while (outer.length > subshell) context.cwd = outer.pop();
     while (outer.length < subshell) outer.push(context.cwd);
+    const state = walkState(context, outer);
+    const states = seen.get(index) ?? new Set<string>();
+    if (states.has(state)) return undefined;
+    seen.set(index, states.add(state));
     const before = { cwd: context.cwd, stack: context.stack, oldpwd: context.oldpwd };
     const found = shCommand(
       words,
@@ -408,10 +415,34 @@ function walkSh(
       resume,
       { ...context, ...before, directories: new Set(context.directories) },
       [...outer],
+      seen,
     );
     if (failed) return failed;
   }
   return undefined;
+}
+// What decides how the rest of a script is read: where it is, where `cd -` and `popd` go, the directories of the
+// subshells it is in, `set -e`, and the variables that hold a directory.
+const placeKeys = new WeakMap<Place, string>();
+function walkState(context: Context, outer: (Place | undefined)[]) {
+  const place = (value: Place | undefined) => {
+    if (!value) return '?';
+    let key = placeKeys.get(value);
+    if (key === undefined)
+      placeKeys.set(
+        value,
+        (key = `${value.root}:${value.drive ?? ''}:${value.segments.join('/')}`),
+      );
+    return key;
+  };
+  return [
+    place(context.cwd),
+    context.oldpwd ? place(context.oldpwd.place) : '-',
+    context.stack.map(place).join('|'),
+    outer.map(place).join('|'),
+    context.errexit ? 'e' : '',
+    [...context.directories].sort().join(','),
+  ].join('\n');
 }
 // Where a script goes on when the command at `index` fails: past the commands of its list that run only once it
 // succeeded, to the first that runs either way or only because it failed. None where nothing runs after it: it is a
