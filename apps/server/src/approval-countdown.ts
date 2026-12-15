@@ -42,6 +42,12 @@ export class Countdowns {
     this.expired = 0;
     return true;
   }
+  // The approval went unanswered without running out (the CLI withdrew it): its countdown stops, and the count
+  // stays as it is.
+  drop(approvalId: string) {
+    clearTimeout(this.timers.get(approvalId));
+    this.timers.delete(approvalId);
+  }
   // A new message.
   reset() {
     this.expired = 0;

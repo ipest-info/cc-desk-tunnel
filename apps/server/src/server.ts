@@ -7,6 +7,7 @@ import type { IncomingMessage, RequestListener } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { createServer as createHttpsServer } from 'node:https';
 import { WebSocket, WebSocketServer, createWebSocketStream } from 'ws';
+import type { RawData } from 'ws';
 import {
   deleteSession,
   forkSession,
@@ -383,6 +384,20 @@ export function createProxyServer(options: ServerOptions) {
   // account change — waits until none is going.
   const runs = new Map<string, Run>();
   const mutations = new Map<string, 'status' | 'session'>();
+  // Sessions whose queue was due while a mutation went on (`queueAvailability`).
+  const deferredQueues = new Set<string>();
+  function mutated(sessionId: string) {
+    mutations.delete(sessionId);
+    if (mutations.size) return;
+    for (const id of [...deferredQueues]) {
+      deferredQueues.delete(id);
+      try {
+        advanceQueue(id);
+      } catch {
+        // The session went meanwhile.
+      }
+    }
+  }
   const terminals = new Map<string, Terminal>();
   const seats = new Map<string, Seat>();
   // Last notified set of failed injected MCP servers per session, to avoid repeating notices on every turn.
@@ -669,13 +684,22 @@ export function createProxyServer(options: ServerOptions) {
   function reportRemotes(peer: Peer, remotes: { path: string; remote: string | null }[]) {
     if (!peer.device) return;
     let changed = false;
-    for (const { path, remote } of remotes)
-      changed =
-        store.remote(
-          peer.device.id,
-          path,
-          remote === null ? null : (reportedRemote(remote) ?? null),
-        ) || changed;
+    for (const { path, remote } of remotes) {
+      // A project whose memory cannot be joined now (a file of it unreadable, the disk full) is left as it was, and
+      // tried again the next time its computer reports it; the others go on.
+      try {
+        changed =
+          store.remote(
+            peer.device.id,
+            path,
+            remote === null ? null : (reportedRemote(remote) ?? null),
+          ) || changed;
+      } catch (error) {
+        console.warn(
+          `The memory of project ${path} was not shared: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
     if (changed) announceProjects();
   }
   function deviceOf(peer: Peer) {
@@ -797,9 +821,18 @@ export function createProxyServer(options: ServerOptions) {
     name: peer.name,
     ...(peer.browser ? { browser: true } : {}),
   });
+  // A task that fails says so in the log; left unhandled, its rejection would end the service.
   function track(task: Promise<unknown>, group = tasks) {
     group.add(task);
-    void task.finally(() => group.delete(task));
+    task.then(
+      () => group.delete(task),
+      (error: unknown) => {
+        group.delete(task);
+        console.warn(
+          `A task of the service failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      },
+    );
   }
   function updated(sessionId: string) {
     broadcast({ type: 'session.updated', session: store.get(sessionId).session });
@@ -847,6 +880,8 @@ export function createProxyServer(options: ServerOptions) {
     if (closing || !options.claude || quotas.exhausted()) return;
     const terminal = terminals.get(sessionId);
     if (terminal) return compactTerminal(terminal);
+    // Not while a session's native state changes: tried again a little later.
+    if (mutations.size) return false;
     try {
       const { session } = store.get(sessionId);
       if (session.activeRun || !session.device) return;
@@ -1096,15 +1131,24 @@ export function createProxyServer(options: ServerOptions) {
         signal: run.controller.signal,
         ssh,
         emit: (event) => emit(run, event),
-        approve: (toolId, waiting, why, timed) => {
-          if (run.controller.signal.aborted) return Promise.resolve({ allowed: false });
+        approve: (toolId, waiting, why, timed, withdrawn) => {
+          if (run.controller.signal.aborted || withdrawn?.aborted)
+            return Promise.resolve({ allowed: false });
           const times = timed ? run.countdowns.capped() : undefined;
           if (times !== undefined) return Promise.resolve({ allowed: false, expired: { times } });
           const approvalId = randomUUID();
           if (waiting === 'question') run.questions.add(approvalId);
           if (waiting === 'plan') run.plans.add(approvalId);
           return new Promise((resolve) => {
+            // Withdrawn by the CLI, the request goes as if denied; nobody answered it, so the count of those that ran
+            // out stays as it was, and its countdown adds nothing to it.
+            const withdraw = () => {
+              run.countdowns.drop(approvalId);
+              answerApproval(run, approvalId, false, undefined, undefined);
+            };
+            withdrawn?.addEventListener('abort', withdraw, { once: true });
             run.approvals.set(approvalId, (allowed, answers, unanswered, plan, expired) => {
+              withdrawn?.removeEventListener('abort', withdraw);
               run.countdowns.stop(approvalId);
               run.questions.delete(approvalId);
               run.plans.delete(approvalId);
@@ -1147,7 +1191,8 @@ export function createProxyServer(options: ServerOptions) {
           });
         },
       });
-      finish(run, status, run.cancelReason);
+      // A run that had its result already ends as it went, whatever stopped it after.
+      finish(run, status, status === 'cancelled' ? run.cancelReason : undefined);
     } catch {
       emit(run, {
         type: 'run.error',
@@ -1334,7 +1379,7 @@ export function createProxyServer(options: ServerOptions) {
       updated(command.sessionId);
     } finally {
       peer.socket.removeListener('close', closed);
-      mutations.delete(command.sessionId);
+      mutated(command.sessionId);
     }
   }
   // Any connection ends it, as any stops a run: a terminal left open on one computer would hold the session from the
@@ -1879,7 +1924,7 @@ export function createProxyServer(options: ServerOptions) {
       if (error instanceof DomainError) throw error;
       throw new DomainError('native_mutation_failed', phrase('service:session.updateFailed'));
     } finally {
-      mutations.delete(command.sessionId);
+      mutated(command.sessionId);
     }
   }
   // A fork is the native session copied under a new ID, together with the proxy's record of it. The SDK cuts
@@ -1958,7 +2003,7 @@ export function createProxyServer(options: ServerOptions) {
       if (error instanceof DomainError) throw error;
       throw new DomainError('native_mutation_failed', phrase('service:session.forkFailed'));
     } finally {
-      mutations.delete(command.sessionId);
+      mutated(command.sessionId);
     }
   }
   function submitItem(
@@ -1980,7 +2025,14 @@ export function createProxyServer(options: ServerOptions) {
   function queueAvailability(session: Session) {
     if (terminals.has(session.id)) return 'terminal';
     // Background tasks keep the run going: a task Claude waits on would have the next message cut in on its work.
-    return session.activeRun ? 'busy' : 'idle';
+    if (session.activeRun) return 'busy';
+    // While the native state of a session changes, no run starts (see `mutations`): what is due then goes once that
+    // is done, rather than pausing the queue for the user to resume.
+    if (options.claude && mutations.size) {
+      deferredQueues.add(session.id);
+      return 'busy';
+    }
+    return 'idle';
   }
   function advanceQueue(sessionId: string) {
     if (closing) return;
@@ -3691,7 +3743,18 @@ export function createProxyServer(options: ServerOptions) {
         socket.ping();
       }, 15000);
       socket.on('error', () => socket.terminate());
+      // A frame that goes wrong where nothing expected it is lost, and only it: thrown out of this listener, the error
+      // would end the service, with every session running in it.
       socket.on('message', (data, isBinary) => {
+        try {
+          received(data, isBinary);
+        } catch (error) {
+          console.warn(
+            `A frame of connection ${peer.id.slice(0, 8)} was not handled: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      });
+      function received(data: RawData, isBinary: boolean) {
         let value: unknown;
         try {
           if (isBinary) throw new Error('Binary frame');
@@ -3859,7 +3922,7 @@ export function createProxyServer(options: ServerOptions) {
           if (browserActivity.has(command.data.type)) web.touch(peer.browser);
         }
         dispatch(peer, command.data);
-      });
+      }
       socket.on('close', (code) => {
         clearTimeout(authTimer);
         clearInterval(heartbeat);

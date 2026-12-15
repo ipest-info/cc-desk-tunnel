@@ -144,6 +144,33 @@ test('projects with the same remote come to share one memory; one alone or witho
   assert.equal(store.remote(laptop.id, '/tmp/elsewhere', 'github.com/me/app'), false);
 });
 
+test('a grouping that fails half-way is not recorded, and the next report of the remote tries it again', (t) => {
+  const { store, remember, project, groupDir } = fixture(t);
+  session(store, 'D:\\work\\app', desktop);
+  session(store, '/home/me/app', laptop);
+  // A file of the one where the other has a folder of the same name: the second cannot be copied in.
+  remember(desktop, 'D:\\work\\app', {
+    'MEMORY.md': '- [甲](a.md)\n',
+    'a.md': 'A\n',
+    notes: 'N\n',
+  });
+  const theirs = remember(laptop, '/home/me/app', { 'b.md': 'B\n' });
+  mkdirSync(join(theirs, 'notes'));
+  writeFileSync(join(theirs, 'notes', 'c.md'), 'C\n');
+  store.remote(desktop.id, 'D:\\work\\app', 'github.com/me/app');
+  assert.throws(() => store.remote(laptop.id, '/home/me/app', 'github.com/me/app'));
+  assert.equal(project(laptop, '/home/me/app').remote, undefined);
+  assert.equal(project(laptop, '/home/me/app').memory, undefined);
+  assert.equal(project(desktop, 'D:\\work\\app').memory, undefined);
+  // Once the copy can be made, the same report groups them.
+  rmSync(join(theirs, 'notes'), { recursive: true });
+  assert.equal(store.remote(laptop.id, '/home/me/app', 'github.com/me/app'), true);
+  const group = project(laptop, '/home/me/app').memory?.group;
+  assert.ok(group);
+  assert.equal(project(desktop, 'D:\\work\\app').memory?.group, group);
+  assert.ok(files(groupDir(laptop, '/home/me/app')).includes('b.md'));
+});
+
 test('a project linked by hand shares the memory of another, also of a computer away; taken out, it is not put back', (t) => {
   const { store, remember, project, groupDir } = fixture(t);
   session(store, 'D:\\notes', desktop);

@@ -46,6 +46,20 @@ test('an answer, or a countdown stopped, starts the count over and denies nothin
   assert.deepEqual(expired, [1, 1]);
 });
 
+test('a prompt the CLI withdraws neither runs out nor starts the count over', async () => {
+  const countdowns = new Countdowns(30);
+  const expired: number[] = [];
+  countdowns.start('a', (times) => expired.push(times));
+  await sleep(60);
+  countdowns.start('b', (times) => expired.push(times));
+  countdowns.drop('b');
+  await sleep(60);
+  assert.deepEqual(expired, [1]);
+  countdowns.start('c', (times) => expired.push(times));
+  await sleep(60);
+  assert.deepEqual(expired, [1, 2]);
+});
+
 test('the same variable as the CLI takes the time limit off', () => {
   assert.equal(countdownOff({}), false);
   assert.equal(countdownOff({ CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT: '1' }), true);

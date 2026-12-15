@@ -1576,6 +1576,26 @@ test('the projects are kept by the service, told to every window, and named or r
   assert.deepEqual([back.length, back[0].root], [1, list[0].root]);
 });
 
+test(
+  'a report the service fails on is dropped, and the service goes on',
+  { timeout: 15_000 },
+  async (t) => {
+    const f = await fixture(t);
+    const desk = await f.connect();
+    await desk.request({ type: 'project.add', path: 'D:\\项目' });
+    // As a memory that cannot be copied would, for example on a full disk.
+    f.server.store.remote = () => {
+      throw new Error('ENOSPC: no space left on device');
+    };
+    desk.send({
+      type: 'project.remotes',
+      remotes: [{ path: 'D:\\项目', remote: 'github.com/me/app' }],
+    });
+    const after = await desk.request({ type: 'project.add', path: 'D:\\另一个' });
+    assert.ok(after.type === 'response' && after.ok);
+  },
+);
+
 test('computers report their projects’ remotes; the same one shares a memory, which the user links, unlinks and picks for a session', async (t) => {
   const f = await fixture(t);
   const laptop = { id: randomUUID(), name: '笔记本' };
