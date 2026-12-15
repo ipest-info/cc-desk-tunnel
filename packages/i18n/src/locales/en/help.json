@@ -875,13 +875,13 @@
         ],
         "code1": {
           "label": "Install on Linux and macOS",
-          "text": "curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh"
+          "text": "curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh"
         },
         "code2": {
           "label": "Run it in the background",
           "text": "nohup ccdt online >> ~/ccdt-online.log 2>&1 &"
         },
-        "p1": "For being online from startup (a systemd user service) and for Windows, see the [terminal client docs](https://github.com/sun168567/cc-desk-tunnel/blob/main/docs/cli.md#保持在线).",
+        "p1": "For being online from startup (a systemd user service) and for Windows, see the [terminal client docs](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/cli.md#保持在线).",
         "prompts1": {
           "title": "Then, in any session",
           "items": [
@@ -1076,7 +1076,7 @@
         ],
         "warn1": {
           "title": "Where the server is, is where you use it from",
-          "text": "Every request leaves from the server. Use a server in a supported region with an ordinary origin; see the [account notes](https://github.com/sun168567/cc-desk-tunnel/blob/main/docs/account.md)."
+          "text": "Every request leaves from the server. Use a server in a supported region with an ordinary origin; see the [account notes](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/account.md)."
         },
         "actions1": ["Account and quota"],
         "api-key": "Paying by usage with an API key",
@@ -1667,7 +1667,7 @@
           "**Data leaves your computer**: the parts of files it reads and the output of commands go through the server to the model service.",
           "**Browser access**: keep it off while you don’t use it, and use two-step verification while it is on."
         ],
-        "p1": "For the full notes, see [Safety notes](https://github.com/sun168567/cc-desk-tunnel#安全须知)."
+        "p1": "For the full notes, see [Safety notes](https://github.com/ipest-info/cc-desk-tunnel#安全须知)."
       }
     },
     "troubleshoot": {
@@ -1701,7 +1701,7 @@
             ]
           ]
         },
-        "p1": "To find which part broke: “Open the log folder” in [About and updates](settings:about), and look at `client.log`. For more, see [Common problems and troubleshooting](https://github.com/sun168567/cc-desk-tunnel/blob/main/docs/troubleshooting.md) (in Chinese)."
+        "p1": "To find which part broke: “Open the log folder” in [About and updates](settings:about), and look at `client.log`. For more, see [Common problems and troubleshooting](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/troubleshooting.md) (in Chinese)."
       }
     },
     "faq": {
@@ -1750,7 +1750,7 @@
             "q": "Security software pops up or blocks something?",
             "a": [
               "Claude’s commands run on this computer through the bundled SSH service, and security software may pop up when they run a script or change the registry; the command waits for your answer. At the computer, decide by the action the popup names; while you are away nobody answers, and the command waits until it times out. Some security software blocks without a popup: the command reports “Access is denied” or a program exits as soon as it starts; Claude tells you when it sees this. If the same kind of action keeps prompting, you can trust `sshd-session.exe` and `pwsh.exe` in your security software, after which commands run through them are no longer checked by behavior protection.",
-              "If a bundled component is quarantined, port forwarding fails or a command is blocked outright, look in your security software's protection history, check the digital signature and allow only that file; do not disable your antivirus. See [Antivirus and SmartScreen](https://github.com/sun168567/cc-desk-tunnel/blob/main/docs/troubleshooting.md#杀毒软件与-smartscreen) (in Chinese)."
+              "If a bundled component is quarantined, port forwarding fails or a command is blocked outright, look in your security software's protection history, check the digital signature and allow only that file; do not disable your antivirus. See [Antivirus and SmartScreen](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/troubleshooting.md#杀毒软件与-smartscreen) (in Chinese)."
             ]
           },
           {

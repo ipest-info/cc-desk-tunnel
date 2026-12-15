@@ -8,15 +8,15 @@
 
 一台服务器上的 Claude Code，做你所有电脑共同的大脑
 
-[![Latest release](https://img.shields.io/github/v/release/sun168567/cc-desk-tunnel?label=release&color=2ea44f)](https://github.com/sun168567/cc-desk-tunnel/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/sun168567/cc-desk-tunnel/total?label=downloads)](https://github.com/sun168567/cc-desk-tunnel/releases)
+[![Latest release](https://img.shields.io/github/v/release/ipest-info/cc-desk-tunnel?label=release&color=2ea44f)](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/ipest-info/cc-desk-tunnel/total?label=downloads)](https://github.com/ipest-info/cc-desk-tunnel/releases)
 [![Clients](https://img.shields.io/badge/clients-Windows%20%7C%20macOS%20%7C%20Linux-0078d4)](#2-install-a-client)
 [![Server](https://img.shields.io/badge/server-Linux%20%2B%20Docker-f0883e)](#1-deploy-the-service)
-[![License](https://img.shields.io/github/license/sun168567/cc-desk-tunnel)](LICENSE)
+[![License](https://img.shields.io/github/license/ipest-info/cc-desk-tunnel)](LICENSE)
 
 [简体中文](README.md) · **English**
 
-[📥 Download](https://github.com/sun168567/cc-desk-tunnel/releases/latest) ·
+[📥 Download](https://github.com/ipest-info/cc-desk-tunnel/releases/latest) ·
 [🚀 Quick start](#quick-start) ·
 [🖼️ Screenshots](#screenshots) ·
 [🔒 Security](#security) ·
@@ -161,7 +161,7 @@ Install either client or both. Each must be the **same version** as the service.
 
 | | Good for | Get it |
 | --- | --- | --- |
-| 🖥️ **Desktop client** | Managing sessions on all your computers by project, the process folded into summaries | The table at the top of the [latest release](https://github.com/sun168567/cc-desk-tunnel/releases/latest): Windows `.exe`; macOS Apple silicon or Intel `.dmg` and Linux `.deb` (experimental, see [macOS](docs/macos.md) · [Linux](docs/linux.md), in Chinese) |
+| 🖥️ **Desktop client** | Managing sessions on all your computers by project, the process folded into summaries | The table at the top of the [latest release](https://github.com/ipest-info/cc-desk-tunnel/releases/latest): Windows `.exe`; macOS Apple silicon or Intel `.dmg` and Linux `.deb` (experimental, see [macOS](docs/macos.md) · [Linux](docs/linux.md), in Chinese) |
 | ⌨️ **Terminal client** | `ccdt`: the official Claude Code in your own terminal; also machines without a desktop | Included with the desktop client; to use only the terminal, install it on its own with the commands below |
 
 The Windows installer bundles PowerShell 7, OpenSSH and `ccdt`; nothing else is needed. Start it, enter the three values from step 1 and connect.
@@ -173,12 +173,12 @@ To install `ccdt` on its own (for the current user, no administrator rights need
 
 ```powershell
 # Windows (PowerShell)
-irm https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/install-ccdt.ps1 | iex
+irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.ps1 | iex
 ```
 
 ```sh
 # macOS, Linux (experimental)
-curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh
+curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh
 ```
 
 The script installs the newest release and checks it against `SHA256SUMS`; if the service is not on the newest release, install the same version as the service, see [Terminal client](docs/cli.md#安装) (in Chinese).
@@ -281,7 +281,7 @@ We recognize [LINUX DO](https://linux.do/) and its values of sincerity, friendli
 
 ## ⭐ Star history
 
-[![Star history chart](https://api.star-history.com/svg?repos=sun168567/cc-desk-tunnel&type=Date)](https://star-history.com/#sun168567/cc-desk-tunnel&Date)
+[![Star history chart](https://api.star-history.com/svg?repos=ipest-info/cc-desk-tunnel&type=Date)](https://star-history.com/#ipest-info/cc-desk-tunnel&Date)
 
 ## 📄 License
 
