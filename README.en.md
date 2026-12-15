@@ -127,25 +127,27 @@ This repository publishes all of its own client, server, build and deployment so
 On the server:
 
 ```sh
-sudo env CC_DESK_TUNNEL_LANG=en bash -c "$(curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/install.sh)"
+sudo env CC_DESK_TUNNEL_LANG=en bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
 ```
 
-`CC_DESK_TUNNEL_LANG=en` has the script, and the `cc-desk-tunnel` command it leaves, speak English (Chinese without it); later commands keep it. Press Enter through the questions. At the end it prints what the client needs — **service address, certificate fingerprint, service token** — and the port to open in the firewall (TCP 8787 by default, the only one). From then on, the client's Settings → About and updates upgrades the service too, so you rarely need the server again.
+`CC_DESK_TUNNEL_LANG=en` has the script, and the `cc-desk-tunnel` command it leaves, speak English (Chinese without it); later commands keep it. Press Enter through the questions. At the end it prints what the client needs — **service address, certificate fingerprint, service token** — and the port to open in the firewall (TCP 8787 by default, the only one). The service is built on the server from this repository's sources and does not follow the releases, so the client offers no service upgrades; to upgrade, run `sudo cc-desk-tunnel upgrade` on the server.
 
 <details>
 <summary>What the script does · everyday commands</summary>
 
-1. Checks for Docker, Docker Compose and a few tools. If something is missing it tells you the command to install it; it does not install system software itself.
-2. Downloads the newest server archive from the releases, verifies it and unpacks it to `/opt/cc-desk-tunnel`.
-3. Asks for the public address, certificate mode, ports and data directory (all with defaults), then pulls the image of that version and starts it. The image is prebuilt at `ghcr.io/sun168567/cc-desk-tunnel` (x86_64 or arm64 as needed); if the server cannot reach ghcr.io, it is built on the server, which takes a few minutes more the first time.
+1. Checks for git, Docker, Docker Compose and a few tools. If something is missing it tells you the command to install it; it does not install system software itself.
+2. Clones this repository's `main` branch to `/opt/cc-desk-tunnel`; if it is cloned already, fetches the branch's newest commit. If `install.sh` installed a deployment there from a release, it takes that over: the configuration and data stay, and the old program folder is renamed and kept.
+3. Asks for the public address, certificate mode, ports and data directory (all with defaults), then builds the image on the server from those sources and starts it; the first build takes a few minutes.
 4. Prints the three values for the client and the port to open. The script does not touch the firewall, nginx or SSH.
+
+`CC_DESK_TUNNEL_REF` picks another branch or tag, `CC_DESK_TUNNEL_REPO=OWNER/NAME` another repository and `CC_DESK_TUNNEL_DIR` another folder; put them after `sudo env`. With a checkout of this repository already on the server, `sudo bash deploy/install-source.sh` run in it installs that checkout as it is.
 
 Manage the service with the `cc-desk-tunnel` command, from any directory:
 
 ```sh
 sudo cc-desk-tunnel status    # is it running
 sudo cc-desk-tunnel logs      # follow the log (Ctrl+C to stop)
-sudo cc-desk-tunnel upgrade   # upgrade to the newest release; data, accounts and settings stay
+sudo cc-desk-tunnel upgrade   # fetch the branch's newest commit, rebuild and replace the container; data, accounts and settings stay
 sudo cc-desk-tunnel help      # every command: new token, backup and restore, certificates
 ```
 
@@ -253,7 +255,7 @@ npm run dev               # local simulated service + browser UI, no account nee
 npm test                  # unit tests; also typecheck, test:ui, check
 npm run package:windows   # builds the Windows installer; preparation in apps/desktop/README.md
 npm run package:macos     # on a Mac, builds a DMG for its CPU in artifacts/macos/
-npm run package:server    # builds the server archive; on the server, run its deploy/install.sh
+npm run package:server    # builds the server archive; on the server, run its deploy/install-source.sh
 ```
 
 <details>

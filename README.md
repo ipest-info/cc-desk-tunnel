@@ -127,25 +127,27 @@ Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、�
 在服务器上执行：
 
 ```sh
-sudo bash -c "$(curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/latest/download/install.sh)"
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
 ```
 
-一路回车即可。装完会打印客户端要填的**服务地址、证书指纹、服务凭据**，以及要在防火墙放行的端口（默认 TCP 8787，只有这一个）。以后在客户端的“设置 → 关于与更新”里就能升级服务端，一般不用再登录服务器。
+一路回车即可。装完会打印客户端要填的**服务地址、证书指纹、服务凭据**，以及要在防火墙放行的端口（默认 TCP 8787，只有这一个）。服务端用本仓库的源码在服务器上构建，不跟随发布页升级，客户端里也不会提示升级服务端；要升级时在服务器上运行 `sudo cc-desk-tunnel upgrade`。
 
 <details>
 <summary>脚本做了什么 · 日常管理命令</summary>
 
-1. 检查 Docker、Docker Compose 等依赖。缺少时只告诉你安装命令，不替你安装系统软件。
-2. 从发布页下载最新的服务端程序包并校验，解压到 `/opt/cc-desk-tunnel`。
-3. 询问公网地址、证书方式、端口和数据目录（都有默认值），拉取这个版本的镜像并启动。镜像预先构建在 `ghcr.io/sun168567/cc-desk-tunnel`（x86_64 和 arm64 自动选择）；连不上 ghcr.io 时改为在服务器上构建，首次要多等几分钟。
+1. 检查 git、Docker、Docker Compose 等依赖。缺少时只告诉你安装命令，不替你安装系统软件。
+2. 把本仓库的 `main` 分支克隆到 `/opt/cc-desk-tunnel`；已经克隆过时获取分支的最新提交。那里原先是 `install.sh` 从发布页装的部署时，接管它：配置和数据保留，原来的程序目录改名留作备份。
+3. 询问公网地址、证书方式、端口和数据目录（都有默认值），用这份源码在服务器上构建镜像并启动，首次构建要几分钟。
 4. 打印客户端要填的三项信息和要放行的端口。脚本不修改防火墙、nginx 或 SSH 配置。
+
+换分支或标签用 `CC_DESK_TUNNEL_REF`，换仓库用 `CC_DESK_TUNNEL_REPO=所有者/仓库`，换目录用 `CC_DESK_TUNNEL_DIR`，写在 `sudo env` 之后。服务器上已有本仓库的检出时，也可以在检出里运行 `sudo bash deploy/install-source.sh`，直接安装那份源码。
 
 日常管理用 `cc-desk-tunnel` 命令，在任何目录下都能运行：
 
 ```sh
 sudo cc-desk-tunnel status    # 运行状态
 sudo cc-desk-tunnel logs      # 查看日志（Ctrl+C 退出）
-sudo cc-desk-tunnel upgrade   # 升级到最新版本；数据、账号和配置保留
+sudo cc-desk-tunnel upgrade   # 获取分支的最新提交，重新构建并替换容器；数据、账号和配置保留
 sudo cc-desk-tunnel help      # 全部命令：更换凭据、备份恢复、证书等
 ```
 
@@ -257,7 +259,7 @@ npm run dev               # 本地模拟服务 + 浏览器界面，不需要任�
 npm test                  # 单元测试；另有 typecheck、test:ui、check
 npm run package:windows   # 生成 Windows 安装包，准备步骤见 apps/desktop/README.md
 npm run package:macos     # 在 Mac 上生成当前芯片的 DMG，输出到 artifacts/macos/
-npm run package:server    # 生成服务端程序包，传到服务器后运行其中的 deploy/install.sh
+npm run package:server    # 生成服务端程序包，传到服务器后运行其中的 deploy/install-source.sh
 ```
 
 <details>

@@ -23,6 +23,7 @@ usage() {
     [--cert FULLCHAIN --key PRIVATE_KEY] [--url wss://DOMAIN/ws] [--token SECRET]
   manage.sh pull|build|up|status|logs|stop|restart|uninstall|connection|summary
   manage.sh upgrade [--from SERVER_ARCHIVE]   安装最新版本（或给出的程序包）并替换容器
+  manage.sh from-source                       改为用这里的源码在本机构建镜像，不再跟随发布（install-source.sh 用）
   manage.sh client INSTALLER_EXE              向连接的客户端提供一个 Windows 安装包
   manage.sh token [SECRET]                    更换服务凭据（省略时随机生成）并重启
   manage.sh release-token [FILE]              保存跟随发布用的只读 GitHub 令牌（省略：删除）
@@ -38,6 +39,8 @@ usage() {
 镜像用本程序同版本的预构建镜像（ghcr.io/sun168567/cc-desk-tunnel:X.Y.Z），拉取不到时在本机构建。
 CC_DESK_TUNNEL_BUILD=1 总在本机构建，CC_DESK_TUNNEL_BUILD=0 从不在本机构建。
 upgrade 获取最新版本；CC_DESK_TUNNEL_VERSION=X.Y.Z 指定其他版本。
+从源码安装（deploy/install-source.sh）的部署总在本机构建镜像，服务端不跟随发布；
+upgrade 获取它跟随的分支的最新提交再构建，从自己的检出运行的则按那里现有的源码构建。
 用 sudo 安装后，在任何目录都可用 `sudo cc-desk-tunnel 命令` 运行本脚本。
 uninstall 保留全部数据；backup 和 restore 期间服务暂停。迁移到另一台服务器：在这里备份，
 在那里安装，把备份文件拷过去，在那里还原。
@@ -53,6 +56,7 @@ Usage:
     [--cert FULLCHAIN --key PRIVATE_KEY] [--url wss://DOMAIN/ws] [--token SECRET]
   manage.sh pull|build|up|status|logs|stop|restart|uninstall|connection|summary
   manage.sh upgrade [--from SERVER_ARCHIVE]   install the newest release (or the archive) and replace the container
+  manage.sh from-source                       build the image here from these sources, follow no releases (for install-source.sh)
   manage.sh client INSTALLER_EXE              offer a Windows installer to connected clients
   manage.sh token [SECRET]                    replace the service token (random when omitted) and restart
   manage.sh release-token [FILE]              save a read-only GitHub token for following releases (none: remove)
@@ -68,6 +72,9 @@ Set PROXY_COMPOSE_FILE when managing an image-only standalone compose.yml.
 The image is the prebuilt one of this program's version (ghcr.io/sun168567/cc-desk-tunnel:X.Y.Z), built here
 when it cannot be pulled. CC_DESK_TUNNEL_BUILD=1 always builds here, CC_DESK_TUNNEL_BUILD=0 never does.
 upgrade fetches the newest release; CC_DESK_TUNNEL_VERSION=X.Y.Z picks another.
+A deployment installed from the sources (deploy/install-source.sh) always builds its image here and follows no
+releases; upgrade fetches the newest commit of the branch it follows and builds it, or, run from a checkout of your
+own, builds the sources there as they are.
 After an install with sudo, `sudo cc-desk-tunnel COMMAND` runs this script from anywhere.
 Uninstall keeps all data; backup/restore pause the service. To move to another server, back up here, install
 there, copy the file over and restore it there.
@@ -95,6 +102,16 @@ save_var() {
   temp="$(mktemp "$CONFIG.XXXXXX")"
   { grep -v "^$1=" "$CONFIG" || true; write_var "$1" "$2"; } > "$temp"
   mv -- "$temp" "$CONFIG"
+}
+# Replaces one setting of the service, or with no value removes it, written aside and renamed. The service reads it
+# when it starts.
+service_var() {
+  local file="$DATA_DIR/config/service.env" temp
+  temp="$(mktemp "$file.XXXXXX")"
+  { grep -v "^$1=" "$file" || true; [[ -z "${2:-}" ]] || write_var "$1" "$2"; } > "$temp"
+  chmod 600 "$temp"
+  [[ "$(id -u)" != 0 ]] || chown 1000:1000 "$temp"
+  mv -- "$temp" "$file"
 }
 dc() { docker compose --env-file "$CONFIG" -p "$PROJECT_NAME" -f "$COMPOSE" "$@"; }
 load() {
@@ -145,10 +162,11 @@ wait_healthy() {
 # A release archive brings the Web client built, and the image uses it over any sources beside it: an archive
 # unpacked into a git checkout leaves the checkout's older client sources in place. A checkout that has moved
 # on since drops the unpacked client and the help made with it, so that the image builds both from the sources again.
+git_here() { git -c safe.directory="$ROOT" -C "$ROOT" "$@"; }
 build_image() {
   local web="$ROOT/apps/server/web/index.html" commit
   if [[ -f "$web" && -d "$ROOT/.git" ]] && command -v git >/dev/null; then
-    commit="$(git -c safe.directory="$ROOT" -C "$ROOT" log -1 --format=%ct 2>/dev/null || echo 0)"
+    commit="$(git_here log -1 --format=%ct 2>/dev/null || echo 0)"
     if ((commit > $(stat -c %Y "$web"))); then rm -rf -- "$ROOT/apps/server/web" "$ROOT/apps/server/help"; fi
   fi
   PROXY_IMAGE=cc-desk-tunnel:local docker compose --env-file "$CONFIG" -p "$PROJECT_NAME" \
@@ -175,6 +193,8 @@ pull_image() {
 # Where the image cannot be pulled (a version released before there were images, a registry this machine cannot
 # reach, a checkout with changes of its own), it is built here from the program beside this script.
 prepare_image() {
+  # A deployment from the sources runs them, never the image of a release.
+  if [[ "${IMAGE_FROM:-}" = source ]]; then build_image; return; fi
   case "${CC_DESK_TUNNEL_BUILD:-}" in
     1) build_image ;;
     0) pull_image || fail "拉取不到镜像。" "Cannot pull the image." ;;
@@ -221,6 +241,31 @@ fetch_release() {
   (cd "$FETCHED" && grep "  $name\$" SHA256SUMS | sha256sum -c - >/dev/null) \
     || fail "程序包校验失败，已放弃。" "The archive does not match SHA256SUMS."
   ARCHIVE="$FETCHED/$name"
+}
+# A deployment from the sources goes on with the newest commit of the branch or tag that install-source.sh cloned,
+# as the checkout records them. Changed files are not overwritten; the checkout moves to the commit fetched, so that
+# commits made in it stay on their branch. A checkout of the administrator's own records none and is built as it is.
+fetch_source() {
+  local url='' ref='' before
+  if [[ -d "$ROOT/.git" ]] && command -v git >/dev/null; then
+    url="$(git_here config --get cc-desk-tunnel.url || true)" ref="$(git_here config --get cc-desk-tunnel.ref || true)"
+  fi
+  if [[ -z "$url" || -z "$ref" ]]; then
+    say "$ROOT 不跟随任何分支，按那里现有的源码构建；要更新就先更新那里的源码。" \
+      "$ROOT follows no branch; building its sources as they are. To update them, update that checkout first."
+    return
+  fi
+  [[ -z "$(git_here status --porcelain --untracked-files=no)" ]] \
+    || fail "$ROOT 里有改过的文件，不覆盖它们；提交或还原后再升级（git -C $ROOT status）。" \
+      "$ROOT has changed files, which are not overwritten; commit or revert them, then upgrade (git -C $ROOT status)."
+  say "获取 $url 的 $ref …" "Fetching $ref from ${url}…"
+  git_here fetch -q --no-tags "$url" "$ref" || fail "获取失败，部署保持原样。" "Fetching failed; the deployment is as it was."
+  before="$(git_here rev-parse --short HEAD)"
+  # The files come out readable to the image's user, whatever the umask of this script.
+  (umask 022 && git_here checkout -q --detach FETCH_HEAD) || fail "无法检出获取到的提交，部署保持原样。" \
+    "Could not check out the commit fetched; the deployment is as it was."
+  say "源码：$before → $(git_here rev-parse --short HEAD)" "Sources: $before → $(git_here rev-parse --short HEAD)"
+  FETCHED_SOURCE=1
 }
 # `sudo cc-desk-tunnel COMMAND` from anywhere, for the installation managed with the default configuration.
 COMMAND_LINK="${CC_DESK_TUNNEL_COMMAND:-/usr/local/bin/cc-desk-tunnel}"
@@ -449,6 +494,8 @@ case "$command" in
       write_var PROXY_DATA_DIR /data/state
       write_var CLAUDE_CONTEXT_RETENTION_DAYS 3650
       write_var CLAUDE_SETTINGS_PATH /data/config/provider.json
+      # Installed from the sources (install-source.sh): a release would replace them.
+      [[ "${CC_DESK_TUNNEL_SOURCE:-}" != 1 ]] || write_var PROXY_RELEASE_REPO none
     } > "$DATA_DIR/config/service.env"
     printf '{}\n' > "$DATA_DIR/config/provider.json"
     PROJECT_NAME="cc-desk-tunnel-$(openssl rand -hex 4)"
@@ -461,6 +508,7 @@ case "$command" in
       write_var CONNECTION_URL "$URL"
       write_var PROXY_IMAGE cc-desk-tunnel:local
       [[ -z "${CC_DESK_TUNNEL_LANG:-}" ]] || write_var SCRIPT_LANG "$(t zh en)"
+      [[ "${CC_DESK_TUNNEL_SOURCE:-}" != 1 ]] || write_var IMAGE_FROM source
     } > "$CONFIG"
     if [[ "$(id -u)" = 0 ]]; then
       chown -R 1000:1000 "$DATA_DIR"
@@ -474,7 +522,10 @@ esac
 load
 case "$command" in
   build) build_image ;;
-  pull) pull_image ;;
+  pull)
+    [[ "${IMAGE_FROM:-}" != source ]] || fail "这套部署从源码构建镜像，不拉取发布的镜像；请用 build 或 upgrade。" \
+      "This deployment builds its image from the sources and pulls no release image; use build or upgrade."
+    pull_image ;;
   up)
     docker image inspect "$PROXY_IMAGE" >/dev/null 2>&1 || prepare_image
     dc up -d --no-build; wait_healthy ;;
@@ -485,14 +536,24 @@ case "$command" in
   upgrade)
     # Data, account and configuration live outside the image; only the program is replaced. An installation from
     # a release fetches the next one; a checkout goes on with its own sources.
-    # CC_DESK_TUNNEL_UNPACKED says the program here is already the one to run (install.sh unpacked it).
+    # A deployment from the sources fetches the branch it follows.
+    # CC_DESK_TUNNEL_UNPACKED says the program here is already the one to run (install.sh unpacked it, or
+    # install-source.sh checked it out).
     if [[ "${1:-}" = --from ]]; then
+      [[ "${IMAGE_FROM:-}" != source ]] || fail "从源码安装的部署不用程序包升级；upgrade 会获取它跟随的分支。" \
+        "A deployment from the sources is not upgraded from an archive; upgrade fetches the branch it follows."
       [[ $# = 2 && -f "$2" ]] || fail "请指定服务端程序包：upgrade --from /path/cc-desk-tunnel-server.tar.gz" \
         "Specify the server archive: upgrade --from /path/cc-desk-tunnel-server.tar.gz"
       ARCHIVE="$2"
     else
       [[ $# = 0 ]] || fail "upgrade 除了 --from SERVER_ARCHIVE 不接受其他参数。" "upgrade takes no arguments besides --from SERVER_ARCHIVE."
-      [[ -n "${CC_DESK_TUNNEL_UNPACKED:-}" || -d "$ROOT/.git" ]] || fetch_release
+      if [[ -z "${CC_DESK_TUNNEL_UNPACKED:-}" && "${IMAGE_FROM:-}" = source ]]; then
+        fetch_source
+        # The script just checked out goes on, so that what the new sources changed in it applies.
+        if [[ -n "${FETCHED_SOURCE:-}" ]]; then CC_DESK_TUNNEL_UNPACKED=1 bash "$ROOT/deploy/manage.sh" upgrade; exit; fi
+      elif [[ -z "${CC_DESK_TUNNEL_UNPACKED:-}" && ! -d "$ROOT/.git" ]]; then
+        fetch_release
+      fi
     fi
     if [[ -n "${ARCHIVE:-}" ]]; then
       if tar -tzf "$ARCHIVE" | grep -E '(^/|(^|/)\.\.(/|$))' >/dev/null; then fail "程序包内含不安全的路径。" "Unsafe archive paths."; fi
@@ -532,11 +593,7 @@ case "$command" in
     TOKEN="${1:-$(openssl rand -hex 32)}"
     [[ "$TOKEN" =~ ^[A-Za-z0-9._~+/=-]{24,512}$ ]] || fail "凭据需要 24 到 512 位，只用 A-Z a-z 0-9 . _ ~ + / = -" \
       "The token needs 24..512 characters from A-Z a-z 0-9 . _ ~ + / = -"
-    temp="$(mktemp "$DATA_DIR/config/service.env.XXXXXX")"
-    { grep -v '^PROXY_TOKEN=' "$DATA_DIR/config/service.env"; write_var PROXY_TOKEN "$TOKEN"; } > "$temp"
-    chmod 600 "$temp"
-    [[ "$(id -u)" != 0 ]] || chown 1000:1000 "$temp"
-    mv -- "$temp" "$DATA_DIR/config/service.env"
+    service_var PROXY_TOKEN "$TOKEN"
     if running; then dc restart; wait_healthy; fi
     summary ;;
   release-token)
@@ -548,16 +605,24 @@ case "$command" in
       RELEASE_TOKEN="$(tr -d '[:space:]' < "$1")"
       [[ "$RELEASE_TOKEN" =~ ^[A-Za-z0-9_]{20,255}$ ]] || fail "这个文件里不是 GitHub 令牌。" "That file does not hold a GitHub token."
     fi
-    temp="$(mktemp "$DATA_DIR/config/service.env.XXXXXX")"
-    {
-      grep -v '^PROXY_RELEASE_TOKEN=' "$DATA_DIR/config/service.env" || true
-      [[ -z "$RELEASE_TOKEN" ]] || write_var PROXY_RELEASE_TOKEN "$RELEASE_TOKEN"
-    } > "$temp"
-    chmod 600 "$temp"
-    [[ "$(id -u)" != 0 ]] || chown 1000:1000 "$temp"
-    mv -- "$temp" "$DATA_DIR/config/service.env"
+    service_var PROXY_RELEASE_TOKEN "$RELEASE_TOKEN"
     if running; then dc restart; wait_healthy; fi
     if [[ -n "$RELEASE_TOKEN" ]]; then say "发布令牌已保存。" "Release token saved."; else say "发布令牌已删除。" "Release token removed."; fi
+    ;;
+  from-source)
+    # A deployment set up otherwise goes over to the sources beside this script (install-source.sh asks for it): its
+    # image is built here from then on, the service follows no releases, and a program installed from the client
+    # earlier no longer runs in place of the image's. A running service takes it at once.
+    [[ $# = 0 ]] || fail "from-source 不接受参数。" "from-source takes no arguments."
+    changed=''
+    [[ "${IMAGE_FROM:-}" = source ]] || { save_var IMAGE_FROM source; IMAGE_FROM=source changed=1; }
+    if ! grep -qx "PROXY_RELEASE_REPO='none'" "$DATA_DIR/config/service.env"; then
+      service_var PROXY_RELEASE_REPO none; changed=1
+    fi
+    if [[ -e "$DATA_DIR/program/current" ]]; then rm -f -- "$DATA_DIR/program/current"; changed=1; fi
+    if [[ -n "$changed" ]] && running; then dc restart; wait_healthy; fi
+    say "这套部署用 $ROOT 的源码在本机构建镜像，不再跟随发布。" \
+      "This deployment builds its image here from the sources in $ROOT and follows no releases."
     ;;
   uninstall)
     dc down --remove-orphans
