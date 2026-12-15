@@ -153,14 +153,24 @@ export class FileService {
   serve(stream: Duplex, route: (target: string) => string[] | undefined) {
     const children = new Set<ReturnType<typeof spawn>>();
     const all = this.children;
-    stream.once('close', () => {
+    // The connection is over once its stream ends, or the SSH connection on it does: the SFTP servers it started
+    // end with it. A stream of a WebSocket (`createWebSocketStream`) ends as the socket closes but never says
+    // `close`, nor does the SSH connection on it then: waiting for that would leave the SFTP servers reading on,
+    // their channels open, until the service stops.
+    let ended = false;
+    const end = () => {
+      if (ended) return;
+      ended = true;
       for (const child of children) child.kill();
-    });
+      stream.destroy();
+    };
+    stream.once('end', end);
+    stream.once('close', end);
+    stream.once('error', end);
     const server = new ssh2.Server(this.serverConfig, (client) => {
-      client.on('error', () => stream.destroy());
-      client.once('close', () => {
-        for (const child of children) child.kill();
-      });
+      client.on('error', end);
+      client.once('end', end);
+      client.once('close', end);
       client.on('authentication', (context) =>
         context.method === 'none' ? context.accept() : context.reject(['none']),
       );
@@ -178,7 +188,8 @@ export class FileService {
         // Without an `sftp` listener ssh2 offers the subsystem as a plain channel, which goes unchanged to the
         // SFTP server. Shells, commands and the rest are refused for want of listeners.
         session.on('subsystem', (acceptSubsystem, rejectSubsystem, { name }) => {
-          const command = name === 'sftp' && children.size < MAX_SUBSYSTEMS && route(target);
+          const command =
+            !ended && name === 'sftp' && children.size < MAX_SUBSYSTEMS && route(target);
           if (!command) return rejectSubsystem?.();
           attach(acceptSubsystem(), command);
         });

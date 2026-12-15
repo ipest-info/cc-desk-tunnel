@@ -541,6 +541,9 @@ test('browser path changes require proof, desktop settings revoke old sessions, 
   assert.equal(f.web.address(requestAt('127.0.0.1', '198.51.100.1')), '127.0.0.1');
   assert.equal(f.web.address(requestAt('192.0.2.10', '198.51.100.1')), '198.51.100.1');
   assert.equal(f.web.address(requestAt('192.0.2.10', '198.51.100.1, 127.0.0.1')), '192.0.2.10');
+  // An IPv6 address may name its interface, which is no part of who the client is.
+  assert.equal(f.web.address(requestAt('192.0.2.10', 'fe80::1%eth0')), 'fe80::1');
+  assert.equal(f.web.address(requestAt('fe80::a%eth0', '198.51.100.1')), 'fe80::a');
 });
 
 test('a browser behind a trusted proxy is not warned about this certificate, and an untrusted forwarder is shown', async (t) => {

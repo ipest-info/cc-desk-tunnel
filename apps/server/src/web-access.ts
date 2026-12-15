@@ -73,12 +73,18 @@ export type WebAccessOptions = {
 };
 // Who sends a command: an authenticated desktop, or the browser login `sessionId`.
 export type WebContext = { desktop: boolean; address: string; sessionId?: string; origin?: string };
-const ip = (address: string) =>
-  address.startsWith('::ffff:') && isIP(address.slice(7)) === 4
-    ? address.slice(7)
-    : isIP(address) === 6
-      ? new URL(`http://[${address}]`).hostname.slice(1, -1)
-      : address;
+// An address in one form, so that one client is one key: IPv4 in IPv6 as IPv4, IPv6 as a URL writes it. An IPv6
+// address may name its interface (`fe80::1%eth0`), which Node takes for an address and a URL does not: that part is
+// left out. An address it cannot write so stays as it came; this never throws, for a request's header may be anything.
+const ip = (address: string) => {
+  if (address.startsWith('::ffff:') && isIP(address.slice(7)) === 4) return address.slice(7);
+  if (isIP(address) !== 6) return address;
+  try {
+    return new URL(`http://[${address.replace(/%.*$/s, '')}]`).hostname.slice(1, -1);
+  } catch {
+    return address;
+  }
+};
 const loopback = (address: string) => address === '::1' || /^127(?:\.\d{1,3}){3}$/.test(address);
 const fail = (code: string, words: Words): never => {
   throw new DomainError(code, words);
