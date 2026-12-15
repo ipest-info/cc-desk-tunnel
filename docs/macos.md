@@ -97,4 +97,4 @@ npm run package:macos
 - 大小写敏感的磁盘、外接与网络磁盘上的项目。
 - 一个会话在 Windows 与 Mac 之间接管、分叉后的表现。
 
-遇到问题请到 [#18](https://github.com/sun168567/cc-desk-tunnel/issues/18) 反馈，附上“设置 → 关于与更新”里的连接日志。
+遇到问题请到[议题](https://github.com/ipest-info/cc-desk-tunnel/issues)反馈，附上“设置 → 关于与更新”里的连接日志。
