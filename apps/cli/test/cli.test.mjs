@@ -29,6 +29,7 @@ import { protect, reveal, revealLater } from '../src/secret.mjs';
 import { choices, entries, parse, readRemote, save, shown } from '../src/settings.mjs';
 import { download, install } from '../src/upgrade.mjs';
 import { ccdtProcess } from './fixtures/ccdt.mjs';
+import { selfSignedService } from './fixtures/self-signed-service.mjs';
 
 test('settings live where each system keeps them, beside the desktop client’s', () => {
   assert.deepEqual(directories({ APPDATA: 'C:\\A' }, 'win32', 'C:\\H'), {
@@ -446,6 +447,36 @@ test('a token handed over by the desktop client is saved without connecting to c
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// An installation without a domain serves a self-signed certificate. Where no terminal can be asked for its
+// fingerprint, ccdt says how to give it on the command line, not in the desktop client's words.
+test('ccdt login to a self-signed service without a fingerprint says to give one with --fingerprint', async (t) => {
+  const service = await selfSignedService(t);
+  const root = mkdtempSync(join(tmpdir(), 'ccdt-self-signed-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = ccdtProcess(t);
+  const login = (...more) =>
+    run(['login', service.url, '--token-stdin', '--no-save', ...more], {
+      input: 's'.repeat(32),
+      env: {
+        CCDT_CONFIG_DIR: join(root, 'cli'),
+        APPDATA: join(root, 'appdata'),
+        XDG_CONFIG_HOME: root,
+      },
+    });
+  const refused = await login();
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /服务证书不是受信任的机构签发的。/);
+  assert.ok(
+    refused.stderr.includes(`ccdt login ${service.url} --fingerprint <指纹>`),
+    refused.stderr,
+  );
+  assert.doesNotMatch(refused.stderr, /“服务证书指纹”里/);
+  assert.doesNotMatch(refused.stderr, /已登录/);
+  const pinned = await login('--fingerprint', service.fingerprint);
+  assert.equal(pinned.status, 0, pinned.stderr);
+  assert.match(pinned.stderr, /已登录 wss:\/\/127\.0\.0\.1:\d+\/ws（服务端版本 0\.3\.25）/);
 });
 
 test('reading keys leaves the input open for the terminal shown next', async () => {

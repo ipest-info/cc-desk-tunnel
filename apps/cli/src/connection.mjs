@@ -136,6 +136,7 @@ export class Service extends EventEmitter {
             Object.assign(new Error(told(message)), {
               code: message.code,
               service: message.service,
+              phrase: message.phrase,
             }),
           );
         } else if (message.type === 'session.updated')

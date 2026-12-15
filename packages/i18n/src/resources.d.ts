@@ -598,6 +598,10 @@ export type Resources = {
       token: '服务凭据（与图形客户端填的相同，输入时不显示）：';
       done: '已登录 {{url}}。';
       verifying: '正在验证……';
+      fingerprintWhere: '没有域名时，安装脚本用的是自签证书，要用安装时给出的 SHA256 指纹来认这台服务器。在服务器上运行 sudo cc-desk-tunnel connection（或在部署目录里运行 sudo bash deploy/manage.sh connection）查看，把指纹粘贴到下面。';
+      fingerprint: '服务证书指纹（SHA256，Esc 取消）：';
+      fingerprintInvalid: '这不是 SHA256 指纹：应为 64 位十六进制数字，可带冒号，如 AB:CD:…';
+      fingerprintFlag: '使用自签证书时，在服务器上运行 sudo cc-desk-tunnel connection 查看 SHA256 指纹，再用 ccdt login {{url}} --fingerprint <指纹> 登录。';
       doneVersion: '已登录 {{url}}（服务端版本 {{version}}）。';
       onlineTip: '不开终端、让这台电脑一直在线：ccdt online';
       notSaved: '凭据没有保存；之后用 CCDT_TOKEN 环境变量提供。';
@@ -5737,6 +5741,10 @@ export type Messages = {
   'cli:login.token': Record<string, never>;
   'cli:login.done': { url: Value };
   'cli:login.verifying': Record<string, never>;
+  'cli:login.fingerprintWhere': Record<string, never>;
+  'cli:login.fingerprint': Record<string, never>;
+  'cli:login.fingerprintInvalid': Record<string, never>;
+  'cli:login.fingerprintFlag': { url: Value };
   'cli:login.doneVersion': { url: Value; version: Value };
   'cli:login.onlineTip': Record<string, never>;
   'cli:login.notSaved': Record<string, never>;

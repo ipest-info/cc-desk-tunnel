@@ -4,6 +4,8 @@ import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { FORCED_UPGRADE_SINCE, projectOf } from '@cc-desk-tunnel/protocol';
 import { upgradeService } from '../../desktop/electron/service-upgrade.mjs';
+import { failureWhat, wantsFingerprint } from '../../desktop/electron/connect-errors.mjs';
+import { certificateMatches } from '../../desktop/electron/proxy-bridge.mjs';
 import { Config, hostOf, sameService, serviceKey } from './config.mjs';
 import { Service, proxyFor } from './connection.mjs';
 import { readKeys } from './keys.mjs';
@@ -292,6 +294,20 @@ async function logout(config, values) {
   return 0;
 }
 
+// A fingerprint as it is pasted: with or without colons, or the whole line `openssl x509 -fingerprint` prints.
+const pastedFingerprint = (text) => text.replace(/^[^=]*=/, '').replace(/\s+/g, '');
+
+// The service certificate's fingerprint, typed in until it is one; Esc gives up.
+async function readFingerprint() {
+  for (;;) {
+    const typed = await readLine(t('cli:login.fingerprint'));
+    if (typed === undefined) throw new Error(t('cli:cancelled'));
+    const pin = pastedFingerprint(typed);
+    if (certificateMatches(pin, pin)) return pin;
+    say(t('cli:login.fingerprintInvalid'));
+  }
+}
+
 // Without an address the service is one of the desktop client's, or one typed in.
 async function login(config, values, url) {
   let server = url ? { url, fingerprint: values.fingerprint ?? '' } : undefined;
@@ -334,18 +350,33 @@ async function login(config, values, url) {
   // would hold up the terminal it is handed over for (see the desktop's ccdt.mjs).
   if (values['no-verify']) say(t('cli:login.done', { url: server.url }));
   else {
-    say(dim(t('cli:login.verifying')));
-    const service = await Service.connect({
-      ...server,
-      token,
-      deviceId: config.device(),
-      waits: config.waits,
-      // Checking the token runs no command on this computer.
-      tunnel: false,
-    });
-    say(t('cli:login.doneVersion', { url: server.url, version: service.version }));
-    say(dim(t('cli:login.onlineTip')));
-    await service.close();
+    const verify = async () => {
+      say(dim(t('cli:login.verifying')));
+      const service = await Service.connect({
+        ...server,
+        token,
+        deviceId: config.device(),
+        waits: config.waits,
+        // Checking the token runs no command on this computer.
+        tunnel: false,
+      });
+      say(t('cli:login.doneVersion', { url: server.url, version: service.version }));
+      say(dim(t('cli:login.onlineTip')));
+      await service.close();
+    };
+    try {
+      await verify();
+    } catch (error) {
+      // A self-signed certificate, the installer's without a domain, is trusted by the fingerprint the installation
+      // gave: asked for here, where a terminal can answer, rather than in the desktop client's words.
+      if (server.fingerprint || !wantsFingerprint(error.phrase)) throw error;
+      const what = wordsOf(failureWhat(error.phrase));
+      if (!process.stdin.isTTY)
+        throw new Error(`${what}\n${t('cli:login.fingerprintFlag', { url: server.url })}`);
+      say(`${what}\n${t('cli:login.fingerprintWhere')}`);
+      server = { ...server, fingerprint: await readFingerprint() };
+      await verify();
+    }
   }
   const previous = config.server(server.url);
   if (previous) discard(previous.url, previous.token);
