@@ -1,6 +1,6 @@
 # 提示缓存保活（评估记录）
 
-2026 年 10 月整理，来自 [#29](https://github.com/sun168567/cc-desk-tunnel/issues/29)。尚未实现；这里记下背景、做法和动手前要先确认的事。
+2026 年 10 月整理，来自 [上游 #29](https://github.com/sun168567/cc-desk-tunnel/issues/29)。尚未实现；这里记下背景、做法和动手前要先确认的事。
 
 ## 背景
 
