@@ -749,7 +749,9 @@ export function App({
   // A native run accepts follow-up messages from wherever it can be worked on. A terminal of ccdt holding the session
   // takes them as typed at it, except while it waits on a choice there, which they would answer.
   const terminalRun = selected?.activeRun?.surface === 'terminal' ? selected.activeRun : undefined;
+  const terminalOnly = state.workspace?.mode === 'terminal';
   const inputDisabled =
+    (terminalOnly && !terminalRun) ||
     !connected ||
     busy ||
     !!history?.loading ||
@@ -1370,7 +1372,7 @@ export function App({
     quota = false,
     reportError: (error: string | RequestInterruptedError) => void = setError,
   ) {
-    if (!sessionId || statusPending.current) return;
+    if (terminalOnly || !sessionId || statusPending.current) return;
     statusPending.current = true;
     setRefreshing(true);
     try {
@@ -2666,6 +2668,30 @@ export function App({
             <AccountPanel
               client={client}
               usageOnly={!!browser}
+              openTerminal={
+                window.desktop?.openInCcdt
+                  ? async () => {
+                      const setupTitle = t('account:setup.session');
+                      let session = client.state.sessions.find(
+                        (item) =>
+                          item.device?.id === client.state.serverDeviceId &&
+                          item.title === setupTitle &&
+                          !item.activeRun,
+                      );
+                      if (!session) {
+                        const response = await client.request({
+                          type: 'server.session.create',
+                          title: setupTitle,
+                        });
+                        session = client.state.sessions.find(
+                          (item) => item.id === response.sessionId,
+                        );
+                      }
+                      if (!session) throw new Error(t('account:setup.terminalFailed'));
+                      await openInCcdt(session);
+                    }
+                  : undefined
+              }
               quotaUnavailable={
                 inBrowser && !state.sessions.length ? t('nav:quota.afterSession') : undefined
               }
@@ -2994,20 +3020,60 @@ export function App({
                 </p>
               </div>
             )}
-            {nativeMode && selected && !selected.activeRun && (!away || remote) && (
-              <IdleReminder
-                events={events}
-                settings={state.compaction}
-                canCompact={canCompact && !controlsDisabled}
-                compact={() => {
-                  void compact();
-                }}
-                startFresh={() => {
-                  if (onThis(selected)) void createInProject(selected.projectPath);
-                  else void newSession();
-                }}
-              />
+            {state.workspace?.mode === 'api-key' && !browser && !selected && (
+              <div className="elsewhere-bar">
+                <p>{t('account:setup.api')}</p>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => open('settings', 'account')}
+                >
+                  {t('account:setup.title')}
+                </button>
+              </div>
             )}
+            {terminalOnly && !terminalRun && (
+              <div className="elsewhere-bar">
+                <p>{t('service:account.terminalOnly')}</p>
+                {!browser && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => open('settings', 'account')}
+                  >
+                    {t('account:setup.title')}
+                  </button>
+                )}
+                {selected && window.desktop?.openInCcdt && (
+                  <button
+                    type="button"
+                    className="button primary"
+                    disabled={!connected || busy}
+                    onClick={() => void openInCcdt(selected)}
+                  >
+                    {t('account:setup.openTerminal')}
+                  </button>
+                )}
+              </div>
+            )}
+            {nativeMode &&
+              !terminalOnly &&
+              selected &&
+              !selected.activeRun &&
+              (!away || remote) && (
+                <IdleReminder
+                  events={events}
+                  settings={state.compaction}
+                  canCompact={canCompact && !controlsDisabled}
+                  compact={() => {
+                    void compact();
+                  }}
+                  startFresh={() => {
+                    if (onThis(selected)) void createInProject(selected.projectPath);
+                    else void newSession();
+                  }}
+                />
+              )}
             {selected && away && !remote && queuePanel && (
               <div className="composer-area">{queuePanel}</div>
             )}

@@ -117,6 +117,8 @@ Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、�
 
 ## 🚀 快速开始
 
+企业后台可使用[一键安装脚本](deploy/enterprise/install-admin.sh)，详细步骤见[安装说明](deploy/enterprise/README.md#一键安装企业管理后台)。公司内部需要单机部署多个员工实例时，请看[企业试点部署手册](deploy/enterprise/README.md)和[代理与 RoxyBrowser 登录向导](docs/enterprise-onboarding.md)。为多家客户管理独立节点时，可查看[服务商运维试点](deploy/enterprise/fleet.md)。下文是个人版流程。
+
 **需要准备：**
 
 - 🐧 **服务器**：一台有公网 IP 或域名的 Linux 服务器，已装 Docker，推荐 Ubuntu；x86_64，arm64 为实验性支持。编译和测试都在你的电脑上跑，**2 核 1 GB 的入门机型就够**。

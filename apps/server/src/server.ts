@@ -1,3 +1,4 @@
+import { workspaceProbe } from './workspace-network.ts';
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -54,6 +55,7 @@ import {
 } from '@cc-desk-tunnel/protocol';
 import type {
   AccountState,
+  Workspace,
   BgAnswer,
   BgOffer,
   BgRequest,
@@ -96,6 +98,7 @@ import type { NativeLogin } from './native-account.ts';
 import { IdleCompactions } from './idle-compaction.ts';
 import { readIdentity, writeIdentity } from './identity.ts';
 import {
+  checkApiKey,
   credentialLaunch,
   credentialState,
   readCredentials,
@@ -155,6 +158,7 @@ import { ServiceUpdates, serviceVersion } from './updates.ts';
 import { ClaudeVersions } from './claude-versions.ts';
 import { confinedCli } from './confinement.ts';
 import type { UpdateOptions } from './updates.ts';
+import { workspaceUsage } from './workspace-usage.ts';
 import { UsageLog, createUsageReceiver, telemetryEnvironment } from './usage.ts';
 import { WebAccess } from './web-access.ts';
 import { browserActivity, browserCommands, isWebCommand } from './web-commands.ts';
@@ -310,6 +314,8 @@ type Seat = {
 type Login = { process: NativeLogin; owner: Peer; url?: string };
 type CommandOf<T extends Command['type']> = Extract<Command, { type: T }>;
 export type ServerOptions = {
+  workspace?: Workspace;
+  workspaceProbe?: ReturnType<typeof workspaceProbe>;
   token: string;
   dataDir: string;
   stepMs?: number;
@@ -354,6 +360,25 @@ export function createProxyServer(options: ServerOptions) {
     throw new Error(
       'Native mode requires TLS or explicit reverse proxy mode, and the execution channel.',
     );
+  const workspace = options.workspace;
+  const checkNetwork =
+    workspace && options.claude ? (options.workspaceProbe ?? workspaceProbe()) : undefined;
+  const terminalOnly = workspace?.mode === 'terminal';
+  function requireChat() {
+    if (terminalOnly)
+      throw new DomainError('terminal_only', phrase('service:account.terminalOnly'));
+  }
+  // Never let a missing or damaged managed credential select a stored subscription instead.
+  function currentCredentials() {
+    const current = readCredentials(options.dataDir);
+    if (workspace?.mode === 'api-key') {
+      if (current.use !== 'api-key' || !current.apiKey)
+        throw new DomainError('api_key_missing', phrase('service:account.apiKeyMissing'));
+      checkApiKey(current.apiKey);
+    }
+    return current;
+  }
+  if (workspace?.mode === 'api-key') currentCredentials();
   const store = new SessionStore(options.dataDir);
   // The messages go to the windows that show the session; how many wait, with the session, to every window.
   const queues = new MessageQueues(store, (sessionId, queue) => {
@@ -361,6 +386,10 @@ export function createProxyServer(options: ServerOptions) {
     broadcast({ type: 'session.updated', session: store.get(sessionId).session });
   });
   const usage = new UsageLog(store.database);
+  const monthlyUsage =
+    workspace && options.claude
+      ? workspaceUsage(store.database, store.directory, workspace.id)
+      : undefined;
   usage.attribute((sessionId) => {
     try {
       return store.get(sessionId).session.device?.id ?? null;
@@ -372,7 +401,7 @@ export function createProxyServer(options: ServerOptions) {
   const peers = new Set<Peer>();
   // An API key has no plan quota to read.
   quotas.wanted = () =>
-    readCredentials(store.directory).use !== 'api-key' &&
+    (workspace ? terminalOnly : readCredentials(store.directory).use !== 'api-key') &&
     [...peers].some((peer) => peer.quotaWanted);
   // The quota is the account's: every connection hears each change, and the usage periods follow it.
   quotas.changed = (quota) => {
@@ -491,7 +520,8 @@ export function createProxyServer(options: ServerOptions) {
     : undefined;
   // The options a CLI starts with now: with the credential in use, read anew for each start.
   const withCredential = (claude: ClaudeOptions): ClaudeOptions => {
-    const launch = credentialLaunch(store.directory);
+    if (terminalOnly) return claude;
+    const launch = credentialLaunch(store.directory, process.platform, currentCredentials());
     return launch
       ? {
           ...claude,
@@ -1206,12 +1236,18 @@ export function createProxyServer(options: ServerOptions) {
   async function publishAccount(target?: Peer, notice?: Words) {
     const { accountStatus, savedTokenMalformed } = await import('./native-account.ts');
     const state: AccountState = {
-      ...(await accountStatus(options.claude!.executable)),
+      ...(workspace?.mode === 'api-key'
+        ? { loggedIn: false }
+        : await accountStatus(options.claude!.executable)),
       login: login?.url ? { url: login.url, method: login.process.method } : null,
       notice:
         notice ??
-        (savedTokenMalformed() ? phrase('service:account.savedTokenMalformed') : undefined),
-      ...credentialState(store.directory),
+        (!workspace && savedTokenMalformed()
+          ? phrase('service:account.savedTokenMalformed')
+          : undefined),
+      ...(terminalOnly
+        ? { use: 'subscription' as const }
+        : credentialState(store.directory, currentCredentials())),
     };
     if (target) send(target, { type: 'account.state', ...state });
     else broadcast({ type: 'account.state', ...state });
@@ -1223,6 +1259,7 @@ export function createProxyServer(options: ServerOptions) {
       await publishAccount(peer);
       return;
     }
+    if (workspace) throw new DomainError('managed_account', phrase('service:account.managed'));
     if (command.type === 'account.code') {
       if (!login?.url)
         throw new DomainError('login_inactive', phrase('service:account.loginEnded'));
@@ -1340,6 +1377,7 @@ export function createProxyServer(options: ServerOptions) {
   async function readStatus(peer: Peer, command: CommandOf<'session.status'>) {
     if (!options.claude)
       throw new DomainError('native_unavailable', phrase('service:simulation.noAccountState'));
+    requireChat();
     // An API key has no plan quota to read.
     const quota = command.quota && readCredentials(store.directory).use !== 'api-key';
     // During a run its own CLI answers, so quota can be reread without waiting for the turn to end.
@@ -2048,6 +2086,7 @@ export function createProxyServer(options: ServerOptions) {
     session: Session,
     origin: 'user' | 'queue' | 'idle' = 'user',
   ) {
+    requireChat();
     if (terminals.has(session.id))
       throw new DomainError('native_busy', phrase('service:session.inCcdt'));
     if (updates?.installing && command.type !== 'run.continue')
@@ -2276,6 +2315,15 @@ export function createProxyServer(options: ServerOptions) {
         announce();
         return session.id;
       }
+      case 'workspace.check':
+        if (!checkNetwork || peer.browser)
+          throw new DomainError('workspace_unavailable', phrase('service:account.managed'));
+        send(peer, {
+          type: 'workspace.network',
+          requestId: command.requestId,
+          result: await checkNetwork(),
+        });
+        return undefined;
       case 'account.status':
       case 'account.login':
       case 'account.token':
@@ -2585,6 +2633,7 @@ export function createProxyServer(options: ServerOptions) {
       case 'queue.move':
       case 'queue.send':
       case 'queue.resume': {
+        if (command.type !== 'queue.remove') requireChat();
         // A message sent now is the user's, as if typed: it also answers a question Claude waits on.
         queues.command(command, queueAvailability(session), (item) =>
           submitItem(session, item, peer, command.type === 'queue.send' ? 'user' : 'queue'),
@@ -2742,6 +2791,7 @@ export function createProxyServer(options: ServerOptions) {
       peer.authenticated = true;
       send(peer, {
         type: 'ready',
+        workspace,
         protocolVersion: PROTOCOL_VERSION,
         connectionId: peer.id,
         adapter,
@@ -2800,6 +2850,8 @@ export function createProxyServer(options: ServerOptions) {
     peer.name = auth.data.deviceName;
     send(peer, {
       type: 'ready',
+      workspace,
+      workspaceCheck: checkNetwork ? true : undefined,
       protocolVersion: PROTOCOL_VERSION,
       connectionId: peer.id,
       adapter,
@@ -4006,6 +4058,7 @@ export function createProxyServer(options: ServerOptions) {
       await Promise.all([...tunnelTasks]);
       await Promise.all(cleanup);
       await usageReceiver?.close();
+      monthlyUsage?.close();
       await forwardsClosed;
       await bgClosed;
       await new Promise<void>((resolve) => wss.close(() => resolve()));

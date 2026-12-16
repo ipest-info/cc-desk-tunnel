@@ -57,6 +57,8 @@
     "codeNotToken": "这是授权页的代码，不是令牌。请点“生成 setup token”，在第 2 步粘贴它。",
     "tokenInvalid": "这不是 setup token：令牌以 sk-ant-oat 开头。",
     "savedTokenMalformed": "保存的 setup token 格式不对，无法使用。请退出登录后重新配置。",
+    "managed": "此工作空间由管理员分配授权。请在官方终端管理个人登录。",
+    "terminalOnly": "此工作空间仅提供官方终端，未启用 SDK 对话。",
     "apiKeyInvalid": "这不是 API key：Anthropic 的 API key 以 sk-ant-api 开头，在 Claude Console 的 API Keys 页面创建。",
     "apiKeyIsToken": "这是 setup token，不是 API key。请用“Setup token 登录”保存它。",
     "apiKeyIsAdmin": "这是 Admin API key，只能管理组织，不能调用模型。请在 Claude Console 另建一个普通的 API key。",

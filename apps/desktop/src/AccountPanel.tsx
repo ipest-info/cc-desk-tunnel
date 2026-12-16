@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WorkspaceSetup } from './WorkspaceSetup.tsx';
 import {
   UserRound,
   RefreshCw,
@@ -47,6 +48,7 @@ export default function AccountPanel({
   disabled,
   error,
   refresh,
+  openTerminal,
   usageOnly = false,
   quotaUnavailable,
 }: {
@@ -58,10 +60,12 @@ export default function AccountPanel({
   disabled: boolean;
   error: string | null;
   refresh: () => void;
+  openTerminal?: () => Promise<void>;
   usageOnly?: boolean;
   quotaUnavailable?: string;
 }) {
   const t = useT();
+  const workspace = client.state.workspace;
   const account = capabilities?.account;
   const { quotaReads } = usePrefs();
   const [working, setWorking] = useState(false);
@@ -77,7 +81,7 @@ export default function AccountPanel({
   // Of the subscription sign-in; an API key may be used without one.
   const signedOut = state?.loggedIn === false;
   const usesToken = state?.authMethod === 'oauth_token';
-  const apiKeyUsed = state?.use === 'api-key';
+  const apiKeyUsed = workspace?.mode === 'api-key' || state?.use === 'api-key';
   // The plan's name as the service writes it (pro, max): shown capitalised, while the words around it stay as written.
   const plan = state?.subscriptionType ?? account?.subscriptionType;
   const [summary, setSummary] = useState<UsageSummary | null>(null);
@@ -123,15 +127,17 @@ export default function AccountPanel({
     <Page
       title={usageOnly ? t('account:usageTitle') : t('account:title')}
       label={usageOnly ? t('account:usageTitle') : t('account:infoTitle')}
-      intro={!usageOnly && t('account:intro')}
+      intro={!usageOnly && !workspace && t('account:intro')}
       actions={
-        <IconButton
-          title={usageOnly ? t('account:refreshUsage') : t('account:refreshInfo')}
-          disabled={disabled}
-          onClick={refresh}
-        >
-          <RefreshCw className={refreshing ? 'spinning' : ''} />
-        </IconButton>
+        !workspace && (
+          <IconButton
+            title={usageOnly ? t('account:refreshUsage') : t('account:refreshInfo')}
+            disabled={disabled}
+            onClick={refresh}
+          >
+            <RefreshCw className={refreshing ? 'spinning' : ''} />
+          </IconButton>
+        )
       }
     >
       {error && (
@@ -139,7 +145,22 @@ export default function AccountPanel({
           {error}
         </p>
       )}
-      {!usageOnly && (
+      {!usageOnly && workspace && (
+        <WorkspaceSetup
+          key={client.state.connectionId}
+          workspace={workspace}
+          probe={
+            client.state.workspaceCheck
+              ? async () => (await client.fetch({ type: 'workspace.check' })).result
+              : undefined
+          }
+          account={state}
+          openTerminal={openTerminal}
+          connected={client.state.status === 'connected'}
+          check={() => client.request({ type: 'account.status' })}
+        />
+      )}
+      {!usageOnly && !workspace && (
         <div className="card account-card">
           {state?.apiKey && <CredentialSwitch account={state} act={act} working={working} />}
           <div className="account-identity">
@@ -436,7 +457,7 @@ export default function AccountPanel({
           )}
         </div>
       )}
-      {!usageOnly && (
+      {!usageOnly && !workspace && (
         <>
           <div className="page-heading account-section-title">
             <h2>
@@ -534,7 +555,7 @@ export default function AccountPanel({
               (quota?.rateLimits ? t('account:quota.notProvided') : t('account:quota.waiting'))}
           </p>
         )}
-        {!apiKeyUsed && (
+        {!apiKeyUsed && !workspace && (
           <Row title={t('account:quota.poll')} detail={t('account:quota.pollDetail')}>
             <Switch
               label={t('account:quota.poll')}

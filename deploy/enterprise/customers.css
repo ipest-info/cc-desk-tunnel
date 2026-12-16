@@ -1,0 +1,106 @@
+.fleet nav {
+  margin-top: 18px;
+}
+#portfolio,
+#history {
+  margin-top: 22px;
+}
+#clients,
+#changes {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+}
+#clients {
+  margin-top: 18px;
+}
+#reload-customers {
+  margin-left: auto;
+}
+#clients article {
+  grid-template-columns: 1.35fr 1.15fr 1fr 1fr auto;
+  gap: 20px;
+  padding: 23px 21px;
+}
+#clients .identity {
+  font-size: 15px;
+}
+#clients .identity small {
+  font-size: 13px;
+}
+#clients .buttons {
+  margin: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#clients button,
+.fleet .remove-node {
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.fleet .remove-node {
+  margin-top: 6px;
+}
+#clients .meter {
+  max-width: 145px;
+}
+#changes article {
+  grid-template-columns: 1.4fr 1fr 1fr 1.5fr 0.6fr;
+}
+#feedback:not(:empty),
+#form-error:not(:empty) {
+  margin-top: 14px;
+}
+#feedback {
+  font-size: 13px;
+  color: var(--teal);
+}
+#feedback.error {
+  color: #aa372a;
+}
+#editor {
+  max-height: 90vh;
+  overflow: auto;
+}
+#editor h2 {
+  overflow-wrap: anywhere;
+}
+#editor #hint {
+  margin-top: 16px;
+}
+#editor form {
+  margin: 0;
+}
+#editor #submit.danger {
+  color: #fff;
+  background: #aa372a;
+  border-color: #aa372a;
+}
+@media (max-width: 1050px) {
+  #clients article,
+  #changes article {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 17px;
+  }
+  #clients .identity,
+  #clients .buttons {
+    grid-column: 1/-1;
+  }
+  #clients .buttons {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 580px) {
+  #editor fieldset {
+    grid-template-columns: 1fr;
+  }
+  #portfolio input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  #clients .buttons button {
+    font-size: 12px;
+  }
+}

@@ -85,3 +85,23 @@ test('native server fails before opening history storage when transport config i
     /TLS/,
   );
 });
+
+test('workspace configuration requires native mode and only publishes network labels', () => {
+  const env = {
+    ...native,
+    PROXY_WORKSPACE_ID: 'alice',
+    PROXY_WORKSPACE_MODE: 'terminal',
+    PROXY_BROWSER_ALIAS: 'Office A',
+    HTTPS_PROXY: 'http://proxy.invalid:8080',
+  };
+  const { options } = environmentConfig(env, '/state');
+  assert.deepEqual(options.workspace, {
+    id: 'alice',
+    mode: 'terminal',
+    network: 'proxy',
+    browserProxy: 'Office A',
+  });
+  assert.equal(options.updates, undefined);
+  assert.throws(() => environmentConfig({ ...env, PROXY_ADAPTER: 'simulation' }, '/state'));
+  assert.throws(() => environmentConfig({ ...env, PROXY_WORKSPACE_MODE: undefined }, '/state'));
+});

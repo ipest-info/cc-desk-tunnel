@@ -46,6 +46,7 @@ type DataMessage = Extract<
   ServerMessage,
   {
     type:
+      | 'workspace.network'
       | 'usage.summary'
       | 'usage.page'
       | 'session.stats'
@@ -63,6 +64,7 @@ type DataMessage = Extract<
 >;
 // Commands answered with a data frame, and the frame each one gets.
 type Replies = {
+  'workspace.check': 'workspace.network';
   'usage.summary': 'usage.summary';
   'usage.query': 'usage.page';
   'session.stats': 'session.stats';
@@ -106,6 +108,7 @@ export class RequestInterruptedError extends Error {
       'session.history',
       'session.status',
       'account.status',
+      'workspace.check',
       'usage.summary',
       'usage.query',
       'quota.watch',
@@ -148,6 +151,8 @@ export type ClientState = {
   browser: Extract<ServerMessage, { type: 'ready' }>['browser'] | null;
   // The service's own computer, which the window names itself (see `deviceName`).
   serverDeviceId: string | null;
+  workspaceCheck?: boolean;
+  workspace?: Extract<ServerMessage, { type: 'ready' }>['workspace'];
   // The service's files as the file panel reaches them, where it offers them (see FilePanel.tsx).
   files: NonNullable<Extract<ServerMessage, { type: 'ready' }>['files']> | null;
   // The user's computers connected to the service now, and whether commands reach each yet. Another
@@ -346,6 +351,8 @@ export class ProxyClient {
     this.cacheOrder = [];
     this.update({
       status: 'connecting',
+      workspace: undefined,
+      workspaceCheck: false,
       device,
       browser: null,
       files: null,
@@ -398,6 +405,8 @@ export class ProxyClient {
     this.cacheOrder = [];
     this.update({
       status: 'connecting',
+      workspace: undefined,
+      workspaceCheck: false,
       device: null,
       browser: null,
       files: null,
@@ -568,6 +577,9 @@ export class ProxyClient {
           connectionId: message.connectionId,
           browser: message.browser ?? null,
           serverDeviceId: message.serverDeviceId,
+          workspace: message.workspace,
+          workspaceCheck: !!message.workspaceCheck,
+          ...(message.workspace && { account: null, capabilities: null, setupToken: null }),
           files: message.files ?? null,
           sessions: message.sessions,
           projects: message.projects,
@@ -641,6 +653,7 @@ export class ProxyClient {
           socket.close();
         }
       } else if (
+        message.type === 'workspace.network' ||
         message.type === 'usage.summary' ||
         message.type === 'usage.page' ||
         message.type === 'session.stats' ||

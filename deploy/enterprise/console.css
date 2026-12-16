@@ -1,0 +1,242 @@
+header .wrap {
+  width: 100%;
+  padding: 0 32px;
+}
+main {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  min-height: calc(100vh - 64px);
+}
+main nav {
+  flex: 0 0 204px;
+  background: white;
+  border-right: 1px solid var(--border);
+  padding: 28px 14px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+main nav button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  font-size: 14px;
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 7px;
+  color: #42596b;
+}
+main nav button[aria-current='page'] {
+  background: #e1f4ef;
+  color: #03695d;
+}
+main nav button:nth-child(4),
+main nav button:nth-child(7) {
+  margin-top: 24px;
+  position: relative;
+}
+main nav button:nth-child(4)::before,
+main nav button:nth-child(7)::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: 10px;
+  right: 10px;
+  border-top: 1px solid var(--border);
+}
+.content {
+  padding: 32px clamp(20px, 3vw, 52px);
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+}
+#notice {
+  margin-top: 4px;
+}
+main[data-tab='networks'] #summary {
+  grid-template-columns: repeat(5, 1fr);
+}
+#summary .stat-ok strong,
+.network-ok {
+  color: #087868;
+}
+#summary .stat-error strong,
+.network-error {
+  color: #b43b2a;
+}
+.network-ok {
+  background: #e0f6ef;
+}
+.network-error {
+  background: #fff0ea;
+}
+.network-pending {
+  background: #fff4dc;
+  color: #94601b;
+}
+.proxy-row,
+.proxy-header {
+  display: grid;
+  grid-template-columns: 1.1fr 0.75fr 1fr 1fr minmax(270px, 1.7fr);
+  gap: 12px;
+  padding: 20px 22px;
+  align-items: center;
+}
+.proxy-header {
+  background: #f8fafb;
+  color: #566d7c;
+  padding-block: 13px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.proxy-row > div:first-child {
+  font-weight: 650;
+  font-size: 15px;
+}
+.proxy-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.proxy-actions button {
+  font-size: 13px;
+  padding: 5px 7px;
+  color: var(--teal);
+  border-color: #dbe6e7;
+}
+.proxy-actions .danger {
+  color: #a03b2d;
+}
+.proxy-row summary {
+  color: var(--teal);
+  cursor: pointer;
+}
+#members {
+  max-height: 42vh;
+  overflow: auto;
+  margin: 18px 0;
+}
+#members label {
+  padding: 10px 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+#members small {
+  margin-left: auto;
+}
+#members input {
+  accent-color: var(--teal);
+  width: 16px;
+  height: 16px;
+}
+#assignment p {
+  margin-top: 10px;
+  font-size: 13px;
+}
+#assign-save:disabled {
+  cursor: default;
+}
+.dashboard-row {
+  grid-template-columns: 1fr 1fr 3fr;
+}
+@media (max-width: 1150px) {
+  main nav {
+    flex-basis: 174px;
+    padding-inline: 9px;
+  }
+  .proxy-row,
+  .proxy-header {
+    grid-template-columns: 1fr 0.8fr 1fr 1fr;
+  }
+  .proxy-header span:last-child:nth-child(5) {
+    display: none;
+  }
+  .proxy-actions {
+    grid-column: 1/-1;
+  }
+  .employee {
+    grid-template-columns: 1fr 1fr;
+  }
+  .employee .actions,
+  .employee .state {
+    grid-column: 1/-1;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 850px) {
+  main {
+    display: block;
+  }
+  main nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 10px;
+    gap: 2px;
+    border-right: none;
+  }
+  main nav button {
+    font-size: 13px;
+    gap: 6px;
+    padding: 8px 3px;
+    justify-content: center;
+  }
+  main nav button:nth-child(4),
+  main nav button:nth-child(7) {
+    margin: 0;
+  }
+  main nav button:nth-child(4)::before,
+  main nav button:nth-child(7)::before {
+    display: none;
+  }
+  header .wrap {
+    padding: 12px 16px;
+  }
+  .content {
+    padding: 20px 16px;
+  }
+  #summary div {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 580px) {
+  main[data-tab='networks'] #summary {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  main[data-tab='networks'] #summary div:nth-child(3) {
+    border-left: 1px solid var(--border);
+  }
+  main[data-tab='networks'] #summary div:nth-child(4) {
+    border-left: none;
+  }
+  .proxy-header {
+    display: none;
+  }
+  .proxy-row {
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+  }
+  .proxy-actions {
+    gap: 5px;
+  }
+  .toolbar input {
+    flex-basis: 100%;
+  }
+  .session {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .dashboard-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dashboard-row span:last-child {
+    grid-column: 1/-1;
+  }
+}

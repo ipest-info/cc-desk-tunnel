@@ -59,8 +59,7 @@ export function useCredential(directory: string, use: CredentialUse) {
 }
 
 // What a client is told of the credentials: which is used, and the API key's last characters only.
-export function credentialState(directory: string) {
-  const { use, apiKey } = readCredentials(directory);
+export function credentialState(directory: string, { use, apiKey } = readCredentials(directory)) {
   return { use, ...(apiKey && { apiKey: { hint: apiKey.slice(-4) } }) };
 }
 
@@ -72,8 +71,11 @@ export const API_KEY_VARIABLE = 'CC_DESK_TUNNEL_API_KEY';
 // and the terminals run the interactive CLI; a key from apiKeyHelper it uses without asking (CLI 2.1.321). The helper
 // outranks the subscription sign-in, but a setup token beside it makes the CLI warn that both are set, so for this
 // start the token is cleared. The settings go with the service's own for the CLI (`cliSettings`, `terminalSettings`).
-export function credentialLaunch(directory: string, platform = process.platform) {
-  const { use, apiKey } = readCredentials(directory);
+export function credentialLaunch(
+  directory: string,
+  platform = process.platform,
+  { use, apiKey } = readCredentials(directory),
+) {
   if (use !== 'api-key' || !apiKey) return undefined;
   return {
     environment: { [API_KEY_VARIABLE]: apiKey },

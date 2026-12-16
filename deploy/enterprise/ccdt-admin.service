@@ -1,0 +1,19 @@
+[Unit]
+Description=CCDT Enterprise Administration
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ccdt-admin/current
+ExecStart=/opt/ccdt-admin/current/runtime/bin/node deploy/enterprise/admin-service.mjs serve
+RuntimeDirectory=ccdt-admin
+RuntimeDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

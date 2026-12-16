@@ -1,0 +1,186 @@
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createMonitor } from './monitor.mjs';
+import { createAccess } from './access.mjs';
+import { TeamError } from './team.mjs';
+
+// Only validated configuration edits and fixed operations are accepted. No paths or Docker arguments.
+export async function startAdmin(rows, operate, team, port = 0) {
+  const access = team && createAccess(team);
+  const monitor = team && createMonitor(team, access);
+  const fragment = access ? access.fragment : randomBytes(32).toString('hex');
+  function list(actor) {
+    if (!access) return { rows, preview: !operate };
+    const data = team.list();
+    if (actor.role === 'employee') {
+      const row = data.rows.find((item) => item.id === actor.workspace);
+      if (!row) throw new TeamError('missing');
+      const { id, host, mode, browserProxy, proxied, cpus, memoryMiB, maxRuns } = row;
+      return {
+        actor,
+        demo: data.demo,
+        rows: [{ id, host, mode, browserProxy, proxied, cpus, memoryMiB, maxRuns }],
+      };
+    }
+    return {
+      ...data,
+      actor,
+      events: access.events(),
+      accounts: actor.role === 'admin' ? access.accounts() : undefined,
+    };
+  }
+  const assets = new Map(
+    [
+      ['/', ['admin.html', 'text/html']],
+      ['/networks', ['admin.html', 'text/html']],
+      ['/console.css', ['console.css', 'text/css']],
+      ['/network-panel.js', ['network-panel.js', 'text/javascript']],
+      ['/admin.js', ['admin.js', 'text/javascript']],
+      ['/usage.js', ['usage.js', 'text/javascript']],
+      ['/admin.css', ['admin.css', 'text/css']],
+    ].map(([path, [name, type]]) => [
+      path,
+      { type, body: readFileSync(new URL(name, import.meta.url)) },
+    ]),
+  );
+  let busy = false;
+  const server = createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'",
+    );
+    const reply = (code, data = {}) => {
+      res.writeHead(code, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(data));
+    };
+    const host = `127.0.0.1:${server.address().port}`;
+    if (req.headers.host !== host) return reply(403);
+    const asset = assets.get(req.url === '/?expired' ? '/' : req.url);
+    if (req.method === 'GET' && asset) {
+      res.writeHead(200, { 'Content-Type': `${asset.type}; charset=utf-8` });
+      return res.end(asset.body);
+    }
+    if (req.method === 'GET' && req.url === '/entry') return reply(200, { console: !!access });
+    const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1] || '';
+    const post = req.method === 'POST';
+    if (post && (!operate || req.headers.origin !== `http://${host}`)) return reply(403);
+    let locked = false;
+    try {
+      const auth = access && post && /^\/(setup|activate|login)$/.exec(req.url);
+      let body;
+      if (auth || (post && access && ['/edit', '/accounts', '/budget'].includes(req.url))) {
+        if (req.headers['content-type'] !== 'application/json') return reply(415);
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > (req.url === '/edit' ? 24576 : 8192)) return reply(413);
+          chunks.push(chunk);
+        }
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          if (size > 8192 && body?.kind !== 'assign') return reply(413);
+        } catch {
+          return reply(400, { error: 'invalid' });
+        }
+      }
+      if (auth) {
+        const session = await access.authenticate(auth[1], body, token);
+        if (auth[1] === 'setup') server.emit('initialized');
+        return reply(200, { token: session });
+      }
+      const actor = access ? access.identify(token) : token === fragment && { role: 'admin' };
+      if (!actor) return reply(access && token ? 401 : 403);
+      if (req.method === 'GET' && req.url === '/list') return reply(200, list(actor));
+      if (req.method === 'GET' && req.url === '/session') return reply(200);
+      if (monitor && req.method === 'GET' && req.url === '/monitor') {
+        const report = await monitor(actor);
+        if (!access.identify(token)) return reply(401);
+        return reply(200, report);
+      }
+      if (!post) return reply(403);
+      if (access && req.url === '/logout') {
+        access.logout(actor, token);
+        return reply(200);
+      }
+      const match = /^\/(apply|status|stop|enable|check|sync)\/([a-z0-9-]+)$/.exec(req.url);
+      const employee = actor.role === 'employee';
+      if (
+        actor.role !== 'admin' &&
+        (match?.[1] !== 'status' || (employee && match[2] !== actor.workspace))
+      ) {
+        access.record(actor, 'permission', '—', 'denied');
+        return reply(403);
+      }
+      if (access && req.url === '/budget') {
+        const budget = access.setBudget(actor, body, req.headers['if-match']);
+        return reply(200, { budget, events: access.events() });
+      }
+      if (access && req.url === '/accounts') {
+        const { code } = access.manage(actor, body);
+        return reply(200, { code, accounts: access.accounts(), events: access.events() });
+      }
+      if (busy) return reply(409, { error: 'busy' });
+      locked = busy = true;
+      const version = employee ? team.list().version : req.headers['if-match'];
+      if (access && req.url === '/edit') {
+        let finish;
+        try {
+          if (port && body?.employee?.port === port) throw new TeamError('port reserved');
+          team.update(version, body, (kind, id, employees) => {
+            const records = employees
+              ? employees.map((employee) => access.begin(actor, kind, `${employee} → ${id}`))
+              : [access.begin(actor, kind, id)];
+            finish = (status) => records.forEach((record) => record(status));
+          });
+        } catch (error) {
+          if (finish) finish('failed');
+          else access.record(actor, 'change', '—', 'failed');
+          throw error;
+        }
+        finish('saved');
+        return reply(200, list(actor));
+      }
+      if (!match || !(team ? team.list().rows : rows).some((row) => row.id === match[2]))
+        return reply(404);
+      const [, op, id] = match;
+      const finish = op !== 'status' ? access?.begin(actor, op, id) : undefined;
+      let result;
+      try {
+        [result] = team ? await operate(id, op, version) : await operate(id, op);
+      } catch (error) {
+        finish?.('failed');
+        throw error;
+      }
+      finish?.(result.status);
+      if (access && !access.identify(token)) return reply(401);
+      return reply(200, {
+        status: result.status,
+        changed: !!result.changed,
+        http: employee ? undefined : result.http,
+        stage: employee ? undefined : result.stage,
+        events: op !== 'status' ? access?.events() : undefined,
+      });
+    } catch (error) {
+      if (error instanceof TeamError) {
+        const code = { stale: 409, credentials: 401, limited: 429 }[error.message] || 400;
+        return reply(code, { error: error.message });
+      }
+      reply(500, { error: 'file' });
+    } finally {
+      if (locked) busy = false;
+    }
+  });
+  server.once('close', () => access?.close());
+  server.listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  return {
+    server,
+    url: `http://127.0.0.1:${server.address().port}/${fragment ? '#' + fragment : ''}`,
+  };
+}

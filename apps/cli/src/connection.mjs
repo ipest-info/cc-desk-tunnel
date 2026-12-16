@@ -126,6 +126,7 @@ export class Service extends EventEmitter {
           this.serverDeviceId = message.serverDeviceId;
           this.version = message.version;
           this.update = message.update;
+          this.workspace = message.workspace;
           this.identity = message.identity;
           // A simulated service makes no model requests and counts none.
           this.adapter = message.adapter;

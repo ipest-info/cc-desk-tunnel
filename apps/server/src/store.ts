@@ -230,6 +230,8 @@ export class SessionStore {
     this.database.exec('BEGIN');
     try {
       for (const file of readdirSync(this.directory).filter((file) => file.endsWith('.json'))) {
+        // Managed workspaces may have API credentials before their first database startup.
+        if (file === 'credentials.json') continue;
         const value = JSON.parse(readFileSync(join(this.directory, file), 'utf8'));
         const record = snapshotSchema.parse(value);
         if (

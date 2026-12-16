@@ -1,0 +1,21 @@
+{
+  "domain": "ai.example.com",
+  "networks": {
+    "direct": {},
+    "office": {
+      "proxy": "https://proxy.example.com:8443",
+      "browserProxy": "Office A"
+    }
+  },
+  "employees": [
+    { "id": "alice", "port": 18001, "network": "office", "mode": "terminal" },
+    {
+      "id": "bob",
+      "port": 18002,
+      "network": "direct",
+      "mode": "api-key",
+      "memoryMiB": 4096,
+      "maxRuns": 2
+    }
+  ]
+}

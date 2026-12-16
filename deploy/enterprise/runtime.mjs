@@ -1,0 +1,375 @@
+import { execFile } from 'node:child_process';
+import { isDeepStrictEqual, promisify } from 'node:util';
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  chownSync,
+  readdirSync,
+} from 'node:fs';
+import { join, resolve } from 'node:path';
+import { z } from 'zod';
+import { workspaceIdSchema, workspaceSchema } from '../../packages/protocol/src/workspace.ts';
+import { probeCommand, probeFailure, probeHttp } from '../../apps/server/src/workspace-network.ts';
+import { checkApiKey, saveApiKey } from '../../apps/server/src/credentials.ts';
+
+const docker = promisify(execFile);
+const hostname = z
+  .string()
+  .max(218)
+  .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/);
+const proxy = z
+  .string()
+  .max(280)
+  .regex(/^https?:\/\/[a-zA-Z0-9.-]+:[0-9]{1,5}$/)
+  .refine((value) => {
+    try {
+      return !!new URL(value).hostname && Number(value.split(':').at(-1)) > 0;
+    } catch {
+      return false;
+    }
+  });
+export const template = z.strictObject({
+  disabled: z.boolean().optional(),
+  proxy: proxy.optional(),
+  browserProxy: workspaceSchema.shape.browserProxy,
+});
+export const employee = z.strictObject({
+  id: workspaceIdSchema,
+  port: z.int().min(1024).max(65535),
+  network: workspaceIdSchema,
+  mode: workspaceSchema.shape.mode,
+  memoryMiB: z.int().min(1024).max(65536).default(2048),
+  cpus: z.number().min(0.25).max(32).default(1),
+  maxRuns: z.int().min(1).max(32).default(1),
+});
+const manifest = z.strictObject({
+  domain: hostname,
+  networks: z
+    .record(workspaceIdSchema, template)
+    .refine(
+      (value) => Object.keys(value).length <= 500 && Object.values(value).some((n) => !n.disabled),
+    ),
+  employees: z.array(employee).max(500),
+});
+function parseManifest(input) {
+  const result = manifest.safeParse(input);
+  if (!result.success)
+    throw new Error(
+      `Invalid configuration at ${result.error.issues.map((i) => i.path.join('.') || 'root').join(', ')}`,
+    );
+  return result.data;
+}
+export function plan(input) {
+  const { domain, networks, employees } = parseManifest(input);
+  const ports = new Set(),
+    ids = new Set();
+  return employees.map((person) => {
+    const { id, port, network } = person;
+    if (id === 'keys') throw new Error('Reserved employee id: keys');
+    if (ids.has(id) || ports.has(port)) throw new Error(`Duplicate employee or port at ${id}`);
+    if (!Object.hasOwn(networks, network)) throw new Error(`Unknown network for ${id}`);
+    if (networks[network].disabled) throw new Error(`Disabled network for ${id}`);
+    ids.add(id);
+    ports.add(port);
+    const { disabled, ...route } = networks[network];
+    return { ...person, host: `${id}.${domain}`, ...route };
+  });
+}
+
+// Each Compose project gets its own network. The node's proxy defaults must not bleed into
+// employee workspaces, including Docker's auto-injected lowercase client settings.
+export function compose(root, row) {
+  const { id, port, mode, proxy, browserProxy, maxRuns, cpus, memoryMiB } = row;
+  const directory = join(root, id);
+  const noProxy = 'localhost,127.0.0.1,::1';
+  return {
+    name: `ccdt-${createHash('sha256').update(root).digest('hex').slice(0, 10)}-${id}`,
+    services: {
+      proxy: {
+        image: 'cc-desk-tunnel:enterprise',
+        pull_policy: 'never',
+        restart: 'unless-stopped',
+        stop_grace_period: '30s',
+        ports: [`127.0.0.1:${port}:8787`],
+        volumes: [`${directory}/data:/data:Z`, `${directory}/config:/data/config:ro,Z`],
+        cpus,
+        mem_limit: `${memoryMiB}m`,
+        pids_limit: 512,
+        cap_drop: ['ALL'],
+        security_opt: ['no-new-privileges:true'],
+        environment: {
+          PROXY_WORKSPACE_ID: id,
+          PROXY_WORKSPACE_MODE: mode,
+          PROXY_MAX_RUNS: String(maxRuns),
+          PROXY_BROWSER_ALIAS: mode === 'terminal' ? (browserProxy ?? '') : '',
+          HTTP_PROXY: proxy ?? '',
+          HTTPS_PROXY: proxy ?? '',
+          http_proxy: proxy ?? '',
+          https_proxy: proxy ?? '',
+          NO_PROXY: noProxy,
+          no_proxy: noProxy,
+          ALL_PROXY: '',
+          all_proxy: '',
+        },
+        logging: { driver: 'json-file', options: { 'max-size': '10m', 'max-file': '3' } },
+      },
+    },
+  };
+}
+
+function privateKey(root, id) {
+  const path = join(root, 'keys', id);
+  if (!lstatSync(join(root, 'keys')).isDirectory()) throw new Error('Expected keys directory');
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.mode & 0o077 || stat.size > 4096)
+    throw new Error('Expected private key file');
+  const key = readFileSync(path, 'utf8').trim();
+  checkApiKey(key);
+  return key;
+}
+
+// Only a new directory is populated. Publishing it in one rename means an interrupted
+// provisioning cannot later be mistaken for an initialized workspace.
+export function provision(root, row, owner = process.getuid()) {
+  const dir = join(root, row.id);
+  const json = serialize(row);
+  if (existsSync(dir)) {
+    if (!lstatSync(dir).isDirectory() || !matches(join(dir, 'workspace.json'), row))
+      throw new Error('Existing workspace differs');
+    return 'existing';
+  }
+  const key = row.mode === 'api-key' ? privateKey(root, row.id) : undefined;
+  const staging = mkdtempSync(join(root, '.new-'));
+  try {
+    const data = join(staging, 'data'),
+      config = join(staging, 'config');
+    for (const path of [data, config, join(data, 'state'), join(data, 'config')])
+      mkdirSync(path, { mode: 0o700 });
+    const service = join(config, 'service.env');
+    writeFileSync(
+      service,
+      [
+        `PROXY_TOKEN=${randomBytes(32).toString('hex')}`,
+        'PROXY_ADAPTER=claude-code',
+        'PROXY_HOST=0.0.0.0',
+        'PROXY_PORT=8787',
+        'PROXY_TLS_MODE=reverse-proxy',
+        'PROXY_DATA_DIR=/data/state',
+        'PROXY_RELEASE_REPO=none',
+        '',
+      ].join('\n'),
+      { mode: 0o600 },
+    );
+    if (key) saveApiKey(join(data, 'state'), key);
+    if (process.getuid() !== owner) {
+      for (const path of [data, config, service, join(data, 'state'), join(data, 'config')])
+        chownSync(path, owner, owner);
+      if (key) chownSync(join(data, 'state', 'credentials.json'), owner, owner);
+    }
+    writeFileSync(join(staging, 'workspace.json'), json, { mode: 0o600 });
+    writeFileSync(
+      join(staging, 'compose.json'),
+      JSON.stringify(compose(root, row), null, 2) + '\n',
+      { mode: 0o600 },
+    );
+    renameSync(staging, dir);
+    return 'created';
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+export function preview(rows) {
+  return rows.map(
+    ({ id, port, host, mode, network, browserProxy, proxy, memoryMiB, cpus, maxRuns }) => ({
+      id,
+      port,
+      host,
+      mode,
+      network,
+      proxied: !!proxy,
+      browserProxy: mode === 'terminal' ? browserProxy : undefined,
+      memoryMiB,
+      cpus,
+      maxRuns,
+    }),
+  );
+}
+
+const serialize = (value) => JSON.stringify(value, null, 2) + '\n';
+function matches(file, expected) {
+  if (!existsSync(file)) return false;
+  try {
+    return isDeepStrictEqual(JSON.parse(readFileSync(file, 'utf8')), expected);
+  } catch (error) {
+    if (error instanceof SyntaxError) return false;
+    throw error;
+  }
+}
+
+// Serialize changes to a manifest with deployments based on it, across local consoles and the CLI.
+export function lockManifest(file) {
+  const lock = resolve(file) + '.edit-lock';
+  mkdirSync(lock, { mode: 0o700 });
+  return () => rmSync(lock, { recursive: true });
+}
+
+function containers(stdout) {
+  const text = stdout.trim();
+  if (!text) return [];
+  return text.startsWith('[') ? JSON.parse(text) : text.split('\n').map((line) => JSON.parse(line));
+}
+function isStopped(stdout) {
+  return containers(stdout).every((item) => ['exited', 'created', 'dead'].includes(item.State));
+}
+
+export async function operate(root, rows, action, run = docker, owner = 1000) {
+  if (!['apply', 'status', 'stop', 'enable', 'check', 'sync'].includes(action))
+    throw new Error('Expected apply, status, stop, enable, sync or check');
+  if (['stop', 'enable', 'sync'].includes(action) && rows.length !== 1)
+    throw new Error('Supply one employee id');
+  if (!/^\/[a-zA-Z0-9_./-]+$/.test(root) || root !== resolve(root) || root === '/')
+    throw new Error('Choose a dedicated absolute workspace root');
+  if (action === 'apply') mkdirSync(root, { recursive: true, mode: 0o700 });
+  if (action === 'status' && !existsSync(root))
+    return rows.map(({ id }) => ({ id, status: 'unprovisioned' }));
+  const info = lstatSync(root);
+  if (!info.isDirectory() || info.mode & 0o077)
+    throw new Error('Expected a private directory (0700)');
+  const lock = join(root, '.lock');
+  mkdirSync(lock, { mode: 0o700 });
+  try {
+    const reserved = new Map();
+    if (action === 'apply') {
+      for (const name of readdirSync(root)) {
+        if (name === 'keys' || name.startsWith('.')) continue;
+        const file = join(root, name, 'workspace.json');
+        if (existsSync(file)) reserved.set(JSON.parse(readFileSync(file, 'utf8')).port, name);
+      }
+    }
+    const results = [];
+    for (const row of rows) {
+      const result = {
+        id: row.id,
+        url: `wss://${row.host}/ws`,
+        mode: row.mode,
+        network: row.network,
+      };
+      const directory = join(root, row.id);
+      const disabled = join(directory, '.disabled');
+      let stage = 'initialize';
+      try {
+        if (action === 'apply') {
+          if (reserved.has(row.port) && reserved.get(row.port) !== row.id) {
+            stage = 'port reserved';
+            throw new Error();
+          }
+          result.provision = existsSync(directory) ? 'existing' : provision(root, row, owner);
+        }
+        stage = 'check workspace';
+        if (!existsSync(directory) && action === 'status') {
+          results.push({ ...result, status: 'unprovisioned' });
+          continue;
+        }
+        if (!lstatSync(directory).isDirectory()) throw new Error();
+        const saved = JSON.parse(readFileSync(join(directory, 'workspace.json'), 'utf8'));
+        if (saved.id !== row.id) throw new Error();
+        const composePath = join(directory, 'compose.json');
+        const changed = !isDeepStrictEqual(saved, row) || !matches(composePath, compose(root, row));
+        if (changed) {
+          result.changed = true;
+          result.url = `wss://${saved.host}/ws`;
+          result.mode = saved.mode;
+          result.network = saved.network;
+        }
+        const paused = existsSync(disabled);
+        if (action === 'apply' && paused) {
+          results.push({ ...result, status: 'disabled' });
+          continue;
+        }
+        if (changed && ['apply', 'enable'].includes(action)) throw new Error();
+        if (action === 'enable' && !paused) throw new Error();
+        if (action === 'sync') {
+          stage = 'stop first';
+          if (!paused) throw new Error();
+          if (['port', 'mode', 'host'].some((key) => saved[key] !== row[key])) {
+            stage = 'immutable';
+            throw new Error();
+          }
+          const project = ['compose', '-p', compose(root, row).name, '-f'];
+          const options = { encoding: 'utf8', timeout: 30000 };
+          const { stdout } = await run(
+            'docker',
+            [...project, composePath, 'ps', '--all', '--format', 'json'],
+            options,
+          );
+          if (!isStopped(stdout)) throw new Error();
+          stage = 'sync';
+          const staging = mkdtempSync(join(directory, '.sync-'));
+          try {
+            const next = join(staging, 'compose.json');
+            writeFileSync(next, serialize(compose(root, row)), { mode: 0o600 });
+            writeFileSync(join(staging, 'workspace.json'), serialize(row), { mode: 0o600 });
+            await run('docker', [...project, next, 'config', '-q'], options);
+            // A partial publish stays disabled. Both files must match before enable.
+            renameSync(next, composePath);
+            renameSync(join(staging, 'workspace.json'), join(directory, 'workspace.json'));
+          } finally {
+            rmSync(staging, { recursive: true, force: true });
+          }
+          results.push({ ...result, network: row.network, changed: false, status: 'disabled' });
+          continue;
+        }
+        if (action === 'stop') writeFileSync(disabled, 'disabled\n', { mode: 0o600 });
+        // Do not use the employee's curlrc or follow redirects. Only the HTTP status returns to the host.
+        const args =
+          action === 'check'
+            ? ['exec', '-T', 'proxy', ...probeCommand]
+            : action === 'stop'
+              ? ['stop']
+              : action === 'status'
+                ? ['ps', '--all', '--format', 'json']
+                : ['up', '-d', '--no-build', '--wait', '--wait-timeout', '120'];
+        stage = action;
+        const { stdout } = await run(
+          'docker',
+          [
+            'compose',
+            '-p',
+            compose(root, row).name,
+            '-f',
+            join(directory, 'compose.json'),
+            ...args,
+          ],
+          { encoding: 'utf8', timeout: 150_000 },
+        );
+        if (action === 'check') {
+          results.push({ ...result, status: 'reachable', http: probeHttp(stdout) });
+        } else if (action === 'status') {
+          const [item] = containers(stdout);
+          const status = item?.Health || item?.State || 'absent';
+          results.push({
+            ...result,
+            status: paused ? (isStopped(stdout) ? 'disabled' : 'stop-pending') : status,
+          });
+        } else {
+          if (action === 'enable') rmSync(disabled);
+          results.push({ ...result, status: action === 'stop' ? 'disabled' : 'healthy' });
+        }
+      } catch (error) {
+        if (stage === 'check') stage = probeFailure(error);
+        results.push({ ...result, status: 'failed', stage });
+      }
+    }
+    return results;
+  } finally {
+    rmSync(lock, { recursive: true });
+  }
+}

@@ -173,3 +173,129 @@ test('setup token can be configured before any session, stays masked, and ordina
     'code#fixture-state',
   ]);
 });
+
+for (const mode of ['terminal', 'api-key'] as const) {
+  test(`managed ${mode} setup separates browser instructions and authorization`, async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    let signedIn = false;
+    await page.routeWebSocket('ws://127.0.0.1:18921/ws', (route) => {
+      const reply = (value: unknown) => route.send(JSON.stringify(value));
+      route.onMessage((raw) => {
+        const message = JSON.parse(String(raw));
+        requests.push(message.type);
+        if (message.type === 'device') return;
+        if (message.type === 'auth')
+          return reply({
+            type: 'ready',
+            protocolVersion: PROTOCOL_VERSION,
+            serverDeviceId: randomUUID(),
+            version: '0.3.30',
+            connectionId: randomUUID(),
+            adapter: 'claude-code',
+            projects: [],
+            sessions: [],
+            workspaceCheck: mode === 'terminal' ? true : undefined,
+            workspace: { id: 'alice', mode, network: 'proxy', browserProxy: 'Office A' },
+          });
+        if (message.type === 'workspace.check') {
+          const first = requests.filter((name) => name === 'workspace.check').length === 1;
+          reply({
+            type: 'workspace.network',
+            requestId: message.requestId,
+            result: first
+              ? { status: 'failed', stage: 'certificate', checkedAt: Date.now() }
+              : { status: 'reachable', http: 404, checkedAt: Date.now() },
+          });
+        }
+        if (message.type === 'account.status')
+          reply({
+            type: 'account.state',
+            loggedIn: signedIn,
+            authMethod: signedIn ? 'claude.ai' : 'none',
+            organization: 'Example',
+            login: null,
+            use: mode === 'api-key' ? 'api-key' : 'subscription',
+          });
+        reply({ type: 'response', requestId: message.requestId, ok: true });
+      });
+    });
+    await page.goto('/');
+    await page.getByLabel('服务地址', { exact: true }).fill('ws://127.0.0.1:18921/ws');
+    await page.getByLabel('服务凭据', { exact: true }).fill('test-only-account-connection-token');
+    await page.getByRole('button', { name: '连接', exact: true }).click();
+    await page.getByRole('button', { name: '设置与账号', exact: true }).click();
+    await page.getByRole('menuitem', { name: '设置', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: '设置分类' })
+      .getByRole('button', { name: '账号与额度', exact: true })
+      .click();
+    const setup = page.getByRole('region', { name: '工作空间设置' });
+    await expect(setup).toContainText('工作空间 · alice');
+    await expect(page.getByRole('button', { name: '普通登录' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Setup token 登录' })).toHaveCount(0);
+    if (mode === 'terminal') {
+      await expect(setup).toContainText('Office A');
+      expect(requests).not.toContain('workspace.check');
+      await setup.getByRole('button', { name: '测试出网' }).click();
+      await expect(setup).toContainText('证书验证失败');
+      await setup.getByRole('button', { name: '测试出网' }).click();
+      await expect(setup).toContainText('HTTP 404');
+      await expect(setup.getByRole('checkbox')).not.toBeChecked();
+      await setup.getByRole('checkbox').check();
+      await expect(setup).toContainText('等待本人登录');
+      signedIn = true;
+      await setup.getByRole('button', { name: '重新检查' }).click();
+      await expect(setup).toContainText('终端已登录 · Example');
+    } else {
+      await expect(setup).not.toContainText('RoxyBrowser');
+      await expect(setup).toContainText('当前服务未提供自检');
+      await expect(setup).toContainText('企业 API 已配置，未验证额度');
+    }
+    expect(
+      requests.filter((name) => name.startsWith('account.') && name !== 'account.status'),
+    ).toEqual([]);
+    expect(requests).not.toContain('session.status');
+    await page.setViewportSize({ width: 760, height: 780 });
+    await expect(setup).toBeVisible();
+    expect(await setup.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  });
+}
+
+test('employee preview separates network, profile and authorization without real credentials', async ({
+  page,
+}) => {
+  await page.goto('/workspace-demo.html');
+  const setup = page.getByRole('region', { name: '工作空间设置' });
+  await expect(setup).toContainText('Office A');
+  await page.screenshot({ path: resolve(screenshots, 'workspace-onboarding.png'), fullPage: true });
+  const button = (name: string) => setup.getByRole('button', { name, exact: true });
+  await page.getByLabel('模拟网络场景').selectOption('auth');
+  await button('测试出网').click();
+  await expect(setup).toContainText('代理要求认证');
+  await expect(button('打开官方终端')).toBeDisabled();
+  await page.getByLabel('模拟网络场景').selectOption('ok');
+  await button('测试出网').click();
+  await expect(setup).toContainText('HTTP 200');
+  await setup.locator('.workspace-local summary').click();
+  await expect(setup.locator('input[type=password]')).toHaveCount(0);
+  await button('检查本机接口').click();
+  await expect(setup).toContainText('本机接口已响应');
+  await setup.getByLabel('Roxy 工作空间 ID').fill('104');
+  await setup.getByLabel('窗口 ID', { exact: true }).fill('example');
+  await button('打开指定窗口').click();
+  await expect(setup).toContainText('已请求打开窗口');
+  await expect(button('打开官方终端')).toBeDisabled();
+  await setup.getByRole('checkbox').check();
+  await button('打开官方终端').click();
+  await expect(setup).toContainText('等待本人登录');
+  await button('重新检查').click();
+  await expect(setup).toContainText('终端已登录 · 示例团队');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByLabel('员工与授权方式').selectOption('api');
+  await expect(setup).not.toContainText('RoxyBrowser');
+  await expect(setup).not.toContainText('示例团队');
+  await expect(setup).toContainText('企业 API 已配置，未验证额度');
+});

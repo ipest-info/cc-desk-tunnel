@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { workspaceSchema, workspaceNetworkSchema } from './workspace.ts';
+export * from './workspace.ts';
 import { webCommandSchemas, webSettingsStateSchema, webTotpSetupSchema } from './web.ts';
 import { webCertificateStateSchema } from './web-certificate.ts';
 import { pluginCommandSchemas, pluginMessageSchemas } from './plugins.ts';
@@ -837,6 +839,7 @@ export const commandSchema = z.discriminatedUnion('type', [
       plain: z.literal(true).optional(),
     })
     .strict(),
+  z.strictObject({ type: z.literal('workspace.check'), ...request }),
   z.object({ type: z.literal('account.status'), ...request }).strict(),
   z
     .object({
@@ -1449,6 +1452,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('ready'),
+    workspace: workspaceSchema.optional(),
+    workspaceCheck: z.literal(true).optional(),
     protocolVersion: z.literal(PROTOCOL_VERSION),
     connectionId: id,
     adapter: z.enum(['simulation', 'claude-code']),
@@ -1511,6 +1516,11 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     sessionId: id,
     runId: id,
     payload: eventPayloadSchema,
+  }),
+  z.strictObject({
+    type: z.literal('workspace.network'),
+    requestId: id,
+    result: workspaceNetworkSchema,
   }),
   z.object({ type: z.literal('account.state'), ...accountStateSchema.shape }),
   // One-time result for the connection that generated it; never part of broadcast account state or history.

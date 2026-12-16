@@ -876,6 +876,41 @@ const ownCcdt = () =>
         process.platform === 'win32' ? 'ccdt.cmd' : path.join('bin', 'ccdt'),
       )
     : undefined;
+// The renderer can ask to start this app, never supply a path, a URL or launch arguments.
+handle('workspace:roxy', async () => {
+  const paths =
+    process.platform === 'darwin'
+      ? [
+          '/Applications/RoxyBrowser.app',
+          path.join(app.getPath('home'), 'Applications', 'RoxyBrowser.app'),
+        ]
+      : process.platform === 'win32'
+        ? [
+            process.env.LOCALAPPDATA &&
+              path.join(process.env.LOCALAPPDATA, 'Programs', 'RoxyBrowser', 'RoxyBrowser.exe'),
+            process.env.ProgramFiles &&
+              path.join(process.env.ProgramFiles, 'RoxyBrowser', 'RoxyBrowser.exe'),
+          ]
+        : ['/opt/RoxyBrowser/roxybrowser', '/usr/bin/roxybrowser'];
+  const installed = paths.find((candidate) => candidate && existsSync(candidate));
+  if (!installed || (await shell.openPath(installed))) throw new Error('RoxyBrowser unavailable');
+});
+handle('workspace:roxy-local', async (event, input) => {
+  const { roxyAction } = require('./roxy.cjs');
+  return roxyAction(input, async (target) => {
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    if (!parent || parent.isDestroyed() || !parent.isFocused()) return false;
+    const { response } = await dialog.showMessageBox(parent, {
+      type: 'question',
+      message: t('account:setup.confirmProfile'),
+      detail: t('account:setup.profileDetail', target),
+      buttons: [t('account:setup.cancel'), t('account:setup.openProfile')],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    return response === 1;
+  });
+});
 handle('ccdt:open', async (_event, request) => {
   const { openSession } = await import(pathToFileURL(path.join(__dirname, 'ccdt.mjs')).href);
   return openSession(request, { version: app.getVersion(), own: ownCcdt() });

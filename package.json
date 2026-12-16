@@ -16,12 +16,14 @@
     "packages/protocol"
   ],
   "scripts": {
+    "workspaces": "node deploy/enterprise/workspaces.mjs",
+    "fleet": "node deploy/enterprise/fleet.mjs",
     "doctor": "node scripts/doctor.mjs",
     "check": "node scripts/check.mjs",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test --test-timeout=60000 apps/server/test/*.test.ts packages/i18n/test/*.test.mjs packages/protocol/test/*.test.ts apps/desktop/test-main/*.test.mjs apps/cli/test/*.test.mjs",
+    "test": "node --test --test-timeout=60000 apps/server/test/*.test.ts packages/i18n/test/*.test.mjs packages/protocol/test/*.test.ts apps/desktop/test-main/*.test.mjs apps/cli/test/*.test.mjs deploy/enterprise/*.test.mjs",
     "pretest:ui": "npm run build",
     "test:ui": "playwright test",
     "dev": "node scripts/dev.mjs",

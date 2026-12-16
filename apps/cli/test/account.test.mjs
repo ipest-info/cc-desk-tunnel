@@ -111,3 +111,14 @@ test('in a terminal, ccdt account offers what can be done, and asks before remov
   assert.equal(kept.code, 1);
   assert.notDeepEqual(fake.asked.at(-1), { type: 'account.apiKey.remove' });
 });
+
+test('managed workspaces show status but cannot change authorization', async () => {
+  const fake = service({ loggedIn: false, login: null, use: 'api-key' });
+  fake.workspace = { id: 'alice', mode: 'api-key' };
+  assert.equal((await run(fake, [], { input: terminal('') })).code, 0);
+  assert.equal((await run(fake, ['use', 'subscription'])).code, 1);
+  assert.deepEqual(
+    fake.asked.map((m) => m.type),
+    ['account.status', 'account.status'],
+  );
+});

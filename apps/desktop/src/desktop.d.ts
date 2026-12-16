@@ -94,6 +94,22 @@ declare global {
         ) => () => void;
       };
       copyText: (text: string) => Promise<void>;
+      openRoxy: () => Promise<void>;
+      roxyLocal: (
+        input:
+          | { port: number; token: string; action: 'health' }
+          | { port: number; token: string; action: 'open'; workspaceId: string; dirId: string },
+      ) => Promise<
+        | 'ok'
+        | 'opened'
+        | 'unavailable'
+        | 'denied'
+        | 'uncertain'
+        | 'cancelled'
+        | 'busy'
+        | 'timeout'
+        | 'invalid'
+      >;
       openExternal: (url: string) => Promise<void>;
       openWeb: (url: string) => Promise<void>;
       // A web address a reply links to, in the user's browser.

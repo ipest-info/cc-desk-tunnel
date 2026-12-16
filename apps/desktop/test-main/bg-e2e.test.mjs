@@ -110,6 +110,8 @@ test(
       serviceUrl: wssUrl,
       graceMs: 500,
       skipLoginEnv: true,
+      // Match the shell advertised by the fake SSH host even when the test runner uses zsh.
+      posixShellPath: process.platform === 'win32' ? undefined : '/bin/bash',
     });
 
     let activeBridge = null;

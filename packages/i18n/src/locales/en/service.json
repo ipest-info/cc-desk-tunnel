@@ -60,6 +60,8 @@
     "codeNotToken": "This is the code from the authorization page, not a token. Choose “Generate a setup token” and paste it in step 2.",
     "tokenInvalid": "This is not a setup token: tokens start with sk-ant-oat.",
     "savedTokenMalformed": "The saved setup token is malformed and cannot work. Sign out and set it up again.",
+    "managed": "Authorization is managed for this workspace. Manage personal sign-in in the official terminal.",
+    "terminalOnly": "This workspace provides the official terminal only. SDK chat is disabled.",
     "apiKeyInvalid": "This is not an API key: Anthropic API keys start with sk-ant-api and are created on the API Keys page of the Claude Console.",
     "apiKeyIsToken": "This is a setup token, not an API key. Save it with “Sign in with a setup token”.",
     "apiKeyIsAdmin": "This is an Admin API key, which manages an organization and cannot call the models. Create an ordinary API key in the Claude Console.",

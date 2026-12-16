@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>企业管理平台 · CCDT</title>
+    <link rel="stylesheet" href="/admin.css" />
+    <link rel="stylesheet" href="/console.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#48d7bc" />
+            <path stroke="#122e36" stroke-width="2.5" fill="none" d="m7 10 6 6-6 6m9 0h9" /></svg
+          >CCDT <span>企业管理平台</span>
+        </div>
+        <div class="session">
+          <span id="mode">连接中</span><span id="who"></span
+          ><button id="logout" hidden>退出登录</button>
+        </div>
+      </div>
+    </header>
+    <section id="signin" hidden>
+      <form id="login">
+        <h1 id="login-title">登录工作空间</h1>
+        <p id="login-note"></p>
+        <label
+          >登录名<input
+            id="username"
+            autocomplete="username"
+            required
+            pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"
+            minlength="2"
+            maxlength="32"
+            placeholder="2 至 32 位小写字母、数字或连字符"
+        /></label>
+        <label
+          >后台密码<input
+            type="password"
+            id="password"
+            required
+            autocomplete="current-password"
+            minlength="12"
+            maxlength="256"
+            placeholder="至少 12 个字符"
+        /></label>
+        <p id="login-error" role="alert" class="error"></p>
+        <button type="submit" class="primary">登录</button>
+      </form>
+    </section>
+    <main hidden>
+      <nav aria-label="管理分类" hidden>
+        <button data-tab="home">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg
+          >工作台
+        </button>
+        <button data-tab="employees">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path
+              d="M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4q6 3 0 6M17 13q5 1 5 7"
+            /></svg
+          >员工管理
+        </button>
+        <button data-tab="workspaces">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M3 4h18v13H3zM8 21h8M12 17v4M6 8l3 2-3 2M12 12h4" /></svg
+          >工作空间
+        </button>
+        <button data-tab="networks">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4" /></svg
+          >网络代理管理
+        </button>
+        <button data-tab="browser">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M3 4h18v16H3zM3 9h18M6 6.5h.1M9 6.5h.1" /></svg
+          >浏览器环境
+        </button>
+        <button data-tab="models">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M12 2l8 4v6q0 6-8 10-8-4-8-10V6zM8 12l3 3 5-6" /></svg
+          >模型授权
+        </button>
+        <button data-tab="monitor">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M4 3v18h17M8 16v-5M13 16V5M18 16V9" /></svg
+          >用量统计
+        </button>
+        <button data-tab="events">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4" /></svg
+          >审计日志
+        </button>
+        <button data-tab="accounts" hidden>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg
+          >账号权限
+        </button>
+      </nav>
+      <div class="content">
+        <div class="heading">
+          <div>
+            <h1>员工工作空间</h1>
+            <p id="notice" role="status">正在读取开通清单…</p>
+          </div>
+          <button id="add" class="primary" hidden>新增员工</button>
+        </div>
+        <section aria-label="资源分配" id="summary"></section>
+        <section id="capacity" hidden aria-label="资源与费用概览"></section>
+        <div class="toolbar">
+          <select id="usage-filter" hidden aria-label="用量筛选">
+            <option value="all">全部工作空间</option>
+            <option value="alert">预算预警</option>
+            <option value="missing">数据待核实</option></select
+          ><input
+            type="search"
+            placeholder="搜索员工或网络模板"
+            aria-label="搜索员工或网络模板"
+          /><select id="filter" aria-label="筛选状态">
+            <option value="all">全部状态</option>
+            <option value="healthy">服务健康</option>
+            <option value="unprovisioned">未开通</option>
+            <option value="disabled">已停用</option>
+            <option value="changed">待应用</option>
+            <option value="problem">需关注</option></select
+          ><select id="network-filter" aria-label="代理状态" hidden>
+            <option value="all">全部状态</option>
+            <option value="ok">正常</option>
+            <option value="error">异常</option>
+            <option value="pending">待检查</option>
+            <option value="disabled">已停用</option></select
+          ><button id="refresh" disabled>刷新状态</button>
+        </div>
+        <p id="message" role="status"></p>
+        <section id="rows" aria-label="管理列表"></section>
+        <footer>服务健康仅代表 CCDT 实例运行正常。请在员工端验证账号与模型可用性。</footer>
+      </div>
+    </main>
+    <dialog id="assignment" aria-labelledby="assign-title">
+      <form id="assign-form">
+        <h2 id="assign-title">批量分配</h2>
+        <p>选择需要切换网络的员工。保存后，在工作空间逐人停用、应用配置并恢复。</p>
+        <div id="members"></div>
+        <p id="assign-error" class="error" role="alert"></p>
+        <div class="buttons">
+          <button type="button" id="assign-close">取消</button
+          ><button class="primary" id="assign-save" disabled>确认分配</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="budget-dialog" aria-labelledby="budget-title">
+      <form id="budget-form">
+        <h2 id="budget-title">设置月度预算</h2>
+        <fieldset>
+          <label class="wide"
+            >每月预算（美元）<input
+              id="budget-amount"
+              type="number"
+              min="0.01"
+              max="1000000"
+              step="0.01"
+              required
+          /></label>
+        </fieldset>
+        <p>
+          按 UTC 自然月统计，每月沿用。达到 80% 和 100%
+          时在页面提醒，任务继续运行。实际费用请核对供应商账单。
+        </p>
+        <p id="budget-error" role="alert" class="error"></p>
+        <div class="buttons">
+          <button type="button" class="danger" id="budget-clear">取消预算</button
+          ><button type="button" id="budget-cancel">关闭</button
+          ><button class="primary" type="submit">保存预算</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="editor" aria-labelledby="dialog-title">
+      <form id="editor-form" autocomplete="off">
+        <div class="heading">
+          <h2 id="dialog-title"></h2>
+          <button type="button" aria-label="关闭" id="close">×</button>
+        </div>
+        <fieldset id="person">
+          <label
+            >员工编号<input
+              name="id"
+              required
+              minlength="2"
+              maxlength="32"
+              placeholder="例如 carol"
+          /></label>
+          <label>本机端口<input name="port" required type="number" min="1024" max="65535" /></label>
+          <label
+            >授权方式<select name="mode">
+              <option value="terminal">Claude Code 终端</option>
+              <option value="api-key">企业 API</option>
+            </select></label
+          >
+          <label>网络模板<select name="network" required></select></label>
+          <label
+            >CPU 核数<input name="cpus" type="number" required min="0.25" max="32" step="any"
+          /></label>
+          <label
+            >内存上限（MiB）<input name="memoryMiB" type="number" required min="1024" max="65536"
+          /></label>
+          <label
+            >最大并发任务<input name="maxRuns" type="number" required min="1" max="32"
+          /></label>
+          <p id="mode-note"></p>
+        </fieldset>
+        <fieldset id="network-fields">
+          <label
+            >模板编号<input
+              name="networkId"
+              required
+              minlength="2"
+              maxlength="32"
+              placeholder="例如 office"
+          /></label>
+          <label
+            >运行端连接<select name="route">
+              <option value="direct">直连</option>
+              <option value="proxy">指定代理</option>
+              <option value="keep">保留现有代理</option>
+            </select></label
+          >
+          <label class="wide" id="proxy-field"
+            >HTTP / HTTPS 代理地址<input
+              type="url"
+              name="proxy"
+              placeholder="https://proxy.example.com:8443"
+              maxlength="280"
+              required
+            /><small>请填写主机和端口。不能包含账号、密码或路径。</small></label
+          >
+          <label class="wide"
+            >RoxyBrowser 已有代理名称<input
+              name="browserProxy"
+              placeholder="留空表示浏览器直连"
+              maxlength="64"
+            /><small>该名称将显示在员工的登录向导中。请确保员工可使用对应代理。</small></label
+          >
+        </fieldset>
+        <p id="hint"></p>
+        <p role="alert" id="error"></p>
+        <div class="buttons">
+          <button id="cancel" type="button">取消</button
+          ><button class="primary" type="submit">保存清单</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="handoff" aria-labelledby="handoff-title">
+      <div class="heading">
+        <h2 id="handoff-title">交付指引</h2>
+        <button type="button" id="dismiss" aria-label="关闭">×</button>
+      </div>
+      <p>发送前确认网关和域名已配置。请通过公司私密渠道单独交付该员工的连接凭据。</p>
+      <textarea id="instructions" aria-label="员工连接与授权步骤" readonly rows="10"></textarea>
+      <div class="buttons">
+        <span id="copied" role="status"></span><button class="primary" id="copy">复制指引</button>
+      </div>
+    </dialog>
+    <dialog id="account-dialog" aria-labelledby="account-title">
+      <form id="account-form" autocomplete="off">
+        <h2 id="account-title">邀请成员</h2>
+        <fieldset>
+          <label
+            >登录名<input
+              id="account-name"
+              required
+              pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"
+              minlength="2"
+              maxlength="32"
+              placeholder="例如 alice"
+          /></label>
+          <label
+            >成员角色<select id="role">
+              <option value="employee">员工</option>
+              <option value="auditor">审计员</option>
+              <option value="admin">管理员</option>
+            </select></label
+          >
+          <label class="wide" id="workspace-choice"
+            >绑定工作空间<select id="workspace" required></select
+          ></label>
+        </fieldset>
+        <p id="role-note"></p>
+        <p role="alert" id="account-error" class="error"></p>
+        <div class="buttons">
+          <button type="button" id="account-cancel">取消</button
+          ><button class="primary" type="submit">生成邀请</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="invitation" aria-labelledby="invite-title">
+      <h2 id="invite-title">一次性邀请</h2>
+      <p id="invite-note"></p>
+      <label>激活链接<input id="invite-link" readonly /></label>
+      <p>
+        链接只显示一次，有效期 24 小时。请私下交给本人，并确保对方可通过受控通道访问同一本机端口。
+      </p>
+      <div class="buttons">
+        <button id="invite-close">关闭</button
+        ><button id="invite-copy" class="primary">复制邀请链接</button>
+      </div>
+    </dialog>
+  </body>
+</html>
