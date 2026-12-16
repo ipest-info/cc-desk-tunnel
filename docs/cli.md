@@ -82,7 +82,7 @@ ccdt login
 
 可以登录几个服务端，凭据各自保存；登录新的不会替换已有的。不指定时，`ccdt` 连接**上一次连接的**服务端，连接时会显示它的名字（图形客户端里的连接名，没有时是主机名）。从服务端经执行通道在这台电脑上运行的命令带有环境变量 `CC_DESK_TUNNEL_SERVICE`：`ccdt` 默认跟随它，且不改写用户的“当前服务端”（`--server`、`-s` 仍然优先）；没有登录那个服务端时会直接报错，需要用 `--server` 指定。
 
-服务端在图形客户端的“设置 › 服务端标识”里起了名、选了颜色和图标时，`ccdt` 打开会话的那一行以它的颜色和图标开头，终端窗口或标签页的标题前面带上它的名字（Claude Code 设置的标题照常显示在后面），几个服务端的终端开在一起也分得清。
+服务端在图形客户端的“设置 › 设备名称”里起了名、选了颜色和图标时，`ccdt` 打开会话的那一行以它的颜色和图标开头，终端窗口或标签页的标题前面带上它的名字（Claude Code 设置的标题照常显示在后面），几个服务端的终端开在一起也分得清。
 
 | 命令 | 作用 |
 | --- | --- |
@@ -105,6 +105,7 @@ ccdt login
 | `ccdt forward` | 端口转发：列出、添加、删除、开关（见[端口转发](#端口转发)） |
 | `ccdt mcp` | 管理这台电脑的本机 MCP 服务（见[本机 MCP](#本机-mcp)） |
 | `ccdt memory` | 当前项目的记忆：单独一份还是与哪些项目共用，关联与取消（见[项目的记忆](#项目的记忆)） |
+| `ccdt devices` | 你的各台电脑：名字、主机名、是否在线，给电脑起名（见[电脑的名字](#电脑的名字)） |
 | `ccdt -p "任务"` 等 | 供程序和其他 agent 派发任务、跟进、审批（见[供程序和其他 agent 使用](#供程序和其他-agent-使用)） |
 | `ccdt acp` | 作为 ACP agent 运行，供 Zed、JetBrains、acpx 等接入（见 [ACP](#acp)） |
 | `ccdt usage [--here]` | 订阅额度的已用比例、重置时间与调用统计；`--here` 只统计这台电脑 |
@@ -261,6 +262,19 @@ ccdt memory use default --session 1a2b3c4d    # 恢复默认
 
 项目可以写路径（任何电脑的绝对路径，或本机相对当前文件夹的路径）、项目名，或“电脑名:路径”；对得上不止一个项目时列出候选，不替你选。会话按 ID 或开头几位指定，与 `ccdt status` 等相同。改动从下一次运行起生效。
 
+## 电脑的名字
+
+电脑默认用它的主机名。起一个好认的名字后，各个窗口、`ccdt` 和 Claude 都用它，主机名显示在旁边。图形客户端在侧栏电脑的菜单和“设置 → 设备名称”里改，`ccdt` 里是：
+
+```bash
+ccdt devices                                  # 各台电脑：名字、主机名（起了名时）、是否在线、Claude 连接用的主机名
+ccdt devices --json                           # 同上，JSON
+ccdt devices rename device-laptop-7q2 书房笔记本   # 起名
+ccdt devices rename 书房笔记本                # 不写名字：恢复为主机名
+```
+
+电脑可以写现在的名字、主机名、Claude 连接用的主机名，或 ID 的开头几位；对得上不止一台时列出候选。名字不能与别的电脑的名字或主机名相同。Claude 连接一台电脑用的主机名（`device-…`）在它第一次连上服务端时定下，之后改名、换主机名都不变。
+
 “当前文件夹所在项目”是当前文件夹本身或包含它的最近一个已登记项目；不在任何项目里时会说明，这时会话用 Claude Code 自己按文件夹记的记忆。打开一个记忆与别的项目共用（或为它选了别的项目的记忆）的会话时，`ccdt` 在开头那行项目和会话名下面多一行说明；`-p`、`--json` 和 `ccdt acp` 不输出这一行。
 
 ## 供程序和其他 agent 使用
@@ -380,7 +394,7 @@ Windows 上 acpx 只接受可执行文件，写 `ccdt` 自带的 node 和脚本�
 
 `ccdt` 来自社区一次次提出的终端需求，感谢：
 
-- @jiangan-code：[#9](https://github.com/sun168567/cc-desk-tunnel/pull/9) 最早做出了 Linux 上的 `ccdt`，并在自己的分支上继续实践。重新接入时还原整屏、用 hooks 跟踪会话的做法都采纳自那里。
-- @MomentDerek：[#97](https://github.com/sun168567/cc-desk-tunnel/issues/97) 希望像 SSH 上去一样使用完整的 Claude Code。
-- @3558L：[#136](https://github.com/sun168567/cc-desk-tunnel/issues/136) 反馈了经 SDK 运行时 5 小时额度消耗更快，并提出改进原生终端。
-- @Kimi-Bo：[#139](https://github.com/sun168567/cc-desk-tunnel/pull/139) 在 Windows Terminal 里使用服务端的 Claude Code，并接入用量统计（整理后见 [#140](https://github.com/sun168567/cc-desk-tunnel/pull/140)）。
+- @jiangan-code：[上游 #9](https://github.com/sun168567/cc-desk-tunnel/pull/9) 最早做出了 Linux 上的 `ccdt`，并在自己的分支上继续实践。重新接入时还原整屏、用 hooks 跟踪会话的做法都采纳自那里。
+- @MomentDerek：[上游 #97](https://github.com/sun168567/cc-desk-tunnel/issues/97) 希望像 SSH 上去一样使用完整的 Claude Code。
+- @3558L：[上游 #136](https://github.com/sun168567/cc-desk-tunnel/issues/136) 反馈了经 SDK 运行时 5 小时额度消耗更快，并提出改进原生终端。
+- @Kimi-Bo：[上游 #139](https://github.com/sun168567/cc-desk-tunnel/pull/139) 在 Windows Terminal 里使用服务端的 Claude Code，并接入用量统计（整理后见 [上游 #140](https://github.com/sun168567/cc-desk-tunnel/pull/140)）。
