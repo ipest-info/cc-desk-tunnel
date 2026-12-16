@@ -1,6 +1,6 @@
 # 电脑上的 MCP（设计记录）
 
-会话所在的电脑上配置的 MCP，自动接入服务端上运行的 Claude Code。起因是 [#234](https://github.com/sun168567/cc-desk-tunnel/issues/234)（复用执行通道转发本机 stdio MCP）和 [#197 里的建议](https://github.com/sun168567/cc-desk-tunnel/issues/197#issuecomment-6977217079)（客户端提供统一的 MCP 服务，把本机的服务聚合进去）。这里记下依据的事实、取舍和理由、实际的结构，以及现有的限制。改动这部分之前先看。
+会话所在的电脑上配置的 MCP，自动接入服务端上运行的 Claude Code。起因是 [上游 #234](https://github.com/sun168567/cc-desk-tunnel/issues/234)（复用执行通道转发本机 stdio MCP）和 [上游 #197 里的建议](https://github.com/sun168567/cc-desk-tunnel/issues/197#issuecomment-6977217079)（客户端提供统一的 MCP 服务，把本机的服务聚合进去）。这里记下依据的事实、取舍和理由、实际的结构，以及现有的限制。改动这部分之前先看。
 
 ## 要解决的问题
 

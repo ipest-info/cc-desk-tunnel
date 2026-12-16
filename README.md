@@ -224,7 +224,7 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 
 - 📍 **服务器所在地就是你的使用地点**：全部请求都从服务器发出。请选择位于 [Anthropic 支持的国家和地区](https://www.anthropic.com/supported-countries)、来源正常的服务器；放在不支持的地区或被滥用过的 IP 上，可能触发风控。
 - 📜 **条款由你自己确认**：订阅登录和 Agent SDK 的使用范围见 Anthropic 的[法律与合规说明](https://code.claude.com/docs/en/legal-and-compliance)；拿不准时在“账号与额度”里添加 API key 并切换过去，按用量计费。
-- ⏱️ **5 小时额度**：据社区实测（[#136](https://github.com/sun168567/cc-desk-tunnel/issues/136)），经 Agent SDK 运行时计入 5 小时额度的比例约为交互式 CLI 的两倍，每周额度不受影响；额度紧张时在 `ccdt` 里做长任务。
+- ⏱️ **5 小时额度**：据社区实测（[上游 #136](https://github.com/sun168567/cc-desk-tunnel/issues/136)），经 Agent SDK 运行时计入 5 小时额度的比例约为交互式 CLI 的两倍，每周额度不受影响；额度紧张时在 `ccdt` 里做长任务。
 - 👤 **单用户自用**：一个服务对应一个使用者，一个账号只给自己用，不共享、不转售。
 
 完整说明见[账号须知](docs/account.md)。
@@ -247,6 +247,8 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 | 🧭 [路线与现状](docs/roadmap.md) · [变更记录](CHANGELOG.md) | 已完成、待验证、计划；各版本的变化 |
 
 模块说明：[图形客户端](apps/desktop/README.md) · [服务端](apps/server/README.md) · [消息契约](packages/protocol/README.md)。文档目前只有中文。
+
+本仓库 fork 自 [sun168567/cc-desk-tunnel](https://github.com/sun168567/cc-desk-tunnel)，并合并原项目的更新；文档里标着“上游”的链接指向原项目的议题和合并请求。
 
 <a id="从源码构建"></a>
 

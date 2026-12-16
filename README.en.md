@@ -220,7 +220,7 @@ The project runs an official Claude Code on your server: signed in through the o
 
 - 📍 **The server's location is where you use Claude**: every request leaves from the server. Choose a server in one of [Anthropic's supported countries and regions](https://www.anthropic.com/supported-countries) with a clean history; an unsupported region or a heavily abused IP address may trip risk controls.
 - 📜 **The terms are yours to check**: how subscription sign-in and the Agent SDK may be used is set out in Anthropic's [legal and compliance notes](https://code.claude.com/docs/en/legal-and-compliance); when unsure, add an API key under “Account and quota” and switch to it, billed by usage.
-- ⏱️ **The 5-hour quota**: community tests ([#136](https://github.com/sun168567/cc-desk-tunnel/issues/136)) found that work run through the Agent SDK counts about twice as much toward the 5-hour quota as in the interactive CLI; the weekly quota is not affected. When it is tight, run long tasks in `ccdt`.
+- ⏱️ **The 5-hour quota**: community tests ([upstream #136](https://github.com/sun168567/cc-desk-tunnel/issues/136)) found that work run through the Agent SDK counts about twice as much toward the 5-hour quota as in the interactive CLI; the weekly quota is not affected. When it is tight, run long tasks in `ccdt`.
 - 👤 **Single user**: one service serves one person, and an account is for that person only, not to be shared or resold.
 
 Read all of it in [Your account](docs/account.en.md).
@@ -243,6 +243,8 @@ Read all of it in [Your account](docs/account.en.md).
 | 🧭 [Roadmap and status](docs/roadmap.md) · [Changelog](CHANGELOG.md) | Done, unverified and planned; changes per version |
 
 Module notes: [desktop client](apps/desktop/README.md) · [service](apps/server/README.md) · [message contract](packages/protocol/README.md). Apart from Troubleshooting and Your account, the documents are in Chinese.
+
+This repository is a fork of [sun168567/cc-desk-tunnel](https://github.com/sun168567/cc-desk-tunnel) and merges its updates; links marked "upstream" in the documents point to that project's issues and pull requests.
 
 <a id="building-from-source"></a>
 

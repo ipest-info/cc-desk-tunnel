@@ -66,15 +66,20 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
 
 ## 第二步：安装客户端并连接
 
-每台要让 Claude 操作的电脑都装一个客户端，填入连接三要素后连接。客户端必须和服务端是**同一版本**，现在是 0.3.30。
+每台要让 Claude 操作的电脑都装一个客户端，填入连接三要素后连接。客户端必须和服务端出自**同一份代码**：两端的协议版本不同就连不上，连接时会提示版本不一致。
 
-**从哪下载：** 本仓库还没有发布过版本，在它发出第一个版本之前，请从上游的 [0.3.30 发布页](https://github.com/sun168567/cc-desk-tunnel/releases/tag/v0.3.30)下载同版本的安装包。之后改从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载。
+**从哪下载：**
 
-| 客户端 | 适合 | 文件 |
+- 本仓库发布正式版本后，从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载。
+- 在那之前，用 GitHub 打包：在本仓库的页面打开 **Actions → package → Run workflow**，分支选 `main`，`release` 一栏留空，运行。运行完后，在这次运行页面底部的 Artifacts 里下载要用的包。这些文件只保留 3 天，下载后自己存好。
+- 服务端由安装脚本从 `main` 构建。打包和装服务端（或升级服务端）用 `main` 的同一个提交最稳妥。
+- 以前从原项目发布页装的 0.3.30 客户端，连不上用现在的 `main` 构建的服务端：协议已经从 36 升到 37，要换成上面打出的包。
+
+| 客户端 | 适合 | Artifacts 里的包 |
 | --- | --- | --- |
-| 图形客户端（Windows） | 日常使用，按项目管理会话 | `.exe` 安装包，自带 PowerShell 7、OpenSSH 和 `ccdt` |
-| 图形客户端（macOS / Linux，实验性） | 同上 | macOS 用 `.dmg`，Linux 用 `.deb` |
-| 只装 `ccdt` | 只想用终端，或没有图形界面的机器 | 见下面的命令 |
+| 图形客户端（Windows） | 日常使用，按项目管理会话 | `windows-x64`：`.exe` 安装包，自带 PowerShell 7、OpenSSH 和 `ccdt` |
+| 图形客户端（macOS / Linux，实验性） | 同上 | `macos-arm64` / `macos-x64` 里的 `.dmg`，`linux-x64` 里的 `.deb` |
+| 只装 `ccdt` | 只想用终端，或没有图形界面的机器 | `cli-windows-x64`、`cli-macos-arm64`、`cli-macos-x64`、`cli-linux-x64`、`cli-linux-arm64` |
 
 **图形客户端：**
 
@@ -85,17 +90,19 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
    - 服务凭据：安装汇总里的那一长串
 3. 点连接。可以勾选记住凭据和自动登录，下次打开就直接连上。
 
-**只装 `ccdt`**（只为当前用户安装，不需要管理员权限）：
+**只装 `ccdt`**（只为当前用户安装，不需要管理员权限）：解压下载的包，在里面的 `ccdt` 文件夹里运行安装脚本，然后打开一个新的终端窗口。
 
 ```powershell
-$env:CCDT_VERSION = '0.3.30'; irm https://github.com/sun168567/cc-desk-tunnel/releases/download/v0.3.30/install-ccdt.ps1 | iex
+# Windows：装到 %LOCALAPPDATA%\Programs\ccdt，并加入当前用户的 PATH
+powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
 ```bash
-curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/download/v0.3.30/install-ccdt.sh | CCDT_VERSION=0.3.30 sh
+# macOS、Linux：装到 ~/.local/share/ccdt，命令为 ~/.local/bin/ccdt
+./install.sh
 ```
 
-第一个是 Windows 的 PowerShell 命令，第二个用于 macOS 和 Linux。装了 Windows 图形客户端就已经有 `ccdt`，不用另装。
+本仓库有了正式发布后，也可以一行命令安装：Windows 用 `irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.ps1 | iex`，macOS、Linux 用 `curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh`。装了 Windows 图形客户端就已经有 `ccdt`，不用另装。
 
 **`ccdt` 登录服务端：**
 
@@ -106,7 +113,7 @@ curl -fsSL https://github.com/sun168567/cc-desk-tunnel/releases/download/v0.3.30
 ccdt login wss://<服务器IP>:8787/ws --fingerprint <证书指纹>
 ```
 
-指纹带不带冒号、大写小写都可以。从本仓库源码构建的 `ccdt` 没写指纹时会在终端里问你要；上游 0.3.30 的 `ccdt` 不会问，一定要加 `--fingerprint`。
+指纹带不带冒号、大写小写都可以。不写指纹时，`ccdt` 会在终端里问你要；在脚本里用时要加 `--fingerprint`。
 
 **指纹要自己登录服务器去查**，不要用别人转发的。它保证你连上的确实是你自己的服务器。
 
@@ -370,11 +377,11 @@ sudo cc-desk-tunnel restore <备份文件>
 
 | 现象 | 原因和处理 |
 | --- | --- |
-| 提示「服务证书不是受信任的机构签发的」 | 服务端用的是自签证书，要填证书指纹。用 `sudo cc-desk-tunnel connection` 查到后，填进客户端的「服务证书指纹」，或者 `ccdt login <地址> --fingerprint <指纹>`。较新的 `ccdt` 会在终端里直接问你要指纹 |
+| 提示「服务证书不是受信任的机构签发的」 | 服务端用的是自签证书，要填证书指纹。用 `sudo cc-desk-tunnel connection` 查到后，填进客户端的「服务证书指纹」，或者 `ccdt login <地址> --fingerprint <指纹>`。不写指纹时 `ccdt` 会在终端里问你要 |
 | 提示证书指纹不一致 | 服务端重新生成过证书（`renew`），或者连错了服务器。重新查一次指纹，确认地址无误再换 |
 | 连接超时，一直连不上 | 服务器的防火墙或云厂商安全组没有放行 TCP 8787（或你装时选的端口）。也可能是本机代理接管了所有流量，把服务器 IP 设成直连再试 |
 | 提示服务凭据错误 | 凭据输错或已经被 `token` 换掉。重新查一次再登录 |
-| 提示版本不一致 | 客户端和服务端版本必须相同。按服务端的版本换客户端，或者 `ccdt upgrade` |
+| 提示版本不一致 | 客户端和服务端的协议版本不同。用和服务端同一份代码打出的客户端（见第二步），本仓库有正式发布后也可以 `ccdt upgrade` |
 | Windows 提示「已保护你的电脑」 | 安装包没有签名，SmartScreen 会拦。点「更多信息 → 仍要运行」 |
 | 会话只能查看，提示「那台电脑不在线」 | 会话所在的那台电脑不在线。打开那台电脑的客户端或 `ccdt online`；或者把项目接到本机继续（见[多台电脑](#多台电脑公司和家里怎么接力)） |
 | 想把正在运行的会话挪到另一台电脑 | 运行中的不能挪，先停止这一轮或等它结束 |
