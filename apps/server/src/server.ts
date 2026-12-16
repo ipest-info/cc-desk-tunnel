@@ -20,6 +20,7 @@ import {
   commandSchema,
   requestIdOf,
   continues,
+  deviceHost,
   deviceIdentitySchema,
   isFragment,
   historyControlSchema,
@@ -142,8 +143,8 @@ import {
   sessionSsh,
   sessionSshPath,
   writeDevices,
-  deviceHosts,
 } from './tunnel.ts';
+import { devicesNamed, named, namedMessage } from './device-names.ts';
 import { ANSWER_MS, forwardSocket, listenForwardRequests, portFree } from './forward-command.ts';
 import type { ForwardOutcome } from './forward-command.ts';
 import { bgSocket, listenBgRequests, quoteShellCommand } from './bg-command.ts';
@@ -649,7 +650,7 @@ export function createProxyServer(options: ServerOptions) {
   function send(peer: Peer, message: ServerMessage) {
     // History benefits from compression; small live events and control replies do not need it.
     if (peer.socket.readyState === WebSocket.OPEN)
-      peer.socket.send(JSON.stringify(message), {
+      peer.socket.send(JSON.stringify(nameOut(message)), {
         compress: message.type === 'session.snapshot' || message.type === 'session.history.part',
       });
   }
@@ -674,7 +675,9 @@ export function createProxyServer(options: ServerOptions) {
   let projectList = JSON.stringify(store.projects());
   function announceProjects() {
     const projects = store.projects();
-    const text = JSON.stringify(projects);
+    const text = JSON.stringify(
+      namedMessage({ type: 'projects', projects }, (id) => store.deviceNames().get(id)),
+    );
     if (text === projectList) return;
     projectList = text;
     broadcast({ type: 'projects', projects });
@@ -706,6 +709,42 @@ export function createProxyServer(options: ServerOptions) {
     if (!peer.device) throw new DomainError('device_unknown', phrase('service:device.unknown'));
     return peer.device;
   }
+  // What goes to a window or ccdt names computers as the service calls them (see device-names.ts).
+  const nameOut = (message: ServerMessage) =>
+    namedMessage(message, (id) => store.deviceNames().get(id));
+  // A connection by the computer it is from, as the service calls it; a browser's by what it said.
+  const peerName = (peer: Peer) => (peer.device ? nameOf(peer.device) : peer.name);
+  // A computer as the service calls it (see device-names.ts), and as Claude is told of it: with the name it gives
+  // itself beside one the user gave it.
+  const nameOf = (device: Pick<Device, 'id' | 'name'>) =>
+    named(device as Device, store.deviceNames().get(device.id)).name;
+  function spokenOf(device: Pick<Device, 'id' | 'name'> | undefined) {
+    if (!device) return undefined;
+    const { name, hostname } = named(device as Device, store.deviceNames().get(device.id));
+    return hostname ? `${name}, host name ${hostname}` : name;
+  }
+  // The computer online that a word names: its host name, the name the user gave it or its own (see `devicesNamed`).
+  function seatNamed(word: string) {
+    const ids = devicesNamed(store.deviceNames(), word).filter((id) => seats.has(id));
+    return ids.length === 1 ? ids[0] : undefined;
+  }
+  // The computers the service knows of: those connected, and those of the sessions and projects it keeps.
+  function knownDevices() {
+    const known = new Map<string, Device>();
+    for (const seat of seats.values()) known.set(seat.device, seat.place);
+    for (const { device } of [...store.list(), ...store.projects()])
+      if (device && device.id !== serverDevice.id && !known.has(device.id))
+        known.set(device.id, device);
+    return [...known.values()];
+  }
+  // What the service calls a computer changed: every window is told again of what names it, and sessions of the
+  // computers online.
+  function renamedDevice(deviceId: string) {
+    projectList = '';
+    announceProjects();
+    for (const session of store.list()) if (session.device?.id === deviceId) updated(session.id);
+    announce();
+  }
   // A session's commands run on the computer its project directory is on, whichever of the user's computers
   // asks; that computer has to be connected and its execution channel ready. One from before computers were
   // told apart becomes that of the first to use it. Gives the computer's ID.
@@ -728,12 +767,12 @@ export function createProxyServer(options: ServerOptions) {
     } else if (!seat?.peers.size)
       throw new DomainError(
         'device_offline',
-        phrase('service:device.otherOffline', { name: place.name }),
+        phrase('service:device.otherOffline', { name: nameOf(place) }),
       );
     else if (options.claude && !seat.door?.ready)
       throw new DomainError(
         'execution_offline',
-        phrase('service:device.otherNotReady', { name: place.name }),
+        phrase('service:device.otherNotReady', { name: nameOf(place) }),
       );
     return place.id;
   }
@@ -762,9 +801,11 @@ export function createProxyServer(options: ServerOptions) {
                 ccName: ccMcpServerName(deviceKey, entry.name),
               }))
             : [];
+          const entry = store.deviceNames().get(device.id);
           return [
             {
-              ...device,
+              ...named(device, entry),
+              ...(entry?.host ? { host: entry.host } : {}),
               ready: !options.tunnel || !!seat.door?.ready,
               shells,
               ...(shell ? { shell } : {}),
@@ -782,11 +823,15 @@ export function createProxyServer(options: ServerOptions) {
       store.directory,
       [...seats.values()].flatMap((seat) => {
         const device = [...seat.peers].findLast((peer) => peer.device)?.device;
-        return device && seat.door
+        const entry = device && store.deviceNames().get(device.id);
+        const called = device && named(device, entry);
+        return device && called && seat.door
           ? [
               {
                 id: device.id,
-                name: device.name,
+                name: called.name,
+                ...(called.hostname ? { hostname: called.hostname } : {}),
+                host: entry?.host ?? deviceHost(device),
                 platform: platformOf(device),
                 ready: seat.door.ready,
                 door: seat.door,
@@ -818,7 +863,7 @@ export function createProxyServer(options: ServerOptions) {
   }
   // A connection as the one showing a terminal it took or ended is told of it.
   const actor = (peer: Peer): TerminalActor => ({
-    name: peer.name,
+    name: peerName(peer),
     ...(peer.browser ? { browser: true } : {}),
   });
   // A task that fails says so in the log; left unhandled, its rejection would end the service.
@@ -1105,7 +1150,7 @@ export function createProxyServer(options: ServerOptions) {
                 ? {
                     mcpPrompt: {
                       deviceKey: mcp.deviceKey,
-                      deviceName: seats.get(run.device)?.place.name ?? session.device?.name,
+                      deviceName: spokenOf(seats.get(run.device)?.place ?? session.device),
                     },
                   }
                 : {}),
@@ -1449,7 +1494,7 @@ export function createProxyServer(options: ServerOptions) {
         activity: 'idle',
         at: new Date().toISOString(),
         connectionId: peer.id,
-        holder: peer.name,
+        holder: peerName(peer),
       },
     };
     terminals.set(current.sessionId, current);
@@ -1508,7 +1553,7 @@ export function createProxyServer(options: ServerOptions) {
                 mcpPrompt: mcp?.deviceKey
                   ? {
                       deviceKey: mcp.deviceKey,
-                      deviceName: seats.get(device)?.place.name ?? session.device?.name,
+                      deviceName: spokenOf(seats.get(device)?.place ?? session.device),
                     }
                   : undefined,
               }
@@ -1602,7 +1647,7 @@ export function createProxyServer(options: ServerOptions) {
           surface: 'terminal',
           activity: current.continued.activity,
           connectionId: peer.id,
-          holder: peer.name,
+          holder: peerName(peer),
         },
         { quiet: true },
       );
@@ -1647,7 +1692,7 @@ export function createProxyServer(options: ServerOptions) {
     clearTimeout(terminal.idle);
     if (continued.connectionId !== peer.id) {
       continued.connectionId = peer.id;
-      continued.holder = peer.name;
+      continued.holder = peerName(peer);
       record(
         sessionId,
         terminalId,
@@ -1657,7 +1702,7 @@ export function createProxyServer(options: ServerOptions) {
           surface: 'terminal',
           activity: continued.activity,
           connectionId: peer.id,
-          holder: peer.name,
+          holder: peerName(peer),
         },
         { quiet: true },
       );
@@ -2532,10 +2577,24 @@ export function createProxyServer(options: ServerOptions) {
         store.unregister(command.deviceId ?? deviceOf(peer).id, command.path);
         announceProjects();
         return undefined;
+      case 'project.order':
+        store.orderProjects(command.deviceId ?? deviceOf(peer).id, command.paths);
+        announceProjects();
+        return undefined;
       case 'project.rename':
         store.renameProject(command.deviceId ?? deviceOf(peer).id, command.path, command.name);
         announceProjects();
         return undefined;
+      case 'device.rename': {
+        if (command.deviceId === serverDevice.id)
+          throw new DomainError('server_device', phrase('service:device.serverName'));
+        const known = knownDevices();
+        const device = known.find((item) => item.id === command.deviceId);
+        if (!device) throw new DomainError('not_found', phrase('service:device.notKnown'));
+        store.renameDevice(device, command.name, known);
+        renamedDevice(device.id);
+        return undefined;
+      }
       // The memory a run or a terminal starts with changes from its next start.
       case 'project.memory.link':
         store.linkMemory(command.deviceId ?? deviceOf(peer).id, command.path, command.to);
@@ -2651,13 +2710,13 @@ export function createProxyServer(options: ServerOptions) {
             });
         }
         peer.history ??= new HistoryDelivery((message) => send(peer, message));
-        await peer.history.deliver(command.requestId, command.sessionId, messages);
+        await peer.history.deliver(command.requestId, command.sessionId, messages.map(nameOut));
         return command.sessionId;
       }
       case 'session.history':
         peer.history ??= new HistoryDelivery((message) => send(peer, message));
         await peer.history.deliver(command.requestId, command.sessionId, [
-          {
+          nameOut({
             type: 'session.snapshot',
             ...store.history(
               command.sessionId,
@@ -2666,7 +2725,7 @@ export function createProxyServer(options: ServerOptions) {
               command.beforeSequence,
               command.afterSequence,
             ),
-          },
+          }),
         ]);
         return command.sessionId;
       case 'run.cancel':
@@ -3115,19 +3174,19 @@ export function createProxyServer(options: ServerOptions) {
       title = stored.title;
       if (stored.device && stored.device.id !== serverDevice.id) {
         ownDeviceId = stored.device.id;
-        ownDeviceName = stored.device.name;
+        ownDeviceName = nameOf(stored.device);
         ownProjectPath = stored.projectPath;
       }
     } catch {}
 
-    const names = deviceHosts([...seats.values()].map((seat) => seat.place));
+    const hostOf = (id: string) => store.deviceNames().get(id)?.host ?? 'device';
     if (raw.action === 'list' && !raw.on) {
       return {
         outcome: 'listed',
         filtered: false,
         devices: [...seats.values()].map((seat) => ({
-          host: names.get(seat.device) ?? 'device',
-          deviceName: seat.place.name,
+          host: hostOf(seat.device),
+          deviceName: nameOf(seat.place),
           ready: !!seat.door?.ready,
           services: seatBg(seat),
         })),
@@ -3140,7 +3199,7 @@ export function createProxyServer(options: ServerOptions) {
 
     let deviceId = ownDeviceId;
     if (bare !== 'device') {
-      const found = [...names].find(([, hostName]) => hostName === bare)?.[0];
+      const found = seatNamed(bare);
       if (!found) return { outcome: 'unknown', host: raw.on };
       deviceId = found;
     } else if (!ownDeviceId) {
@@ -3148,9 +3207,9 @@ export function createProxyServer(options: ServerOptions) {
     }
 
     const seat = seats.get(deviceId!);
-    const hostName = seat ? (names.get(seat.device) ?? bare) : bare;
+    const hostName = seat ? hostOf(seat.device) : bare;
     const computer = seat
-      ? `${hostName} "${seat.place.name}"`
+      ? `${hostName} "${nameOf(seat.place)}"`
       : ownDeviceName
         ? `"${ownDeviceName}"`
         : (raw.on ?? 'device');
@@ -3164,7 +3223,7 @@ export function createProxyServer(options: ServerOptions) {
         devices: [
           {
             host: hostName,
-            deviceName: seat.place.name,
+            deviceName: nameOf(seat.place),
             ready: !!seat.door?.ready,
             services: seatBg(seat),
           },
@@ -3438,13 +3497,12 @@ export function createProxyServer(options: ServerOptions) {
     const bare = (host ?? 'device').replace(/-(?:pwsh|bash|zsh)$/, '');
     let id = own;
     if (bare !== 'device') {
-      const names = deviceHosts([...seats.values()].map((seat) => seat.place));
-      id = [...names].find(([, name]) => name === bare)?.[0];
+      id = seatNamed(bare);
       if (!id) return { outcome: 'unknown' };
     } else if (!own) return { outcome: 'own' };
     const seat = seats.get(id!);
     if (!seat || !seat.door) return { outcome: 'offline', ...(host ? { name: host } : {}) };
-    const name = seat.place.name;
+    const name = nameOf(seat.place);
     const peer = [...seat.peers].findLast((other) => other.forwardConsent && peers.has(other));
     if (!peer) return { outcome: 'unasked', name };
     if (
@@ -3590,6 +3648,7 @@ export function createProxyServer(options: ServerOptions) {
     seat.away = undefined;
     seat.place = place;
     seat.peers.add(peer);
+    if (store.seeDevice(place)) renamedDevice(device);
     markBgDeviceOnline(device);
     return seat;
   }
