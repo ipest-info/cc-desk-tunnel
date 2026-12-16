@@ -235,6 +235,7 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 
 | 文档 | 内容 |
 | --- | --- |
+| 🚀 [完整操作教程](docs/tutorial.md) | 从部署到日常使用：连接客户端、登录账号、多台电脑接力、浏览器与手机、运维、排查与安全须知 |
 | 🩺 [常见问题与排查](docs/troubleshooting.md) | 连接失败、用着用着断开、杀毒软件与 SmartScreen |
 | 📦 [部署操作手册](deploy/README.md) | 安装、升级、三种 TLS 入口、备份恢复、日常运维 |
 | 🛡️ [部署与安全边界](docs/deployment.md) · [安全说明](SECURITY.md) | 端口、证书、凭据、信任边界；威胁模型、已知不足、漏洞报告 |

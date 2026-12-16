@@ -231,6 +231,7 @@ Read all of it in [Your account](docs/account.en.md).
 
 | Document | Contents |
 | --- | --- |
+| 🚀 [Step-by-step guide](docs/tutorial.md) (in Chinese) | From deployment to daily use: connecting clients, signing in, switching computers, browser and phone, operations, troubleshooting, security |
 | 🩺 [Troubleshooting](docs/troubleshooting.en.md) | Connection failures, dropped connections, antivirus and SmartScreen |
 | 👤 [Your account](docs/account.en.md) | What this looks like to Anthropic, location, terms, quota, scope |
 | 📦 [Deployment manual](deploy/README.md) | Installation, upgrades, three TLS modes, backup and restore, operations |
