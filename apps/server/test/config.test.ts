@@ -102,6 +102,16 @@ test('workspace configuration requires native mode and only publishes network la
     browserProxy: 'Office A',
   });
   assert.equal(options.updates, undefined);
+  assert.equal(options.managedWeb, false);
+  // The gateway's workspaces keep their Web entry on, though the service's variables are cleared once read.
+  const gateway = { ...env, PROXY_MANAGED_WEB: '1' };
+  assert.equal(environmentConfig(gateway, '/state').options.managedWeb, true);
+  clearServiceVariables(gateway);
+  assert.equal(gateway.PROXY_MANAGED_WEB, undefined);
+  assert.equal(
+    environmentConfig({ ...native, PROXY_MANAGED_WEB: '1' }, '/state').options.managedWeb,
+    false,
+  );
   assert.throws(() => environmentConfig({ ...env, PROXY_ADAPTER: 'simulation' }, '/state'));
   assert.throws(() => environmentConfig({ ...env, HTTPS_PROXY: undefined }, '/state'));
   assert.throws(() => environmentConfig({ ...env, PROXY_WORKSPACE_MODE: undefined }, '/state'));
