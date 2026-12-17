@@ -292,12 +292,16 @@
     "reconnecting": "Disconnected, reconnecting…"
   },
   "mismatch": {
+    "release": "{{version}} (protocol {{protocol}})",
     "question": "This ccdt is {{version}} and the server is {{service}}; both need the same version to connect.",
     "switch": "Switch ccdt to {{version}}",
     "upgrade": "Upgrade the server, then switch ccdt to the same version",
     "later": "Not now",
     "again": "Run ccdt again to carry on.",
-    "howTo": "This ccdt is {{version}} and the server is {{service}}: run ccdt upgrade, or install the ccdt of the server’s version: {{page}}"
+    "howTo": "This ccdt is {{version}} and the server is {{service}}: run ccdt upgrade, or install the ccdt of the server’s version: {{page}}",
+    "sameNumber": "This ccdt is {{version}} and the server is {{service}}: the same version number with different protocols, so one of them was built from source between two releases.",
+    "serviceBuilt": "The ccdt of this version on the release page speaks another protocol than the server: run npm run package:cli in the code the server was built from, and install the ccdt it makes.",
+    "selfBuilt": "This ccdt was built from source between two releases: install the ccdt of the {{version}} release: {{page}}, or build it again from the code the server was built from."
   },
   "next": {
     "plan": "Claude has written a plan and is waiting for approval:\n{{plan}}",

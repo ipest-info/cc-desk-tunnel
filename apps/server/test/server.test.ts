@@ -285,8 +285,10 @@ test('requires authentication, rejects wrong token/version/origin and accepts he
     f.clients.push(client);
     const message = await client.open(badToken, version);
     assert.ok(message.type === 'connection.error' && message.code === code);
-    // Only a client holding the token learns which version runs here.
+    // Only a client holding the token learns which version runs here, and the protocol it speaks: a build between
+    // two releases carries the last one's number.
     assert.equal(message.service, code === 'unauthorized' ? undefined : serviceVersion());
+    assert.equal(message.protocol, code === 'unauthorized' ? undefined : PROTOCOL_VERSION);
   }
   const denied = new Client(f.url, 'https://untrusted.example');
   f.clients.push(denied);

@@ -1635,6 +1635,9 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     message: z.string(),
     phrase: phraseSchema.optional(),
     service: versionSchema.optional(),
+    // With `version_mismatch`, the protocol version the service speaks. A service built from source between two
+    // releases carries the number of the last one but may speak a newer protocol, so `service` alone does not tell.
+    protocol: z.number().int().positive().optional(),
     // The installer of the service's version, while the service is still fetching it.
     preparing: z
       .object({

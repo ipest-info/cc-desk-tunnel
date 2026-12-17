@@ -2898,6 +2898,7 @@ export function createProxyServer(options: ServerOptions) {
         code: 'version_mismatch',
         ...said(phrase('service:connection.versionMismatch', { version })),
         service: version,
+        protocol: PROTOCOL_VERSION,
         client: held,
         ...(held?.version !== version && updates?.preparing
           ? { preparing: updates.preparing }

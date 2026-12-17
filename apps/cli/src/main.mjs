@@ -2,7 +2,12 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { FORCED_UPGRADE_SINCE, projectOf } from '@cc-desk-tunnel/protocol';
+import {
+  FORCED_UPGRADE_SINCE,
+  PROTOCOL_HISTORY,
+  PROTOCOL_VERSION,
+  projectOf,
+} from '@cc-desk-tunnel/protocol';
 import { upgradeService } from '../../desktop/electron/service-upgrade.mjs';
 import { failureWhat, wantsFingerprint } from '../../desktop/electron/connect-errors.mjs';
 import { certificateMatches } from '../../desktop/electron/proxy-bridge.mjs';
@@ -389,6 +394,13 @@ async function login(config, values, url) {
 
 const older = (a, b) => a.localeCompare(b, undefined, { numeric: true }) < 0;
 
+// The protocol a release of this number speaks, as far as the history this ccdt was built with knows it.
+const releaseProtocol = (release) =>
+  Object.entries(PROTOCOL_HISTORY).findLast(([from]) => !older(release, from))?.[1];
+// A release with the protocol it speaks, where that is known: services say theirs when they refuse a version.
+const speaks = (release, protocol) =>
+  protocol === undefined ? release : t('cli:mismatch.release', { version: release, protocol });
+
 // The service first, the way the desktop client upgrades it: it fetches its newest release and restarts. Then ccdt
 // becomes the release of the service, which is what it can speak to: newer, or older where ccdt was ahead of it.
 // The ccdt the desktop client carries is updated with the client, which offers the service's release when it connects.
@@ -402,6 +414,7 @@ async function upgrade(config, values) {
   const server = await target(config, values);
   const token = await credentials(server);
   let current;
+  let refused;
   try {
     const service = await signIn(config, values);
     current = service.version;
@@ -410,6 +423,7 @@ async function upgrade(config, values) {
     // A service of another release says which it is.
     if (error.code !== 'version_mismatch' || !error.service) throw error;
     current = error.service;
+    refused = error;
   }
   let next = current;
   // A service newer than ccdt is not asked: this ccdt cannot tell which protocol it speaks.
@@ -465,6 +479,8 @@ async function upgrade(config, values) {
     }
   }
   if (next === version) {
+    // Refused by a service of this very number: one side is a build between two releases, said as a refusal is.
+    if (refused?.service === version) throw refused;
     say(t('cli:upgrade.same', { version }));
     return 0;
   }
@@ -1437,8 +1453,25 @@ export async function main(argv) {
     // ccdt speaks the protocol of its own release, as the desktop client does. In a terminal it offers to become the
     // release of the service, or to upgrade the service first where ccdt is ahead of it.
     if (error.code === 'version_mismatch' && error.service) {
+      const mine = speaks(version, PROTOCOL_VERSION);
+      const theirs = speaks(error.service, error.protocol);
+      // The same number with protocols apart: one side was built from source between two releases, and carries the
+      // number of the last one, so switching to that release changes nothing on its side. The side whose protocol
+      // is not the release's is the one built; where the service does not say its own, it is when ccdt's is.
+      if (error.service === version) {
+        const release = releaseProtocol(version);
+        const built =
+          error.protocol !== undefined ? error.protocol !== release : PROTOCOL_VERSION === release;
+        say(t('cli:mismatch.sameNumber', { version: mine, service: theirs }));
+        say(
+          built
+            ? t('cli:mismatch.serviceBuilt')
+            : t('cli:mismatch.selfBuilt', { version, page: releasePage(version) }),
+        );
+        return 1;
+      }
       if (process.stdin.isTTY && command !== 'upgrade') {
-        const chosen = await pick(t('cli:mismatch.question', { version, service: error.service }), [
+        const chosen = await pick(t('cli:mismatch.question', { version: mine, service: theirs }), [
           older(version, error.service)
             ? t('cli:mismatch.switch', { version: error.service })
             : t('cli:mismatch.upgrade'),
@@ -1458,8 +1491,8 @@ export async function main(argv) {
         desktop && older(version, error.service)
           ? DESKTOP_UPGRADE(error.service)
           : t('cli:mismatch.howTo', {
-              version,
-              service: error.service,
+              version: mine,
+              service: theirs,
               page: releasePage(error.service),
             }),
       );

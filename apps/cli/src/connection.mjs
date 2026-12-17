@@ -137,6 +137,7 @@ export class Service extends EventEmitter {
             Object.assign(new Error(told(message)), {
               code: message.code,
               service: message.service,
+              protocol: message.protocol,
               phrase: message.phrase,
             }),
           );
