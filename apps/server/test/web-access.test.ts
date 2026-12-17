@@ -814,4 +814,13 @@ test('managed web access opens at the gateway root and still requires authentica
   });
   assert.equal(web.enabled, true);
   assert.equal(database.prepare('SELECT count(*) AS n FROM web_sessions').get()?.n, 0);
+  // Even the desktop client cannot turn managed web access off: say who manages it.
+  assert.throws(
+    () =>
+      web.execute(
+        { type: 'web.settings.update', values: { enabled: false }, requestId: randomUUID() },
+        context,
+      ),
+    /administrator/,
+  );
 });

@@ -234,23 +234,58 @@ async function openAccess(team, now, db, close) {
     });
   }
 
-  let windowStart = now(),
-    attempts = 0,
-    running = 0;
-  async function authenticate(action, input, code) {
+  // Only failed attempts count, per account from one address, per address and per account, so a
+  // stranger cannot lock everyone out by spamming the form. At most two scrypt runs at once.
+  const failures = new Map();
+  const window = 15 * 60000;
+  const limits = { pair: 10, source: 50, account: 100 };
+  const recent = (key) => {
+    const entry = failures.get(key);
+    return entry && entry.until > now() ? entry.count : 0;
+  };
+  function failed(key) {
+    const count = recent(key) + 1;
+    const until = count === 1 ? now() + window : failures.get(key).until;
+    failures.delete(key);
+    failures.set(key, { count, until });
+    for (const [old, entry] of failures) {
+      if (failures.size <= 10000 && entry.until > now()) break;
+      failures.delete(old);
+    }
+    return count;
+  }
+  let running = 0;
+  const waiting = [];
+  async function slot() {
+    if (running < 2) return void running++;
+    if (waiting.length >= 32) fail('limited');
+    await new Promise((resolve) => waiting.push(resolve));
+  }
+  function done() {
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+  async function authenticate(action, input, code, source = '') {
     const parsed = credentials.safeParse(input);
     if (!parsed.success) fail('credentials');
-    if (now() - windowStart >= 60000) {
-      windowStart = now();
-      attempts = 0;
-    }
-    if (running >= 2 || attempts++ >= 30) fail('limited');
     const { name, password } = parsed.data;
+    const keys = {
+      pair: `pair:${name}\n${source}`,
+      source: 'source:' + source,
+      account: 'account:' + name,
+    };
+    if (Object.entries(keys).some(([kind, key]) => recent(key) >= limits[kind])) fail('limited');
     const reject = async () => {
-      await record(anonymous, action, '—', 'denied');
+      const count = failed(keys.pair);
+      failed(keys.source);
+      failed(keys.account);
+      // One record per burst keeps the audit log readable under a password-guessing attack.
+      if (count === 1 || count === limits.pair)
+        await record(anonymous, action, count === 1 ? '—' : `${name} · 暂停 15 分钟`, 'denied');
       fail('credentials');
     };
-    running++;
+    await slot();
     try {
       const user = await get(name);
       const setup = action === 'setup';
@@ -281,9 +316,10 @@ async function openAccess(team, now, db, close) {
         return actor;
       });
       if (!account) return reject();
+      failures.delete(keys.pair);
       return issue(account);
     } finally {
-      running--;
+      done();
     }
   }
   let fragment = (await empty()) ? `setup=${bootstrap}` : '';

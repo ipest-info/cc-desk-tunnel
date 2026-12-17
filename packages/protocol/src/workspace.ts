@@ -25,6 +25,7 @@ export const workspaceNetworkSchema = z.discriminatedUnion('status', [
     status: z.literal('failed'),
     stage: z.enum([
       'proxy-auth',
+      'proxy-refused',
       'proxy-dns',
       'dns',
       'connect',

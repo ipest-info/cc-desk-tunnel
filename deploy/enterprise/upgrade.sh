@@ -17,6 +17,10 @@ upgrade_source() {
     current=$(cat "$app/current/revision")
     if [[ $current =~ ^[0-9a-f]{40}$ ]]; then
       "${git_cmd[@]}" merge-base --is-ancestor "$current" "$target" || fail_install '目标不是已安装版本的后继提交。'
+      [[ $current != "$target" ]] || printf '已安装上游最新提交 %s，将按同一版本重新安装。\n' "$target"
+    else
+      # A --local install records no commit, so a downgrade cannot be detected here.
+      printf '当前版本来自本地源码（%s），无法确认上游提交更新，请自行核对后再继续。\n' "$current" >&2
     fi
   fi
   source=$(mktemp -d "$app/source.XXXXXXXX")
@@ -41,6 +45,20 @@ activate_release() {
   mv -Tf "$app/.current.$$" "$app/current"
 }
 
+# The lock directory names its owner (pid, boot id). A lock whose owner exited or that
+# predates this boot is left over from a crash and must not block upgrades forever.
+clear_stale_lock() {
+  local pid='' boot='' current=''
+  [[ -f $1/owner ]] || return 0
+  { IFS= read -r pid; IFS= read -r boot; } < "$1/owner" || true
+  [[ $pid =~ ^[1-9][0-9]*$ ]] || return 0
+  current=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)
+  if [[ -n $boot && -n $current && $boot != "$current" ]] || ! kill -0 "$pid" 2>/dev/null; then
+    printf '清理已退出进程 %s 留下的锁 %s。\n' "$pid" "$1"
+    rm -rf -- "$1"
+  fi
+}
+
 # Always stop before copying SQLite, including its WAL, and before snapshotting PG.
 backup_admin() {
   install -d -m 700 "$app/backups"
@@ -57,9 +75,12 @@ backup_admin() {
   if systemctl is-enabled --quiet ccdt-admin.service; then was_enabled=yes; fi
   if systemctl is-enabled --quiet ccdt-admin-renew.timer; then timer_enabled=yes; fi
   if systemctl is-active --quiet ccdt-admin-renew.timer; then timer_active=yes; fi
+  clear_stale_lock "$data/team.json.edit-lock"
+  clear_stale_lock "$data/.lock"
   if [[ -e $data/team.json.edit-lock || -e $data/.lock ]]; then fail_install '员工清单或容器正在操作，请稍后重试。'; fi
   mkdir "$data/team.json.edit-lock"
   locked=yes
+  printf '%s\n%s\n\n' "$$" "$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)" > "$data/team.json.edit-lock/owner"
   interrupted=yes
   systemctl stop ccdt-admin.service
   for item in team.json team.json.console.sqlite{,-wal,-shm,-journal} postgres.json .postgres-password .admin-tls .admin-acme .ssh-nodes .proxy-secrets keys; do
@@ -96,7 +117,11 @@ rollback_admin() {
       if [[ $timer_enabled == yes ]]; then systemctl enable ccdt-admin-renew.timer || failed=yes; fi
       if [[ $timer_active == yes ]]; then systemctl start ccdt-admin-renew.timer || failed=yes; fi
     else
+      # First install: nothing to go back to. Remove the units too, or the next boot starts a
+      # half-installed service from a release that no longer exists.
       systemctl disable ccdt-admin.service || true
+      for item in "${units[@]}"; do rm -f -- "$unit_dir/$item" || failed=yes; done
+      systemctl daemon-reload || failed=yes
       if [[ -L $app/current ]]; then unlink "$app/current"; fi
     fi
     if [[ -n $tls_backup && -d $tls_backup ]]; then

@@ -1,8 +1,11 @@
 [Unit]
 Description=Renew CCDT administration certificate
 After=docker.service network-online.target
+Wants=network-online.target
 Requires=docker.service
 
 [Service]
 Type=oneshot
+# certbot or a graceful admin restart can hang; never keep the unit activating forever.
+TimeoutStartSec=15min
 ExecStart=/bin/bash /opt/ccdt-admin/current/deploy/enterprise/renew-admin.sh

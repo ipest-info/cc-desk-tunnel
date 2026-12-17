@@ -20,13 +20,11 @@ import { serverRegistry } from './servers.mjs';
 const change = z.strictObject({
   kind: z.enum(['add', 'edit']),
   employee: employee.omit({ network: true }),
-  network: template
-    .omit({ disabled: true, proxyAuth: true })
-    .extend({
-      reuseFrom: workspaceIdSchema.optional(),
-      keepProxy: z.boolean().optional(),
-      auth: z.unknown().optional(),
-    }),
+  network: template.omit({ disabled: true, proxyAuth: true }).extend({
+    reuseFrom: workspaceIdSchema.optional(),
+    keepProxy: z.boolean().optional(),
+    auth: z.unknown().optional(),
+  }),
 });
 export class TeamError extends Error {}
 const fail = (code) => {

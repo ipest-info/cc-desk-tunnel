@@ -86,6 +86,7 @@ const errors = {
   invalid:
     '请核对表单。编号须以小写字母开头，使用小写字母、数字和连字符。代理地址须包含协议和端口，不能带路径。',
   busy: '其他操作正在进行，请稍后重试。',
+  closing: '后台正在重启，当前操作完成后即可重试。',
   file: '请检查清单文件、管理目录及权限。',
   state: '实例状态已变化，请刷新后重试。',
   'stop first': '请先停用工作空间，确认容器已停止后重试。',
@@ -100,6 +101,7 @@ const errors = {
   status: '请检查 Docker。',
   check: '请检查容器和出网设置。',
   'proxy-auth': '代理认证失败，请核对代理账号和密码。',
+  'proxy-refused': '代理拒绝建立到 api.anthropic.com 的连接，请检查代理的访问规则或出口线路。',
   'proxy-dns': '代理地址解析失败。',
   dns: '域名解析失败。',
   connect: '连接失败。',
@@ -129,7 +131,12 @@ function button(text, click, cls = '') {
   b.onclick = click;
   return b;
 }
-class ConsoleError extends Error {}
+class ConsoleError extends Error {
+  constructor(text, code = '') {
+    super(text);
+    this.code = code;
+  }
+}
 async function request(path, body) {
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
   if (data?.version) headers['If-Match'] = data.version;
@@ -141,14 +148,16 @@ async function request(path, body) {
   });
   if (res.status === 401 && !['/login', '/activate', '/setup'].includes(path)) {
     leave(true);
-    throw new ConsoleError('请重新登录。');
+    throw new ConsoleError('请重新登录。', 'session');
   }
   if (res.status === 403)
     throw new ConsoleError(
       data ? '当前账号无此操作权限。' : '访问凭据无效，请从终端重新打开完整管理链接。',
+      'forbidden',
     );
   const result = await res.json();
-  if (!res.ok) throw new ConsoleError(errors[result.error] || '操作未确认，请重新读取清单。');
+  if (!res.ok)
+    throw new ConsoleError(errors[result.error] || '操作未确认，请重新读取清单。', result.error);
   return result;
 }
 function message(text, bad = false) {
@@ -571,15 +580,30 @@ async function refresh() {
     message('');
     return;
   }
+  let failed = 0;
   for (const row of data.rows) {
     message(`正在检查 ${row.id}（${statuses.size + 1}/${data.rows.length}）…`);
-    statuses.set(row.id, await request('/status/' + row.id));
+    try {
+      statuses.set(row.id, await request('/status/' + row.id));
+    } catch (error) {
+      // One offline node or Docker error must not stop the round. Stop only when the session
+      // ended or the manifest changed underneath.
+      if (
+        !(error instanceof ConsoleError) ||
+        ['session', 'forbidden', 'stale'].includes(error.code)
+      )
+        throw error;
+      statuses.set(row.id, { status: 'failed', stage: 'status' });
+      failed++;
+    }
     if (statuses.size % 10 === 0 && tab === 'employees') draw();
   }
   if (personal() || tab === 'monitor') await refreshUsage();
   if (tab === 'monitor') return;
   draw();
-  message(`状态更新于 ${new Date().toLocaleTimeString('zh-CN')}`);
+  const time = new Date().toLocaleTimeString('zh-CN');
+  if (failed) message(`状态更新于 ${time}，${failed} 个工作空间检查失败，可稍后单独检查。`, true);
+  else message(`状态更新于 ${time}`);
 }
 function act(id, op) {
   if (

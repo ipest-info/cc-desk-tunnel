@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { once } from 'node:events';
 import http from 'node:http';
-import { connect } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { authenticatedRelay } from './relay.mjs';
 
 const auth = { username: 'account', password: ' p@ss:字$ ' };
@@ -76,4 +76,42 @@ test('wrong password returns 407 without exposing the proxy response, offline up
   upstream.close();
   assert.deepEqual(await ordinary(relay), [502, '']);
   assert.match(await tunnel(relay), /^HTTP\/1.1 502 /);
+});
+
+test('TRACE never reaches the proxy and invalid upstream status codes fail closed', async (t) => {
+  const seen = [];
+  const upstream = createServer((socket) =>
+    socket.once('data', (chunk) => {
+      const text = chunk.toString();
+      const [method, target] = text.split(' ');
+      seen.push([method, /^max-forwards:/im.test(text)]);
+      socket.end(
+        target.endsWith('/099')
+          ? 'HTTP/1.1 099 Odd\r\nContent-Length: 0\r\n\r\n'
+          : 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok',
+      );
+    }),
+  );
+  const relay = await start(t, authenticatedRelay(await start(t, upstream), auth));
+  const send = async (method, path = '/', headers = {}) => {
+    const req = http.request(relay, {
+      method,
+      path: 'http://example.invalid' + path,
+      headers,
+      agent: false,
+    });
+    req.end();
+    const [response] = await once(req, 'response');
+    response.resume();
+    return response.statusCode;
+  };
+  assert.equal(await send('TRACE', '/', { 'max-forwards': '0' }), 405);
+  assert.equal(await send('OPTIONS', '/', { 'max-forwards': '0' }), 200);
+  assert.equal(await send('GET', '/099'), 502);
+  assert.equal(await send('GET'), 200);
+  assert.deepEqual(seen, [
+    ['OPTIONS', false],
+    ['GET', false],
+    ['GET', false],
+  ]);
 });

@@ -7,6 +7,11 @@ import { createMonitor } from './monitor.mjs';
 import { createAccess } from './access.mjs';
 import { gateways } from './gateway.mjs';
 import { TeamError } from './team.mjs';
+import { workspaceIdSchema } from '../../packages/protocol/src/workspace.ts';
+
+// What a rejected change targeted, for the audit log: only well-formed ids, never free text.
+const target = (value) => (workspaceIdSchema.safeParse(value).success ? value : '—');
+const accountKinds = ['invite', 'grant', 'disable', 'restore', 'reissue'];
 
 // Only validated configuration edits and fixed operations are accepted. No paths or Docker arguments.
 export async function startAdmin(rows, operate, team, { port = 0, https, database } = {}) {
@@ -57,7 +62,18 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
     ]),
   );
   let busy = false;
+  let closing = false;
   const server = https ? createHttpsServer(https.tls) : createServer();
+  server.headersTimeout = 20_000;
+  server.requestTimeout = 60_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxConnections = 512;
+  // On SIGTERM (systemctl restart, certificate renewal, upgrade) refuse new changes and wait for the
+  // running one. Exiting mid-operation leaves half-applied containers and stale locks behind.
+  server.drain = async () => {
+    closing = true;
+    while (busy) await once(server, 'idle');
+  };
   server.on('request', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -82,6 +98,7 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1] || '';
     const post = req.method === 'POST';
     if (post && (!operate || req.headers.origin !== origin)) return reply(403);
+    if (post && closing) return reply(503, { error: 'closing' });
     let locked = false;
     try {
       const auth = access && post && /^\/(setup|activate|login)$/.exec(req.url);
@@ -110,7 +127,7 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
         }
       }
       if (auth) {
-        const session = await access.authenticate(auth[1], body, token);
+        const session = await access.authenticate(auth[1], body, token, req.socket.remoteAddress);
         if (auth[1] === 'setup') server.emit('initialized');
         return reply(200, { token: session });
       }
@@ -161,11 +178,20 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       if (access && req.url === '/proxy-count')
         return reply(200, team.proxyCount(req.headers['if-match'], body));
       if (access && req.url === '/budget') {
-        const budget = await access.setBudget(actor, body, req.headers['if-match']);
+        let budget;
+        try {
+          budget = await access.setBudget(actor, body, req.headers['if-match']);
+        } catch (error) {
+          await access.record(actor, 'budget', target(body?.id), 'failed').catch(() => {});
+          throw error;
+        }
         return reply(200, { budget, events: await access.events() });
       }
-      if (busy) return reply(409, { error: 'busy' });
-      locked = busy = true;
+      // Status only reads: it must neither wait for nor block an operation in progress.
+      if (match?.[1] !== 'status') {
+        if (busy) return reply(409, { error: 'busy' });
+        locked = busy = true;
+      }
       if (access && req.url === '/servers') {
         const id = body?.id ?? body?.server?.id;
         const kind = ['register', 'test', 'prepare', 'remove', 'publicKey'].includes(body?.kind)
@@ -192,7 +218,14 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
         }
       }
       if (access && req.url === '/accounts') {
-        const { code } = await access.manage(actor, body);
+        let code;
+        try {
+          ({ code } = await access.manage(actor, body));
+        } catch (error) {
+          const kind = accountKinds.includes(body?.kind) ? body.kind : 'account';
+          await access.record(actor, kind, target(body?.name), 'failed').catch(() => {});
+          throw error;
+        }
         return reply(200, {
           code,
           accounts: await access.accounts(),
@@ -258,7 +291,10 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       }
       reply(500, { error: 'file' });
     } finally {
-      if (locked) busy = false;
+      if (locked) {
+        busy = false;
+        server.emit('idle');
+      }
     }
   });
   server.once('close', () => {

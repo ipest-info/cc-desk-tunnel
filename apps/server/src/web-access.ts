@@ -468,7 +468,7 @@ export class WebAccess {
     this.reauthenticate(proof, context);
     const next = { ...this.settings, ...values };
     if (this.options.managedWeb && (!next.enabled || next.path || next.domain))
-      fail('web_invalid_settings', phrase('service:web.settingDesktopOnly'));
+      fail('web_invalid_settings', phrase('service:web.managedSetting'));
     this.certificates.validateDomain(next.domain);
     const proxies = next.trustedProxies.map(ip);
     if (proxies.some((value) => !isIP(value)) || (next.proxyEnabled && !proxies.length))

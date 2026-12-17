@@ -79,7 +79,15 @@ export async function serve(root, runDir, port = 17890, database) {
 if (import.meta.main) {
   const [action, root, domain] = process.argv.slice(2);
   if (action === 'prepare') initialize(root, domain);
-  else if (action === 'serve' && process.platform === 'linux' && process.getuid() === 0)
-    await serve('/srv/ccdt-workspaces', '/run/ccdt-admin');
-  else throw new Error('请通过安装脚本或 systemd 启动管理服务。');
+  else if (action === 'serve' && process.platform === 'linux' && process.getuid() === 0) {
+    const server = await serve('/srv/ccdt-workspaces', '/run/ccdt-admin');
+    const stop = async () => {
+      setTimeout(() => process.exit(1), 170_000).unref();
+      server.close();
+      await server.drain();
+      process.exit(0);
+    };
+    process.once('SIGTERM', stop);
+    process.once('SIGINT', stop);
+  } else throw new Error('请通过安装脚本或 systemd 启动管理服务。');
 }

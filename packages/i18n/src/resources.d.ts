@@ -60,6 +60,7 @@ export type Resources = {
         invalid: '请核对端口和窗口信息。';
       };
       error: {
+        'proxy-refused': '企业代理拒绝连接 Claude，请联系管理员检查代理的访问规则。';
         'proxy-dns': '企业代理地址解析失败，请联系管理员。';
         dns: '域名解析失败，请联系管理员。';
         connect: '无法连接，请核对工作空间网络。';
@@ -3919,6 +3920,7 @@ export type Resources = {
       signedOut: '登录已失效，请重新登录。';
       certificateDesktopOnly: '请在桌面客户端管理证书。';
       settingDesktopOnly: '此设置需要在桌面客户端修改。';
+      managedSetting: '网页访问由企业管理员统一管理，不能在这里关闭或更改地址。';
       proxyAddress: '请填写可信反向代理的 IP 地址。';
       publicNeedsHttps: '公网 Web 访问需要 HTTPS。';
       domainNeedsHttps: '域名访问需要 HTTPS。';
@@ -5441,6 +5443,7 @@ export type Messages = {
   'account:setup.roxy.busy': Record<string, never>;
   'account:setup.roxy.timeout': Record<string, never>;
   'account:setup.roxy.invalid': Record<string, never>;
+  'account:setup.error.proxy-refused': Record<string, never>;
   'account:setup.error.proxy-dns': Record<string, never>;
   'account:setup.error.dns': Record<string, never>;
   'account:setup.error.connect': Record<string, never>;
@@ -8135,6 +8138,7 @@ export type Messages = {
   'service:web.signedOut': Record<string, never>;
   'service:web.certificateDesktopOnly': Record<string, never>;
   'service:web.settingDesktopOnly': Record<string, never>;
+  'service:web.managedSetting': Record<string, never>;
   'service:web.proxyAddress': Record<string, never>;
   'service:web.publicNeedsHttps': Record<string, never>;
   'service:web.domainNeedsHttps': Record<string, never>;

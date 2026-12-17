@@ -52,6 +52,29 @@ test('node exports only aggregate counts and capacity, including when collection
   assert.equal((await sample(async () => new Map())).sampled, 0);
 });
 
+test('node capacity counts only local workspaces and tolerates ones awaiting proxy credentials', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'ccdt-fleet-sample-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const data = JSON.parse(readFileSync(new URL('workspaces.example.json', import.meta.url)));
+  data.networks.pending = {};
+  data.employees.push(
+    { id: 'carol', port: 18003, network: 'office', mode: 'terminal', server: 'node-2', cpus: 2 },
+    { id: 'dave', port: 18004, network: 'pending', mode: 'terminal' },
+  );
+  const file = join(dir, 'team.json');
+  writeFileSync(file, JSON.stringify(data));
+  const result = await sampleNode(file, dir, async (_root, rows) => {
+    assert.deepEqual(
+      rows.map((row) => row.id),
+      ['alice', 'bob', 'dave'],
+    );
+    return new Map();
+  });
+  assert.equal(result.workspaces, 3);
+  assert.equal(result.allocatedCpu, 3);
+  assert.equal(result.allocatedMiB, 8192);
+});
+
 test('signed summaries bind a pinned key to one tenant and node and reject altered reports', (t) => {
   const { store, first, key, other } = fixtures(t);
   t.after(() => store.close());
