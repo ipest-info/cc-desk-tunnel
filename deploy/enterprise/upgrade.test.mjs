@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -86,14 +94,14 @@ test(
     const base = temp(t);
     const upstream = join(base, 'upstream');
     const repo = join(base, 'checkout');
-    const app = join(base, 'app');
+    const app = join(base, "admin's app");
     mkdirSync(app);
     const git = (...args) =>
       execFileSync('git', args, { cwd: base, stdio: 'pipe', encoding: 'utf8' }).trim();
     git('init', '-b', 'release', upstream);
     mkdirSync(join(upstream, 'deploy', 'enterprise'), { recursive: true });
     const script = join(upstream, 'deploy', 'enterprise', 'install-admin.sh');
-    writeFileSync(script, 'exit 1\n');
+    writeFileSync(script, 'echo fixture-failure >&2\nexit 42\n');
     const commit = () => {
       git('-C', upstream, 'add', '.');
       git(
@@ -111,8 +119,6 @@ test(
     commit();
     git('clone', upstream, repo);
     const previous = git('-C', repo, 'rev-parse', 'HEAD');
-    writeFileSync(script, 'cat "$(dirname "$0")/../../.ccdt-revision"\n');
-    commit();
     const update = () =>
       execFileSync(
         'bash',
@@ -125,7 +131,17 @@ test(
         ],
         { cwd: repo, encoding: 'utf8', stdio: 'pipe' },
       );
+    assert.throws(update, (error) => {
+      assert.match(error.stderr, /fixture-failure/);
+      assert.doesNotMatch(error.stderr, /unbound variable/);
+      assert.equal(error.status, 42);
+      return true;
+    });
+    assert.deepEqual(readdirSync(app), []);
+    writeFileSync(script, 'cat "$(dirname "$0")/../../.ccdt-revision"\n');
+    commit();
     assert.ok(update().includes(git('-C', upstream, 'rev-parse', 'HEAD')));
+    assert.deepEqual(readdirSync(app), []);
     assert.equal(git('-C', repo, 'rev-parse', 'HEAD'), previous);
     writeFileSync(join(repo, 'unsaved.txt'), 'work');
     assert.throws(update);

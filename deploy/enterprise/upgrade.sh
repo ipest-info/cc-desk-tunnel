@@ -1,7 +1,7 @@
 # Sourced by install-admin.sh after validating the host and installation paths.
 # Never pull into a user's working tree. Build an immutable snapshot of its upstream.
 upgrade_source() {
-  local remote tracking target source current changes
+  local remote tracking target source current changes cleanup status
   local -a git_cmd=(git)
   if [[ -n ${SUDO_USER:-} && $SUDO_USER != root ]]; then git_cmd=(sudo -H -u "$SUDO_USER" git); fi
   remote=$("${git_cmd[@]}" for-each-ref --format='%(upstream:remotename)' "$("${git_cmd[@]}" symbolic-ref -q HEAD)")
@@ -20,12 +20,18 @@ upgrade_source() {
     fi
   fi
   source=$(mktemp -d "$app/source.XXXXXXXX")
-  trap 'rm -rf -- "$source"' EXIT
+  # EXIT can run after Bash has discarded the function's local variables.
+  printf -v cleanup 'rm -rf -- %q' "$source"
+  trap "$cleanup" EXIT
   "${git_cmd[@]}" archive "$target" | tar -xf - -C "$source"
   [[ -f $source/deploy/enterprise/install-admin.sh ]] || fail_install '目标分支不含企业后台安装脚本。'
   printf '使用上游提交 %s 构建。\n' "$target"
   printf '%s\n' "$target" > "$source/.ccdt-revision"
-  bash "$source/deploy/enterprise/install-admin.sh" --local "$@"
+  bash "$source/deploy/enterprise/install-admin.sh" --local "$@" || {
+    status=$?
+    printf '升级脚本执行失败（退出码 %s），请检查上方日志。\n' "$status" >&2
+    return "$status"
+  }
   rm -rf -- "$source"
   trap - EXIT
 }
