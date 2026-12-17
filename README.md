@@ -4,9 +4,7 @@
 
 # CC Desk Tunnel
 
-**一台服务器上的 Claude Code，做你所有电脑共同的大脑**
-
-Claude Code on your own server, working on every computer you own.
+**在自己的服务器上运行 Claude Code。个人可以跨设备接续会话，团队可以在一台主机上为每位员工开通独立工作空间。**
 
 [![最新版本](https://img.shields.io/github/v/release/ipest-info/cc-desk-tunnel?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2ea44f)](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)
 [![下载量](https://img.shields.io/github/downloads/ipest-info/cc-desk-tunnel/total?label=%E4%B8%8B%E8%BD%BD)](https://github.com/ipest-info/cc-desk-tunnel/releases)
@@ -17,7 +15,7 @@ Claude Code on your own server, working on every computer you own.
 **简体中文** · [English](README.en.md)
 
 [📥 下载](https://github.com/ipest-info/cc-desk-tunnel/releases/latest) ·
-[🚀 快速开始](#快速开始) ·
+[团队演示](#try-team) · [企业安装](#install-team) · [服务商](#provider) · [个人版快速开始](#快速开始) ·
 [🖼️ 界面预览](#界面预览) ·
 [🔒 安全须知](#安全须知) ·
 [📖 文档](#文档) ·
@@ -27,7 +25,147 @@ Claude Code on your own server, working on every computer you own.
 
 ## 💡 这是什么
 
-Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、上下文、记忆和 Claude 账号都集中在那里。你的每台电脑，包括没有公网 IP 的内网机器，主动连出一条加密通道，就成为 Claude 的执行端：项目代码、工具链和文件留在各自的电脑上，Claude 经通道在那里读写文件、运行命令。
+Claude Code 运行在 Linux 服务器上。你的电脑主动建立加密通道，无需公网 IP 或入站端口。项目和工具链可以留在电脑上，Claude 通过通道读写文件、执行命令。服务器保存该工作空间的会话、记忆和模型凭据。每个工作空间只供一人使用。
+
+| 你的角色 | 从哪里开始 |
+| --- | --- |
+| 团队管理员 | [了解单机多实例](#enterprise) → [试用模拟后台](#try-team) → [安装后台](#install-team) → [开通员工](#provision-team) |
+| 员工 | [连接工作空间、设置代理、完成登录](#employee) |
+| 服务商 | [为不同客户部署独立节点，查看席位和上报状态](#provider) |
+| 个人用户 | [在多台设备上使用同一个实例](#个人版) → [安装个人版](#快速开始) |
+
+> [!WARNING]
+> **本项目主要由 AI 编写**，个人维护，没有经过专业安全审计。它让一台服务器能在你的电脑上执行命令，使用前请读完[安全须知](#安全须知)和[账号须知](docs/account.md)，自行评估风险。
+>
+> 本项目与 Anthropic 没有隶属或合作关系；“Claude”“Claude Code”是 Anthropic 的商标。
+
+<a id="enterprise"></a>
+
+## 企业试点 · 一台主机，多名员工
+
+以 Alice 和 Bob 为例。两人共用一台 Linux 主机，管理员只维护一份员工清单。Alice 可以在办公室和家里接着使用自己的会话，Bob 连接自己的实例。两人各有独立的容器、Compose 网络、HOME、工作目录、SQLite 数据库、设备授权和服务凭据。
+
+| 员工 | 桌面端连接地址 | 网关转发目标 | 工作空间网络 | 模型授权 |
+| --- | --- | --- | --- | --- |
+| Alice | `wss://alice.ai.example.com/ws` | `127.0.0.1:18001` | `office`，企业 HTTPS 代理 | `terminal`，本人在官方终端登录 |
+| Bob | `wss://bob.ai.example.com/ws` | `127.0.0.1:18002` | `direct`，直连 | `api-key`，管理员为 Bob 配置专用密钥 |
+
+电脑主动连接各自的域名。网关负责 TLS 和 WebSocket 转发，工作空间负责运行 Claude Code。项目可以留在员工电脑上，模型读取的内容和命令输出会经过服务器。管理员通过独立的 HTTPS 后台管理容器和配置。示例中的域名、端口和网络名称与[示例清单](deploy/enterprise/workspaces.example.json)一致。
+
+> [!IMPORTANT]
+> **同一主机适合互相信任的内部团队。** 容器共享宿主机内核，宿主机管理员有能力访问各实例。为不同客户交付时，给每家客户分配独立虚拟机或自有主机，再接入[服务商看板](#provider)。
+
+<a id="try-team"></a>
+
+### 先用模拟数据体验
+
+企业功能在 `codex/enterprise-admin` 分支。新检出可使用下面的命令。已有该分支源码时，直接在仓库根目录运行最后一行。演示需要 Bash、Node.js 24 和 npm，首次运行可能下载依赖。
+
+```sh
+git clone --branch codex/enterprise-admin https://github.com/ipest-info/cc-desk-tunnel.git
+cd cc-desk-tunnel
+bash deploy/enterprise/install-admin.sh --demo
+```
+
+打开终端打印的完整私有链接。在「网络代理管理」中检查 `office`，再将 Bob 批量分配到 `office`。进入「工作空间」后，Bob 会显示「待应用」。按顺序执行「停用 → 应用配置 → 恢复」，再到「审计日志」核对操作人和对象。演示模拟容器和网络响应，无需 Docker、代理账号或 Claude 凭据。按 Ctrl+C 退出后修改会丢弃。
+
+![企业管理平台的网络代理管理页，显示 Alice 使用 office、Bob 使用 direct，以及连接检查和批量分配操作](docs/images/enterprise-network.png)
+
+**体验员工端**　另开终端，在仓库根目录运行 `npm run dev`。在输出的 GUI 地址后加上 `/workspace-demo.html`，切换 Alice 和 Bob，模拟代理认证、证书错误和超时。员工向导和后台演示各自使用模拟数据，修改不会互相同步。请勿输入真实凭据。
+
+<a id="install-team"></a>
+
+### 在 Linux 服务器安装管理后台
+
+准备启用 systemd 的 Linux 主机、本机 Docker Engine、支持 `up --wait` 的 Compose v2、Bash、curl 和 flock。安装需要联网并使用 root 和 Docker 权限。核对[安装脚本](deploy/enterprise/install-admin.sh)后，在企业分支仓库根目录执行。先将后台域名解析到服务器，再按向导选择证书和数据库。
+
+```sh
+sudo bash deploy/enterprise/install-admin.sh
+sudo systemctl status ccdt-admin --no-pager
+sudo cat /run/ccdt-admin/admin-url
+```
+
+1. **域名**　输入 `ai.example.com` 这样的实际域名。后台会监听 `0.0.0.0:17890`，远端用户访问 `https://ai.example.com:17890/`。员工 Alice 的域名为 `alice.ai.example.com`。
+2. **HTTPS**　默认用 ACME 自动申请并定期续签后台证书。HTTP-01 验证要求公网 TCP 80 能直达本机且端口空闲。也可以先把 PEM 证书链和未加密私钥上传到服务器，在向导中填写两个绝对路径。
+3. **PostgreSQL**　默认由 Docker 启动 PostgreSQL 16，数据库仅监听 `127.0.0.1:15432`。选择外部数据库时输入主机、端口、库名、用户名、TLS 选项及密码。密码输入不回显。后台账号、邀请、预算和审计记录保存在 PostgreSQL。
+4. **初始化**　私下打开最后一条命令给出的完整 HTTPS 链接，15 分钟内创建首位管理员。链接只能使用一次。若过期且尚未创建管理员，运行 `sudo systemctl restart ccdt-admin` 后重新读取。随后直接用后台域名登录，无需 SSH 转发。
+
+升级前分别备份 PostgreSQL 和 `/srv/ccdt-workspaces`。旧版后台请先停服，使用 `--migrate-sqlite` 导入数据。详见[安装、证书续期与迁移](deploy/enterprise/README.md#一键安装企业管理后台)。
+
+**员工接入还需要配置 DNS、TLS 证书和反向代理。** 参照 [Nginx 示例](deploy/nginx.conf.example) 将每个员工域名转发到表中相应的本机端口，保留 WebSocket 升级。`map` 只定义一次，每名员工单独配置一个 `server` 块，替换示例域名、证书路径和该块内所有 `8787` 端口。请使用与服务端同一版本、包含工作空间向导的[桌面客户端](#从源码构建)。个人版安装命令使用 `main` 分支，不能用来安装这套后台。
+
+<a id="provision-team"></a>
+
+### 管理员如何开通员工
+
+1. **创建网络配置。** 在「网络代理管理 → 新增代理」输入 `office` 和企业批准的 HTTP 或 HTTPS 代理地址，地址须含端口，不能含账号、密码或路径。若使用 RoxyBrowser，再填入已分配给员工的代理名称，例如 `Office A`。工作空间使用代理地址，浏览器向导只显示名称，员工在本机选择对应代理。
+2. **创建工作空间。** 在「员工管理 → 新增员工」填写编号、未占用的本机端口、网络、授权方式和资源上限。默认每人 1 核、2 GiB 内存、1 个并发任务。按实际并发量、磁盘和主机余量规划容量。保存前核对编号、端口和授权方式，后续变更这些字段需要迁移。
+3. **准备授权并开通。** Alice 选择 `terminal`，由本人稍后登录。Bob 选择 `api-key`，管理员在首次开通前用秘密管理工具将单行专用密钥写入 `/srv/ccdt-workspaces/keys/bob`，权限 `0600`。进入「工作空间」点击「开通 / 重试」，等待「服务健康」。
+4. **分别交付连接信息。** 核对员工域名与端口后，复制「交付指引」。通过私密渠道另行交付该实例 `config/service.env` 中的 `PROXY_TOKEN`。拿到它的人能控制该实例及其已连接设备。请勿将它写进清单、截图或工单。
+5. **按需邀请后台成员。** 在「账号权限」创建 24 小时有效的一次性邀请。管理员能管理团队，审计员只读，员工账号仅可查看绑定工作空间的状态、用量和交付指引。员工自行设置后台密码。后台密码、工作空间连接凭据和模型授权各有用途，三者不能互换。
+
+> 企业 API 密钥首次开通时会复制到实例内受文件权限保护的凭据文件中，以明文保存。请按员工可能接触该密钥来规划权限和额度，逐人分配可撤销的密钥。再次开通不会自动轮换密钥。详见[密钥与工作空间管理](deploy/enterprise/README.md#开通前准备)。
+
+<a id="employee"></a>
+
+### 员工第一次连接与登录
+
+使用自己的 `wss://…/ws` 地址和服务凭据连接桌面端，打开「设置 → 账号与额度 → 工作空间设置」，核对员工编号并点击「测试出网」。这一步只从工作空间访问固定服务端点，收到 HTTP 响应仍需核实账号和模型权限。
+
+| 授权方式 | 谁完成授权 | 首次使用步骤 |
+| --- | --- | --- |
+| `terminal` | 员工本人 | 通过 `ccdt` 打开官方 Claude Code 终端，由本人登录并在终端工作。此模式关闭图形界面的 SDK 对话。管理员无需收集员工密码或验证码 |
+| `api-key` | 管理员预配 | 点击「重新检查」确认企业 API 已配置。无需登录个人 Claude 账号。首次实际模型请求可能产生费用 |
+
+**Alice 使用 RoxyBrowser 的流程**
+
+工作空间代理影响服务器出网，RoxyBrowser 代理影响本机授权网页，两处需要分别验证。Bob 使用企业 API 密钥，可跳过浏览器授权。
+
+1. 打开自己的浏览器窗口。在「代理 IP → 已有代理」选择 `Office A`，测试后保存。若向导显示直连，选择「不使用代理」。可手动打开已有窗口，或在桌面端确认后通过本机接口打开。向导不会创建窗口或自动修改代理。
+2. 在对应工作空间的官方终端按提示操作，或输入 `/login`。将本次登录链接粘贴到本人窗口，核对组织并完成验证。若需要一次性代码，仅在发起登录的原终端输入。
+3. 回到向导点击「重新检查」，核对账号。用一条不含敏感信息的消息验证模型能否正常回复。详见[员工网络与登录向导](docs/enterprise-onboarding.md)。
+
+### 上线后怎么维护
+
+| 场景 | 操作和判断依据 |
+| --- | --- |
+| 修改代理、CPU 或内存上限 | 保存后逐人「停用 → 应用配置 → 恢复」。停用会中断任务。代理检查只抽取一名已应用配置的健康员工，浏览器网络仍须单独测试 |
+| 查看成本 | 「用量统计」按 UTC 自然月汇总请求与 Token。企业 API 估算费用达到个人预算的 80% 或 100% 时页面提醒，调整预算立即生效，任务继续运行。需要强制限额时在模型提供方设置，正式对账以其账单为准 |
+| 核对变更 | 「审计日志」展示最近 100 条后台事件。遇到「结果待确认」请检查实际状态。独立 CLI 操作不在日志内，另行安排审计备份 |
+| 员工离职 | 停用后台账号、停用并核实实例、关闭网关路由，按需轮换服务凭据、撤销密钥或回收席位。单独停用后台账号后，工作空间仍会运行 |
+| 后台打不开 | 先核对 DNS、证书和防火墙，再在服务器运行 `sudo journalctl -u ccdt-admin -n 60`。后台和工作空间独立运行。更多命令见[运维手册](deploy/enterprise/README.md#日常管理) |
+
+<a id="provider"></a>
+
+## 服务商试点 · 管理多个客户节点
+
+客户管理员在自己的主机上维护员工、网络和凭据。服务商在独立的本机控制台维护客户档案、服务席位、到期日和节点登记。客户可选择是否交付签名的资源摘要，默认关闭上报。服务商看板没有远程执行和客户 Docker 管理功能。
+
+在已安装 Node.js 24 和 npm 的企业分支源码目录运行下列命令。第一次使用先安装依赖。打开终端给出的本机地址，进入「客户与授权」。
+
+```sh
+npm ci
+npm run fleet -- demo
+```
+
+![服务商演示中的客户档案、席位下限、待核实节点和授权到期提醒](docs/images/enterprise-customers.png)
+
+### 接入一家客户
+
+1. **服务商**运行 `npm run fleet -- manage "$HOME/ccdt-provider"`，用完整私有链接创建客户 `org-01`。管理员称呼仅用于联系，客户自己的后台负责账号权限。
+2. **客户**在节点上准备同一分支的源码和依赖，执行 `node deploy/enterprise/fleet.mjs init-node "$HOME/ccdt-signing" org-01 east-01`。使用尚不存在的私有目录。只交付生成的 Ed25519 公钥，私钥留在节点上。
+3. **服务商**通过可信渠道核对客户代号、节点代号和公钥，点击「登记节点」。登记只建立上报关系。客户可手工交接签名文件，或配置 `receive` 和 `watch` 定时上报。跨主机时仅通过受控 HTTPS 入口转发 `POST /v1/heartbeat`。详见[签名、导入和上报步骤](deploy/enterprise/fleet.md)。
+4. **只读运维**在客户已有登记节点后，可用 `npm run fleet -- view "$HOME/ccdt-provider" org-01` 启动限定客户的本机节点看板。此入口隐藏客户档案与变更记录。管理链接和只读链接均含访问凭据，请勿转发给客户。
+
+摘要包含客户和节点代号、采样时间、工作空间总数、采样数、主机 CPU 和内存容量、清单总配额及签名。员工名单、对话和模型凭据留在客户侧。签名用于验证来源和完整性，文件内容未加密，请通过安全渠道传输。
+
+**如何理解「至少 10 / 8 席」？** 假设一台节点上报了 10 个工作空间，另一台的摘要已超过 15 分钟，授权为 8 席。看板只合计有效摘要，显示至少超出 2 席，并提示核实缺失数据。清单里的停用和未开通空间也会计入。席位用于跟踪服务合同，与 Claude 账号、订阅和实际在线人数分别管理。
+
+自动上报连续 3 分钟未收到会标记中断。授权按北京时间计算，到期当天仍有效，提前 14 天提醒。超额或到期只提醒，当前没有自动扣款、续费或停服。撤销节点会清除其摘要并拒收新报告，客户主机继续运行。
+
+<a id="个人版"></a>
+
+## 个人版 · 一个人在多台设备上工作
 
 - 🧠 **集中在一处**：换一台电脑、打开浏览器或手机，都能接着同一个会话做。
 - 🔌 **不需要公网**：电脑主动连出，不开入站端口，不用 VPN 或内网穿透。
@@ -53,14 +191,9 @@ Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、�
 
 只有一台电脑、在本机跑 Claude Code 已经很顺手时，直接用本地版更简单，延迟也更低。
 
-> [!WARNING]
-> **本项目主要由 AI 编写**，个人维护，没有经过专业安全审计。它让一台服务器能在你的电脑上执行命令，使用前请读完[安全须知](#安全须知)和[账号须知](docs/account.md)，自行评估风险。
->
-> 本项目与 Anthropic 没有隶属或合作关系；“Claude”“Claude Code”是 Anthropic 的商标。
-
 <a id="界面预览"></a>
 
-## 🖼️ 界面预览
+## 🖼️ 个人版界面预览
 
 <table>
   <tr>
@@ -81,7 +214,7 @@ Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、�
   </tr>
 </table>
 
-## ✨ 功能
+## ✨ 个人版功能
 
 | | |
 | --- | --- |
@@ -100,7 +233,7 @@ Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、�
 | 🧩 **省心** | 托盘后台、记住凭据与自动登录、未发送的内容按会话保存 |
 | 🌐 **界面语言** | 简体中文与英文，默认跟随系统，可在设置里切换；帮助全文和 `ccdt` 同样两种语言 |
 
-## ⚙️ 工作方式
+## ⚙️ 个人版工作方式
 
 - 服务器和每台电脑之间只有一条 **WSS 加密隧道**，用同一个地址和端口。里面有两类连接：客户端与服务端之间的对话，以及 Claude Code 经 SSH 操作这台电脑的执行通道。
 - 电脑**主动连出**，不需要公网 IP 或入站端口。SSH 密钥在客户端每次启动时临时生成，退出即作废，电脑上不装常驻服务。
@@ -115,9 +248,9 @@ Claude Code（简称 CC）运行在你自己的 Linux 服务器上，会话、�
 
 <a id="快速开始"></a>
 
-## 🚀 快速开始
+## 🚀 个人版快速开始
 
-企业后台可使用[一键安装脚本](deploy/enterprise/install-admin.sh)，详细步骤见[安装说明](deploy/enterprise/README.md#一键安装企业管理后台)。公司内部需要单机部署多个员工实例时，请看[企业试点部署手册](deploy/enterprise/README.md)和[代理与 RoxyBrowser 登录向导](docs/enterprise-onboarding.md)。为多家客户管理独立节点时，可查看[服务商运维试点](deploy/enterprise/fleet.md)。下文是个人版流程。
+下列命令从 `main` 安装单用户服务端。硬件建议适用于个人使用。团队管理员请按[企业安装流程](#install-team)部署，并按员工并发量规划容量。
 
 **需要准备：**
 
@@ -205,14 +338,16 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 ## 🔒 安全须知
 
 > [!IMPORTANT]
-> **服务器必须是你自己控制、可信的机器。** 连接期间，服务器能以你的用户身份在每台已连接的电脑上执行任意命令。服务器被攻陷，等于这些电脑都被攻陷；接入的电脑越多，影响面越大。
+> **只连接你信任的服务器。团队成员还需信任宿主机管理员。** 连接期间，服务器能以你的用户身份在每台已连接的电脑上执行任意命令。服务器被攻陷，等于这些电脑都被攻陷；接入的电脑越多，影响面越大。
 
-1. 🔑 **服务凭据等同于完全控制权。** 拿到它的人能用你的 Claude 账号，并在你每台已连接的电脑上执行任意命令。用脚本生成的随机凭据，不要改成短口令，不要截图或贴到聊天、issue 里；泄漏后在服务器上运行 `sudo cc-desk-tunnel token` 更换。
+1. 🔑 **服务凭据等同于完全控制权。** 拿到它的人能用你的 Claude 账号，并在你每台已连接的电脑上执行任意命令。用脚本生成的随机凭据，不要改成短口令，不要截图或贴到聊天、issue 里。个人版泄漏后在服务器上运行 `sudo cc-desk-tunnel token` 更换。企业版请管理员立即停用受影响的实例，轮换该实例的服务凭据后再恢复。
 2. 🧱 **不是沙箱。** Claude 能访问你的用户在那台电脑上能访问的一切，不只是项目目录，也能连到你其他在线的电脑。审批沿用 Claude Code 自己的机制：服务端告诉自动审批项目在哪，项目内照本地项目的规矩放行，改项目以外的东西要你说过才放行；其他电脑按它对待任何 SSH 主机的规矩判断。这是逐条判断，可能误判，不是隔离。删掉整个盘、主目录这类命令（用 `rm` 删项目目录也算），在服务器上运行时任何审批模式下都先问你；发到你电脑上的，服务端在任何审批模式下都直接拒绝，不能批准，确实要删请你自己在那台电脑上动手。服务器内核支持 Landlock 时，Claude 和插件读不到服务凭据、改不了服务程序，冒充不了你的客户端。
 3. 📤 **数据会离开本机。** Claude 读取的文件片段和命令输出经你的服务器发往模型服务；服务器上存着会话记录和 Claude 登录凭据，备份文件同样包含这些秘密。
 4. 🔏 **指纹要从可信渠道取得。** 使用自签证书时，证书指纹应来自你自己登录服务器看到的安装汇总，而不是别人转发的消息。
 
-🌐 **端口**：服务器只需放行一个 TCP 端口（默认 8787；用 nginx 时是 443），通往你电脑的 SSH 端口和你开启的端口转发都只在容器内部监听，外部无法访问；电脑一侧不需要放行任何入站端口。可以再用云厂商的安全组只允许自己的出口 IP 访问。细节见[部署与安全边界](docs/deployment.md#端口与协议)。
+🌐 **企业版端口**　员工通过网关接入，通常使用 TCP 443。仅对获准的来源放行后台 HTTPS 端口 `17890`。员工实例端口和数据库端口保持本机访问。
+
+**个人版端口**　服务器只需放行一个 TCP 端口（默认 8787；用 nginx 时是 443），通往你电脑的 SSH 端口和你开启的端口转发都只在容器内部监听，外部无法访问；电脑一侧不需要放行任何入站端口。可以再用云厂商的安全组只允许自己的出口 IP 访问。细节见[部署与安全边界](docs/deployment.md#端口与协议)。
 
 > 请 AI 助手帮你部署时，也让它先读这一节，并提醒你：只放行一个端口、保管好服务凭据、确认服务器可信。
 
@@ -224,10 +359,10 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 
 本项目运行的是你服务器上的官方 Claude Code：官方流程登录，不修改 Claude Code，不经手也不改写它与模型服务之间的请求，不伪造地区、设备或客户端身份。这是对结构的说明，**不是对账号安全的保证**：
 
-- 📍 **服务器所在地就是你的使用地点**：全部请求都从服务器发出。请选择位于 [Anthropic 支持的国家和地区](https://www.anthropic.com/supported-countries)、来源正常的服务器；放在不支持的地区或被滥用过的 IP 上，可能触发风控。
-- 📜 **条款由你自己确认**：订阅登录和 Agent SDK 的使用范围见 Anthropic 的[法律与合规说明](https://code.claude.com/docs/en/legal-and-compliance)；拿不准时在“账号与额度”里添加 API key 并切换过去，按用量计费。
+- 📍 **核对网络出口**　模型请求从工作空间发出。使用企业代理时，实际出口可能与主机所在地不同。确认使用地点和网络出口符合 [Anthropic 支持的国家和地区](https://www.anthropic.com/supported-countries)要求。
+- 📜 **核对使用条款**　订阅登录和 Agent SDK 的使用范围见 Anthropic 的[法律与合规说明](https://code.claude.com/docs/en/legal-and-compliance)。个人版可在「账号与额度」切换到按量计费的 API key。团队请先确认组织授权，再按员工配置访问方式。
 - ⏱️ **5 小时额度**：据社区实测（[上游 #136](https://github.com/sun168567/cc-desk-tunnel/issues/136)），经 Agent SDK 运行时计入 5 小时额度的比例约为交互式 CLI 的两倍，每周额度不受影响；额度紧张时在 `ccdt` 里做长任务。
-- 👤 **单用户自用**：一个服务对应一个使用者，一个账号只给自己用，不共享、不转售。
+- 👤 **每个实例限一人使用**　团队可以共享主机。每人使用自己的工作空间和授权，禁止共享或转售个人账号。
 
 完整说明见[账号须知](docs/account.md)。
 
@@ -237,6 +372,9 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 
 | 文档 | 内容 |
 | --- | --- |
+| [企业管理后台部署手册](deploy/enterprise/README.md) | 一键安装、员工清单、权限、资源、用量、审计与故障排查 |
+| [企业工作空间与 RoxyBrowser](docs/enterprise-onboarding.md) | 运行端与浏览器代理、员工授权、连接验证和试点范围 |
+| [服务商运维手册](deploy/enterprise/fleet.md) | 客户登记、节点签名、手工导入、定时上报与撤销 |
 | 🚀 [完整操作教程](docs/tutorial.md) | 从部署到日常使用：连接客户端、登录账号、多台电脑接力、浏览器与手机、运维、排查与安全须知 |
 | 🩺 [常见问题与排查](docs/troubleshooting.md) | 连接失败、用着用着断开、杀毒软件与 SmartScreen |
 | 📦 [部署操作手册](deploy/README.md) | 安装、升级、三种 TLS 入口、备份恢复、日常运维 |
@@ -248,7 +386,7 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 | 🏗️ [架构](docs/architecture.md) · [原生运行与会话存储](docs/native-runtime.md) | 组成与连接过程；如何驱动官方 CLI、上下文、审批、保留期 |
 | 🧭 [路线与现状](docs/roadmap.md) · [变更记录](CHANGELOG.md) | 已完成、待验证、计划；各版本的变化 |
 
-模块说明：[图形客户端](apps/desktop/README.md) · [服务端](apps/server/README.md) · [消息契约](packages/protocol/README.md)。文档目前只有中文。
+模块说明：[图形客户端](apps/desktop/README.md) · [服务端](apps/server/README.md) · [消息契约](packages/protocol/README.md)。详细手册以中文为主。
 
 本仓库 fork 自 [sun168567/cc-desk-tunnel](https://github.com/sun168567/cc-desk-tunnel)，并合并原项目的更新；文档里标着“上游”的链接指向原项目的议题和合并请求。
 

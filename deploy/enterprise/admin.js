@@ -211,7 +211,7 @@ function overview() {
           : '搜索员工或网络模板';
   if (tab === 'networks') $('input[type=search]').placeholder = '搜索配置、协议或员工';
   if (demo) sessionStorage.setItem('demo', token);
-  $('#mode').textContent = demo ? '交互演示' : preview ? '只读预览' : '本机管理';
+  $('#mode').textContent = demo ? '交互演示' : preview ? '只读预览' : '企业管理';
   $('#notice').textContent = demo
     ? '演示操作仅保留到服务关闭。所有运行状态均为模拟。'
     : preview

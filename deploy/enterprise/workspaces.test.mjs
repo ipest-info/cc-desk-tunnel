@@ -125,6 +125,7 @@ test('local console requires authorization, a same-origin action and a known emp
           },
     );
     t.after(() => server.close());
+    assert.equal(server.address().address, '127.0.0.1');
     const { origin, hash } = new URL(url);
     const headers = { authorization: `Bearer ${hash.slice(1)}`, origin };
     assert.equal((await fetch(origin + '/list')).status, 403);

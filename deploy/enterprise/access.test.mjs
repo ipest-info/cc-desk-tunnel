@@ -1,6 +1,7 @@
+import { memoryDatabase } from './postgres.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, copyFileSync, rmSync, statSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, copyFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAccess } from './access.mjs';
@@ -16,8 +17,8 @@ function fixture(t, demo = false) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return createTeam({ file, root, demo, run: async () => [{ status: 'healthy' }] });
 }
-async function serve(t, team) {
-  const { server, url } = await startAdmin(team.list().rows, team.execute, team);
+async function serve(t, team, database) {
+  const { server, url } = await startAdmin(team.list().rows, team.execute, team, { database });
   const { origin, hash } = new URL(url);
   t.after(() => {
     if (server.listening) server.close();
@@ -40,7 +41,9 @@ async function serve(t, team) {
 }
 test('one-time setup persists accounts and audit across console restarts but never sessions', async (t) => {
   const team = fixture(t);
-  const { api, fragment, server } = await serve(t, team);
+  const database = await memoryDatabase();
+  t.after(() => database.close());
+  const { api, fragment, server } = await serve(t, team, database);
   const setup = fragment.split('=')[1];
   await api('/list', setup, undefined, 401);
   const { token } = await api('/setup', setup, credentials('manager'));
@@ -59,7 +62,7 @@ test('one-time setup persists accounts and audit across console restarts but nev
   });
   await api('/apply/alice', token);
   await new Promise((resolve) => server.close(resolve));
-  const next = await serve(t, team);
+  const next = await serve(t, team, database);
   assert.equal(next.fragment, '');
   await next.api('/list', token, undefined, 401);
   await next.api('/login', '', { name: 'manager', password: 'wrong-password' }, 401);
@@ -77,11 +80,10 @@ test('one-time setup persists accounts and audit across console restarts but nev
   assert.equal(result.events[2].role, 'admin');
   assert.equal(result.events[2].id, 'alice');
   assert.equal(result.events[2].status, 'healthy');
-  const path = team.file + '.console.sqlite';
-  if (process.platform !== 'win32') assert.equal(statSync(path).mode & 0o777, 0o600);
+  const persisted = JSON.stringify((await database.query('SELECT * FROM ccdt_accounts')).rows);
   for (const value of [setup, token, code, password, 'example.invalid', 'proxy.example.com']) {
     assert.ok(!JSON.stringify(result).includes(value));
-    assert.ok(!readFileSync(path).includes(value));
+    assert.ok(!persisted.includes(value));
   }
   await next.api('/logout', session.token);
   await next.api('/list', session.token, undefined, 401);
@@ -136,23 +138,28 @@ test('server enforces employee and audit scopes, single-use invites, disable and
 test('expired and superseded invitations, concurrent activation, session expiry and audit limit', async (t) => {
   let time = Date.now();
   const team = fixture(t, true);
-  const store = createAccess(team, () => time);
+  const store = await createAccess(team, () => time);
   t.after(() => store.close());
-  const actor = store.identify(store.fragment);
+  const actor = await store.identify(store.fragment);
   const name = 'alice';
-  const first = store.manage(actor, { kind: 'invite', role: 'employee', name, workspace: name });
-  const second = store.manage(actor, { kind: 'reissue', name });
+  const first = await store.manage(actor, {
+    kind: 'invite',
+    role: 'employee',
+    name,
+    workspace: name,
+  });
+  const second = await store.manage(actor, { kind: 'reissue', name });
   const activate = (code) => store.authenticate('activate', credentials(name), code);
   await assert.rejects(activate(first.code), /credentials/);
   time += 24 * 3600000;
-  assert.equal(store.identify(store.fragment), undefined);
-  assert.equal(store.accounts().find((a) => a.name === name).status, 'expired');
+  assert.equal(await store.identify(store.fragment), undefined);
+  assert.equal((await store.accounts()).find((a) => a.name === name).status, 'expired');
   await assert.rejects(activate(second.code), /credentials/);
-  const { code } = store.manage(actor, { kind: 'reissue', name });
+  const { code } = await store.manage(actor, { kind: 'reissue', name });
   const attempts = await Promise.allSettled([activate(code), activate(code)]);
   assert.equal(attempts.filter((r) => r.status === 'fulfilled').length, 1);
-  for (let i = 0; i < 105; i++) store.record(actor, 'check', 'alice', 'reachable');
-  assert.equal(store.events().length, 100);
+  for (let i = 0; i < 105; i++) await store.record(actor, 'check', 'alice', 'reachable');
+  assert.equal((await store.events()).length, 100);
 });
 
 test('budget controls are admin-only and employees cannot read team or host usage', async (t) => {

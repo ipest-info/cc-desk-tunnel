@@ -8,21 +8,37 @@
 
 Linux 服务器需要 systemd、本机 Docker Engine、支持 `up --wait` 的 Compose v2、Bash、curl 和 flock。脚本使用本机 Docker 套接字，安装时需要联网拉取镜像和项目依赖。建议使用独立的 x86_64 或 arm64 Linux 主机。首次安装前请确认仓库或安装包来源可信。脚本会以 root 运行，后台具备管理本机 Docker 的权限。
 
-在仓库根目录或解压后的 `ccdt-admin` 目录执行下方命令。把 `ai.company.com` 换成用于员工工作空间的域名后缀。员工 `alice` 将使用 `alice.ai.company.com`。
+先将域名解析到 Linux 主机，在仓库根目录运行安装向导。也可以把域名作为第一个参数传入。安装命令会构建工作空间镜像、提取 Node.js 24、安装后台、初始化 PostgreSQL 和证书，并启用 `ccdt-admin.service`。新清单只含直连配置，无示例员工。
 
 ```sh
-sudo bash deploy/enterprise/install-admin.sh ai.company.com
+sudo bash deploy/enterprise/install-admin.sh
+sudo systemctl status ccdt-admin --no-pager
+sudo cat /run/ccdt-admin/admin-url
 ```
 
-脚本构建工作空间镜像，从镜像提取配套的 Node.js 24，安装管理端依赖，生成仅含直连配置的空清单，注册并启动 `ccdt-admin.service`，最后检查本机 HTTP 服务。不会创建示例员工。正式接入员工前请另行配置 DNS、TLS 证书和反向代理，参见下方「交付给员工」。
+1. 输入后台域名兼员工域名后缀，例如 `ai.company.com`。后台监听 `0.0.0.0:17890`，远端浏览器访问 `https://ai.company.com:17890/`。建议仅对获准的管理网段或 VPN 放行 TCP 17890。浏览器需使用该域名，直接输入 IP 会被拒绝。无需 SSH 端口转发。
+2. 选择证书来源。默认用 Docker 运行 Certbot，输入邮箱、确认服务条款后使用 ACME HTTP-01 签发。确认域名的 DNS 记录指向本机，公网能访问 TCP 80，签发和续期时该端口空闲。如果已有 Web 服务占用端口，或后台使用内部域名，可以选择导入证书。先通过安全渠道把完整证书链和未加密私钥上传到服务器，再分别输入 PEM 文件绝对路径。安装会校验域名、有效期及密钥匹配情况。内部 CA 需要在用户设备安装信任链。
+3. 选择数据库。默认 Docker 模式使用 `postgres:16-alpine`、容器 `ccdt-admin-postgres`、卷 `ccdt-admin-pgdata`，仅映射 `127.0.0.1:15432`，自动生成密码。外部模式需要准备独立空库和有建表权限的用户。输入主机、端口（默认 5432）、库名（默认 `ccdt`）、用户名、TLS 选择和密码。默认验证数据库证书，密码不回显。每个团队单独使用一个库。
+4. 在私有终端执行上面的 `sudo cat` 命令，复制完整 HTTPS 链接。初始化链接有效 15 分钟，仅可使用一次。若过期且尚未创建管理员，执行 `sudo systemctl restart ccdt-admin` 后重新读取。创建管理员后，在「网络代理管理」配置网络，进入「员工管理」新增人员，再到「工作空间」开通实例。
 
-1. 在管理员电脑执行 `ssh -N -L 17890:127.0.0.1:17890 用户名@服务器地址` 并保持该窗口打开。
-2. 在服务器的私有终端执行 `sudo cat /run/ccdt-admin/admin-url`，将完整链接复制到管理员电脑的浏览器。初始化链接有效期为 15 分钟，仅可使用一次。若尚未初始化且已过期，执行 `sudo systemctl restart ccdt-admin` 后重新读取链接。
-3. 创建首位管理员。在「网络代理管理」配置网络，进入「员工管理」新增人员，再到「工作空间」开通实例。后台登录地址为 `http://127.0.0.1:17890/`，禁止对公网开放管理端口。
+**证书范围与续期**　ACME 仅签发后台域名。员工域名如 `alice.ai.company.com` 仍需单独配置网关 DNS、证书和反向代理。ACME 模式会启用 `ccdt-admin-renew.timer`，每天检查两次。证书更新后重启后台，现有后台会话需要重新登录。用 `sudo journalctl -u ccdt-admin-renew.service -n 60` 排查续期。导入的证书需要自行续签，替换时可再次指定 `--cert`，切换为自动签发可指定 `--acme`。手动证书不会被自动续期任务覆盖。
 
-后台程序安装到 `/opt/ccdt-admin`，员工清单、账号数据库和工作空间保存在 `/srv/ccdt-workspaces`。再次执行相同安装命令会重新构建并重启后台，保留原清单与数据库，当前后台会话失效。不同域名、权限不合规或已有员工使用管理端口时会停止安装。升级前请先备份数据目录。检查服务可运行 `sudo systemctl status ccdt-admin`，查看日志可运行 `sudo journalctl -u ccdt-admin -n 60`。安装脚本保留旧程序目录以供核对。需要暂停后台时运行 `sudo systemctl stop ccdt-admin`，员工容器独立运行。
+```sh
+# 首次安装直接选择外部 PostgreSQL 并导入服务器上的证书
+sudo bash deploy/enterprise/install-admin.sh ai.company.com --external-db --cert /root/fullchain.pem /root/privkey.pem
+```
 
-使用 Node.js 24 时可在 Mac 或 Linux 本机执行 `bash deploy/enterprise/install-admin.sh --demo` 体验新版代理页。`--prepare /绝对路径 ai.company.com` 只准备清单和密钥目录，可用于验证已有清单，目录应为本人所有且权限为 `0700`。
+**升级和备份**　程序位于 `/opt/ccdt-admin`。清单、证书、连接配置和工作空间位于 `/srv/ccdt-workspaces`。数据库连接文件 `postgres.json` 包含明文密码，仅允许属主读取。请限制整个目录权限，分别备份此目录和 PostgreSQL。Docker 模式可在受保护的备份目录执行 `docker exec ccdt-admin-postgres pg_dump -U ccdt -Fc ccdt > ccdt.dump`。外部数据库按提供方流程备份。再次运行相同域名的安装命令会复用现有数据库配置和证书。安装失败时检查 `sudo journalctl -u ccdt-admin -n 60`。外部数据库连接参数误填时，先停服并由 root 修正 `postgres.json`，核对库名和数据后再安装。
+
+**从旧后台迁移**　先停服并备份整个数据目录，包括旧版 `team.json.console.sqlite`。确认没有其它管理进程写入旧库。使用原域名执行一次迁移，向导会创建或连接 PostgreSQL，把账号、密码散列、邀请、预算和审计记录导入空库。导入使用事务，保留原文件，禁止重复导入。后续升级去掉迁移选项。验证成功后将旧库移至受保护的离线备份。工作空间和服务商看板的存储保持独立。
+
+```sh
+sudo systemctl stop ccdt-admin
+# 完成离线备份后执行
+sudo bash deploy/enterprise/install-admin.sh ai.company.com --migrate-sqlite
+```
+
+本机体验可使用 `bash deploy/enterprise/install-admin.sh --demo`。模拟账号、预算和审计使用内存 PostgreSQL（PGlite）。`--prepare /绝对路径 ai.company.com` 只准备清单和密钥目录，可用于验证已有清单，目录应为本人所有且权限为 `0700`。
 
 ## 在本机体验管理页
 
@@ -48,7 +64,7 @@ npm run workspaces -- demo deploy/enterprise/workspaces.example.json
 
 1. 准备可信 Linux 主机、Docker Engine、支持 `up --wait` 的 Compose v2、Node.js 24、域名、TLS 证书和反向代理。用有 Docker 权限的管理员运行工具。本版宿主机按 root 或 UID 1000 部署，容器使用 UID 1000。使用本仓库源码构建匹配的服务端和桌面端，未包含这些改动的旧客户端不会显示向导。
 2. 在仓库以外建立私有工作目录，默认 `/srv/ccdt-workspaces`。可用环境变量 `CCDT_WORKSPACE_ROOT` 指定其他固定绝对路径。每次操作都要使用同一路径，项目名包含该路径的摘要。不要用共享目录、符号链接或把此目录挂载给员工。
-3. 复制并编辑[示例清单](workspaces.example.json)。示例域名和代理不可用于实际部署。`domain` 是公共域名后缀。员工 `id` 为 2 至 32 个小写字母、数字和连字符，以字母开头，以字母或数字结尾，保留 `keys`。端口在本机唯一。默认每人 1 核、2048 MiB、1 个并发任务。根据实际负载核对总量并给宿主机留余量，另行设置磁盘配额和备份。
+3. 复制并编辑[示例清单](workspaces.example.json)。示例域名和代理不可用于实际部署。`domain` 是公共域名后缀。员工 `id` 为 2 至 32 个小写字母、数字和连字符，以字母开头，以字母或数字结尾，保留 `keys`。端口在本机唯一，避开后台端口 `17890` 和数据库端口 `15432`。默认每人 1 核、2048 MiB、1 个并发任务。根据实际负载核对总量并给宿主机留余量，另行设置磁盘配额和备份。
 
 ```sh
 docker build -f deploy/docker/Dockerfile -t cc-desk-tunnel:enterprise .
@@ -86,7 +102,7 @@ npm run workspaces -- plan "$TEAM"
 npm run workspaces -- admin "$TEAM"
 ```
 
-`admin` 仅监听本机回环随机端口。可以用相同端口的 SSH 本地转发在管理员电脑打开，保留原链接中的 `127.0.0.1`、端口和片段。不要将管理端口发布到公网。使用完整清单启动管理页。点击「刷新状态」即可重新读取文件。多人操作时，管理页会拒绝基于旧版本的请求，请关闭表单、刷新状态，核对修改后再提交。
+手工执行的 `admin` 子命令读取工作空间根目录中的 `postgres.json`，仅监听本机回环随机端口。正式安装的 HTTPS 服务请按上方远程访问步骤操作。可以用相同端口的 SSH 本地转发在管理员电脑打开，保留原链接中的 `127.0.0.1`、端口和片段。不要将管理端口发布到公网。使用完整清单启动管理页。点击「刷新状态」即可重新读取文件。多人操作时，管理页会拒绝基于旧版本的请求，请关闭表单、刷新状态，核对修改后再提交。
 
 ### 后台账号与审计
 
@@ -102,7 +118,7 @@ npm run workspaces -- admin "$TEAM"
 
 **离职处理**需分别收回各项访问。停用后台账号后，还要停用并核实工作空间已停止，关闭网关访问，按需轮换实例的 `PROXY_TOKEN`，撤销企业密钥和席位。后台密码、桌面连接凭据与 Claude 授权相互独立。不要在后台输入 Claude 密码，也不要把离职员工的编号直接交给其他人。
 
-`admin` 将账号、预算和审计保存在清单旁的 `team.json.console.sqlite`（名称跟随清单），文件权限为 `0600`。密码使用独立随机盐和 scrypt，邀请只保存摘要。请将清单和数据库一起保存在私有目录中，停服后一并备份和恢复。勿将数据库提交到仓库、挂载给员工或用删除数据库的方式重置管理员。
+后台将账号、邀请、预算和审计保存在 PostgreSQL。密码使用独立随机盐和 scrypt，邀请只保存摘要。不要将数据库配置提交到仓库或挂载给员工。
 
 「审计日志」展示最近 100 条后台事件，数据库保留更早记录。记录包括时间、操作人、角色、动作、目标和结果。登录失败匿名记录。清单写入及实例变更执行前先记录，若进程中断，显示「结果待确认」，请核对实际状态。例行状态查询和独立 CLI 操作不在此日志内。本机审计没有防篡改或自动归档能力，需另行规划备份、留存和磁盘容量。
 

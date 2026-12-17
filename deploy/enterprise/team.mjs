@@ -71,7 +71,7 @@ export function createTeam({ file, root, demo = false, run = operate }) {
       fail(error.code === 'EEXIST' ? 'busy' : 'file');
     }
   }
-  function update(version, input, beforeSave) {
+  async function update(version, input, beforeSave) {
     const parsed = change.safeParse(input);
     if (!parsed.success) fail('invalid');
     const edit = parsed.data;
@@ -126,7 +126,7 @@ export function createTeam({ file, root, demo = false, run = operate }) {
       } catch {
         fail('invalid');
       }
-      beforeSave?.(
+      await beforeSave?.(
         edit.kind === 'toggle' ? (edit.disabled ? 'disableNetwork' : 'enableNetwork') : edit.kind,
         id,
         edit.employees,

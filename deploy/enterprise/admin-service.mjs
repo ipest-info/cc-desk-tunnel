@@ -8,6 +8,7 @@ import {
   rmSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { certificate } from './tls.mjs';
 import { startAdmin } from './admin.mjs';
 import { createTeam } from './team.mjs';
 import { plan } from './runtime.mjs';
@@ -43,14 +44,21 @@ export function initialize(root, domain) {
   privatePath(keys, true);
   return file;
 }
-export async function serve(root, runDir, port = 17890) {
+export async function serve(root, runDir, port = 17890, database) {
   privatePath(root, true);
   privatePath(runDir, true);
   const file = join(root, 'team.json');
   privatePath(file, false);
   const team = createTeam({ file, root });
   const address = join(runDir, 'admin-url');
-  const { server, url } = await startAdmin(team.list().rows, team.execute, team, port);
+  const { server, url } = await startAdmin(team.list().rows, team.execute, team, {
+    port,
+    https: {
+      domain: team.list().domain,
+      tls: certificate(join(root, '.admin-tls'), team.list().domain),
+    },
+    database,
+  });
   try {
     writeFileSync(address + '.tmp', url + '\n', { flag: 'wx', mode: 0o600 });
     renameSync(address + '.tmp', address);

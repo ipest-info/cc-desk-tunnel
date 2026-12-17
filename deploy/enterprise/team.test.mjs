@@ -29,16 +29,16 @@ test('editable manifest persists validated public changes and rejects stale edit
   const team = createTeam(config);
   const other = createTeam(config);
   const initial = team.list();
-  const saved = team.update(initial.version, add);
+  const saved = await team.update(initial.version, add);
   assert.equal(saved.rows[2].cpus, 1);
   if (process.platform !== 'win32') assert.equal(statSync(config.file).mode & 0o777, 0o600);
-  assert.throws(() => other.update(initial.version, add), problem('stale'));
+  await assert.rejects(() => other.update(initial.version, add), problem('stale'));
   await assert.rejects(other.execute('alice', 'stop', initial.version), problem('stale'));
   assert.deepEqual(other.list().rows, saved.rows);
-  const invalid = (change, code) =>
-    assert.throws(() => team.update(saved.version, change), problem(code));
-  invalid(add, 'duplicate');
-  invalid({ kind: 'add', employee: { ...carol, id: 'dana' } }, 'port');
+  const invalid = async (change, code) =>
+    await assert.rejects(() => team.update(saved.version, change), problem(code));
+  await invalid(add, 'duplicate');
+  await invalid({ kind: 'add', employee: { ...carol, id: 'dana' } }, 'port');
   for (const [patch, code] of [
     [{ mode: 'api-key' }, 'immutable'],
     [{ port: 20000 }, 'immutable'],
@@ -46,14 +46,14 @@ test('editable manifest persists validated public changes and rejects stale edit
     [{ cpus: 99 }, 'invalid'],
     [{ token: 'secret' }, 'invalid'],
   ]) {
-    invalid({ kind: 'edit', employee: { ...carol, ...patch } }, code);
+    await invalid({ kind: 'edit', employee: { ...carol, ...patch } }, code);
   }
   const network = { kind: 'network', id: 'office', create: false };
   for (const proxy of ['http://name:secret@office:80', 'socks://host:80', 'http://office:0']) {
-    invalid({ ...network, network: { proxy } }, 'invalid');
+    await invalid({ ...network, network: { proxy } }, 'invalid');
   }
-  invalid({ ...network, network: { proxy: 'http://host:80', keepProxy: true } }, 'invalid');
-  const updated = team.update(saved.version, {
+  await invalid({ ...network, network: { proxy: 'http://host:80', keepProxy: true } }, 'invalid');
+  const updated = await team.update(saved.version, {
     ...network,
     network: { keepProxy: true, browserProxy: 'Office B' },
   });
@@ -64,7 +64,7 @@ test('editable manifest persists validated public changes and rejects stale edit
   );
   assert.ok(!JSON.stringify(updated).includes('proxy.example.com'));
   assert.deepEqual(createTeam(config).list().rows, updated.rows);
-  const changed = team.update(updated.version, {
+  const changed = await team.update(updated.version, {
     kind: 'edit',
     employee: { ...carol, network: 'direct', memoryMiB: 4096 },
   });
@@ -79,12 +79,12 @@ test('a deployment holds the manifest lock and releases it even after an error',
   const runner = createTeam({
     ...config,
     run: async () => {
-      assert.throws(() => editor.update(version, add), problem('busy'));
+      await assert.rejects(() => editor.update(version, add), problem('busy'));
       throw new Error('deployment failed');
     },
   });
   await assert.rejects(runner.execute('alice', 'stop', version), /deployment failed/);
-  assert.equal(editor.update(version, add).rows.length, 3);
+  assert.equal((await editor.update(version, add)).rows.length, 3);
 });
 
 test('demo models staged configuration, without touching the file or deployment runner', async (t) => {
@@ -96,17 +96,17 @@ test('demo models staged configuration, without touching the file or deployment 
   });
   const run = async (op, id = 'alice') => (await team.execute(id, op, team.list().version))[0];
   const edit = (change) => team.update(team.list().version, change);
-  edit(add);
+  await edit(add);
   assert.equal((await run('status', 'carol')).status, 'unprovisioned');
   await run('apply', 'carol');
-  edit({
+  await edit({
     kind: 'network',
     id: 'office',
     create: false,
     network: { keepProxy: true, browserProxy: 'Office A' },
   });
   assert.equal((await run('status')).changed, false);
-  edit({
+  await edit({
     kind: 'network',
     id: 'office',
     create: false,
@@ -205,7 +205,7 @@ test(
   },
 );
 
-test('administrators can start with a domain and one network, then add the first employee', (t) => {
+test('administrators can start with a domain and one network, then add the first employee', async (t) => {
   const config = setup(t);
   writeFileSync(
     config.file,
@@ -214,7 +214,7 @@ test('administrators can start with a domain and one network, then add the first
   const team = createTeam(config);
   const empty = team.list();
   assert.equal(empty.rows.length, 0);
-  assert.equal(team.update(empty.version, add).rows[0].id, 'carol');
+  assert.equal((await team.update(empty.version, add)).rows[0].id, 'carol');
 });
 
 test(
@@ -247,41 +247,49 @@ test(
   },
 );
 
-test('network assignment is atomic and disabled networks cannot receive employees', (t) => {
+test('network assignment is atomic and disabled networks cannot receive employees', async (t) => {
   const config = setup(t);
   const team = createTeam(config);
   const original = team.list();
   const version = original.version;
   const assign = { kind: 'assign', id: 'office', employees: ['alice', 'bob'] };
   assert.equal(original.networks.find((n) => n.id === 'office').protocol, 'HTTPS');
-  assert.throws(
+  await assert.rejects(
     () => team.update(version, { kind: 'toggle', id: 'direct', disabled: true }),
     problem('assigned'),
   );
   for (const employees of [[], ['bob', 'missing'], ['bob', 'bob']])
-    assert.throws(() => team.update(version, { ...assign, employees }), problem('invalid'));
+    await assert.rejects(() => team.update(version, { ...assign, employees }), problem('invalid'));
   assert.equal(team.list().version, version);
-  const assigned = team.update(version, assign);
+  const assigned = await team.update(version, assign);
   assert.deepEqual(
     assigned.rows.map((r) => r.network),
     ['office', 'office'],
   );
-  assert.throws(() => team.update(version, assign), problem('stale'));
-  const retired = team.update(assigned.version, { kind: 'toggle', id: 'direct', disabled: true });
+  await assert.rejects(() => team.update(version, assign), problem('stale'));
+  const retired = await team.update(assigned.version, {
+    kind: 'toggle',
+    id: 'direct',
+    disabled: true,
+  });
   assert.equal(
     createTeam(config)
       .list()
       .networks.find((n) => n.id === 'direct').disabled,
     true,
   );
-  assert.throws(
+  await assert.rejects(
     () => team.update(retired.version, { ...assign, id: 'direct' }),
     problem('invalid'),
   );
-  assert.throws(
+  await assert.rejects(
     () => team.update(retired.version, { kind: 'add', employee: { ...carol, network: 'direct' } }),
     problem('invalid'),
   );
-  const active = team.update(retired.version, { kind: 'toggle', id: 'direct', disabled: false });
+  const active = await team.update(retired.version, {
+    kind: 'toggle',
+    id: 'direct',
+    disabled: false,
+  });
   assert.equal(active.version, assigned.version);
 });

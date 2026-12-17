@@ -1,0 +1,96 @@
+import { lstatSync, readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+
+export const settings = z.strictObject({
+  mode: z.enum(['docker', 'external']),
+  host: z
+    .string()
+    .min(1)
+    .regex(/^[a-zA-Z0-9.:-]+$/),
+  port: z.int().min(1).max(65535),
+  database: z.string().min(1),
+  user: z.string().min(1),
+  password: z.string().min(1),
+  ssl: z.boolean(),
+});
+export function config(root) {
+  const path = join(root, 'postgres.json');
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid() || stat.mode & 0o077)
+    throw new Error('请检查 postgres.json 的属主和私有权限。');
+  const result = settings.safeParse(JSON.parse(readFileSync(path, 'utf8')));
+  if (!result.success) throw new Error('PostgreSQL 配置无效。');
+  return result.data;
+}
+
+export async function memoryDatabase() {
+  const { PGlite } = await import('@electric-sql/pglite');
+  return new PGlite();
+}
+export async function connectDatabase(root) {
+  const { Pool } = await import('pg');
+  const { ssl, host, port, user, password, database } = config(root);
+  const pool = new Pool({
+    host,
+    port,
+    user,
+    password,
+    database,
+    ssl: ssl ? { rejectUnauthorized: true } : false,
+    max: 6,
+    connectionTimeoutMillis: 5000,
+    statement_timeout: 15000,
+    application_name: 'ccdt-admin',
+  });
+  pool.on('error', () => console.error('PostgreSQL 连接中断。'));
+  return {
+    query: (...args) => pool.query(...args),
+    close: () => pool.end(),
+    async transaction(fn) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result = await fn(client);
+        await client.query('COMMIT');
+        return result;
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+  };
+}
+
+export async function schema(db, domain) {
+  await db.transaction(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(17890, 1)');
+    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_console (
+      singleton BOOLEAN PRIMARY KEY CHECK(singleton), domain TEXT NOT NULL, migrated BOOLEAN NOT NULL DEFAULT false)`);
+    await tx.query(
+      'INSERT INTO ccdt_console(singleton,domain) VALUES(true,$1) ON CONFLICT DO NOTHING',
+      [domain],
+    );
+    const { rows } = await tx.query('SELECT domain FROM ccdt_console');
+    if (rows[0].domain !== domain) throw new Error('该数据库已绑定其他团队域名。');
+    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_accounts (
+      name TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('employee','admin','auditor')),
+      workspace TEXT UNIQUE, salt TEXT, hash BYTEA, invite TEXT, expires BIGINT,
+      disabled INTEGER NOT NULL DEFAULT 0, generation INTEGER NOT NULL DEFAULT 0,
+      CHECK((role='employee') = (workspace IS NOT NULL)))`);
+    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_budgets (
+      id TEXT PRIMARY KEY, cents INTEGER, revision INTEGER NOT NULL)`);
+    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_audit (
+      seq BIGSERIAL PRIMARY KEY, time TEXT NOT NULL, actor TEXT NOT NULL, role TEXT NOT NULL,
+      action TEXT NOT NULL, id TEXT NOT NULL, status TEXT NOT NULL)`);
+  });
+}
+export async function checkLegacy(db, file) {
+  if (
+    existsSync(file + '.console.sqlite') &&
+    !(await db.query('SELECT migrated FROM ccdt_console')).rows[0]?.migrated
+  )
+    throw new Error('检测到旧后台数据库，请先备份并使用 --migrate-sqlite 迁移。');
+}

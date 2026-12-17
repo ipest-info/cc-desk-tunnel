@@ -2,16 +2,17 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import { createMonitor } from './monitor.mjs';
 import { createAccess } from './access.mjs';
 import { TeamError } from './team.mjs';
 
 // Only validated configuration edits and fixed operations are accepted. No paths or Docker arguments.
-export async function startAdmin(rows, operate, team, port = 0) {
-  const access = team && createAccess(team);
+export async function startAdmin(rows, operate, team, { port = 0, https, database } = {}) {
+  const access = team && (await createAccess(team, Date.now, database));
   const monitor = team && createMonitor(team, access);
   const fragment = access ? access.fragment : randomBytes(32).toString('hex');
-  function list(actor) {
+  async function list(actor) {
     if (!access) return { rows, preview: !operate };
     const data = team.list();
     if (actor.role === 'employee') {
@@ -27,8 +28,8 @@ export async function startAdmin(rows, operate, team, port = 0) {
     return {
       ...data,
       actor,
-      events: access.events(),
-      accounts: actor.role === 'admin' ? access.accounts() : undefined,
+      events: await access.events(),
+      accounts: actor.role === 'admin' ? await access.accounts() : undefined,
     };
   }
   const assets = new Map(
@@ -46,7 +47,8 @@ export async function startAdmin(rows, operate, team, port = 0) {
     ]),
   );
   let busy = false;
-  const server = createServer(async (req, res) => {
+  const server = https ? createHttpsServer(https.tls) : createServer();
+  server.on('request', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -58,7 +60,8 @@ export async function startAdmin(rows, operate, team, port = 0) {
       res.writeHead(code, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(data));
     };
-    const host = `127.0.0.1:${server.address().port}`;
+    const host = `${https?.domain ?? '127.0.0.1'}:${server.address().port}`;
+    const origin = `${https ? 'https' : 'http'}://${host}`;
     if (req.headers.host !== host) return reply(403);
     const asset = assets.get(req.url === '/?expired' ? '/' : req.url);
     if (req.method === 'GET' && asset) {
@@ -68,7 +71,7 @@ export async function startAdmin(rows, operate, team, port = 0) {
     if (req.method === 'GET' && req.url === '/entry') return reply(200, { console: !!access });
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1] || '';
     const post = req.method === 'POST';
-    if (post && (!operate || req.headers.origin !== `http://${host}`)) return reply(403);
+    if (post && (!operate || req.headers.origin !== origin)) return reply(403);
     let locked = false;
     try {
       const auth = access && post && /^\/(setup|activate|login)$/.exec(req.url);
@@ -94,18 +97,18 @@ export async function startAdmin(rows, operate, team, port = 0) {
         if (auth[1] === 'setup') server.emit('initialized');
         return reply(200, { token: session });
       }
-      const actor = access ? access.identify(token) : token === fragment && { role: 'admin' };
+      const actor = access ? await access.identify(token) : token === fragment && { role: 'admin' };
       if (!actor) return reply(access && token ? 401 : 403);
-      if (req.method === 'GET' && req.url === '/list') return reply(200, list(actor));
+      if (req.method === 'GET' && req.url === '/list') return reply(200, await list(actor));
       if (req.method === 'GET' && req.url === '/session') return reply(200);
       if (monitor && req.method === 'GET' && req.url === '/monitor') {
         const report = await monitor(actor);
-        if (!access.identify(token)) return reply(401);
+        if (!(await access.identify(token))) return reply(401);
         return reply(200, report);
       }
       if (!post) return reply(403);
       if (access && req.url === '/logout') {
-        access.logout(actor, token);
+        await access.logout(actor, token);
         return reply(200);
       }
       const match = /^\/(apply|status|stop|enable|check|sync)\/([a-z0-9-]+)$/.exec(req.url);
@@ -114,16 +117,20 @@ export async function startAdmin(rows, operate, team, port = 0) {
         actor.role !== 'admin' &&
         (match?.[1] !== 'status' || (employee && match[2] !== actor.workspace))
       ) {
-        access.record(actor, 'permission', '—', 'denied');
+        await access.record(actor, 'permission', '—', 'denied');
         return reply(403);
       }
       if (access && req.url === '/budget') {
-        const budget = access.setBudget(actor, body, req.headers['if-match']);
-        return reply(200, { budget, events: access.events() });
+        const budget = await access.setBudget(actor, body, req.headers['if-match']);
+        return reply(200, { budget, events: await access.events() });
       }
       if (access && req.url === '/accounts') {
-        const { code } = access.manage(actor, body);
-        return reply(200, { code, accounts: access.accounts(), events: access.events() });
+        const { code } = await access.manage(actor, body);
+        return reply(200, {
+          code,
+          accounts: await access.accounts(),
+          events: await access.events(),
+        });
       }
       if (busy) return reply(409, { error: 'busy' });
       locked = busy = true;
@@ -131,40 +138,43 @@ export async function startAdmin(rows, operate, team, port = 0) {
       if (access && req.url === '/edit') {
         let finish;
         try {
-          if (port && body?.employee?.port === port) throw new TeamError('port reserved');
-          team.update(version, body, (kind, id, employees) => {
-            const records = employees
-              ? employees.map((employee) => access.begin(actor, kind, `${employee} → ${id}`))
-              : [access.begin(actor, kind, id)];
-            finish = (status) => records.forEach((record) => record(status));
+          if (port && [port, 15432].includes(body?.employee?.port))
+            throw new TeamError('port reserved');
+          await team.update(version, body, async (kind, id, employees) => {
+            const records = await Promise.all(
+              employees
+                ? employees.map((employee) => access.begin(actor, kind, `${employee} → ${id}`))
+                : [access.begin(actor, kind, id)],
+            );
+            finish = (status) => Promise.all(records.map((record) => record(status)));
           });
         } catch (error) {
-          if (finish) finish('failed');
-          else access.record(actor, 'change', '—', 'failed');
+          if (finish) await finish('failed');
+          else await access.record(actor, 'change', '—', 'failed');
           throw error;
         }
-        finish('saved');
-        return reply(200, list(actor));
+        await finish('saved');
+        return reply(200, await list(actor));
       }
       if (!match || !(team ? team.list().rows : rows).some((row) => row.id === match[2]))
         return reply(404);
       const [, op, id] = match;
-      const finish = op !== 'status' ? access?.begin(actor, op, id) : undefined;
+      const finish = op !== 'status' ? await access?.begin(actor, op, id) : undefined;
       let result;
       try {
         [result] = team ? await operate(id, op, version) : await operate(id, op);
       } catch (error) {
-        finish?.('failed');
+        await finish?.('failed');
         throw error;
       }
-      finish?.(result.status);
-      if (access && !access.identify(token)) return reply(401);
+      await finish?.(result.status);
+      if (access && !(await access.identify(token))) return reply(401);
       return reply(200, {
         status: result.status,
         changed: !!result.changed,
         http: employee ? undefined : result.http,
         stage: employee ? undefined : result.stage,
-        events: op !== 'status' ? access?.events() : undefined,
+        events: op !== 'status' ? await access?.events() : undefined,
       });
     } catch (error) {
       if (error instanceof TeamError) {
@@ -177,10 +187,16 @@ export async function startAdmin(rows, operate, team, port = 0) {
     }
   });
   server.once('close', () => access?.close());
-  server.listen(port, '127.0.0.1');
-  await once(server, 'listening');
+  server.listen(port, https ? '0.0.0.0' : '127.0.0.1');
+  try {
+    await once(server, 'listening');
+  } catch (error) {
+    await access?.close();
+    throw error;
+  }
+  const origin = `${https ? 'https' : 'http'}://${https?.domain ?? '127.0.0.1'}:${server.address().port}`;
   return {
     server,
-    url: `http://127.0.0.1:${server.address().port}/${fragment ? '#' + fragment : ''}`,
+    url: `${origin}/${fragment ? '#' + fragment : ''}`,
   };
 }

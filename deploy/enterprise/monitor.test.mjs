@@ -1,3 +1,4 @@
+import { memoryDatabase } from './postgres.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -122,15 +123,20 @@ test('month budget persists separately, stale/partial data stays visible and col
   const admin = { name: 'staff', role: 'admin' };
   const version = team.list().version;
   const change = { id: 'bob', cents: 1000, revision: 0 };
-  let store = createAccess(team);
-  store.setBudget(admin, change, version);
-  store.close();
-  store = createAccess(team);
+  const database = await memoryDatabase();
+  t.after(() => database.close());
+  let store = await createAccess(team, Date.now, database);
+  await store.setBudget(admin, change, version);
+  await store.close();
+  store = await createAccess(team, Date.now, database);
   t.after(() => store.close());
-  assert.equal(store.budget('bob').cents, 1000);
-  assert.equal(store.events()[0].action, 'budget');
-  assert.throws(() => store.setBudget(admin, change, version), /stale/);
-  assert.throws(() => store.setBudget(admin, { ...change, id: 'alice' }, version), /invalid/);
+  assert.equal((await store.budget('bob')).cents, 1000);
+  assert.equal((await store.events())[0].action, 'budget');
+  await assert.rejects(() => store.setBudget(admin, change, version), /stale/);
+  await assert.rejects(
+    () => store.setBudget(admin, { ...change, id: 'alice' }, version),
+    /invalid/,
+  );
   let calls = 0;
   const monitor = createMonitor(team, store, async () => {
     calls++;

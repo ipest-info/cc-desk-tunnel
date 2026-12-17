@@ -187,12 +187,13 @@ export function createMonitor(team, access, collect = collectStats) {
                 freeMiB: Math.floor(freemem() / 2 ** 20),
               },
         );
+    const budgets = await access.budgets();
     const items = selected.map((row) => {
       const { id, mode } = row;
       const { usage, live } = team.demo
         ? sample(team, row, at)
         : { usage: readUsage(team.root, id, at), live: metrics?.get(id) };
-      const budget = mode === 'api-key' ? access.budget(id) : null;
+      const budget = mode === 'api-key' ? (budgets.get(id) ?? { cents: null, revision: 0 }) : null;
       const cost = mode === 'api-key' && usage?.priced ? usage.cost : null;
       const stale = !!usage && at - usage.at > 180000;
       const partial = mode === 'api-key' && !!usage && usage.priced < usage.requests;
