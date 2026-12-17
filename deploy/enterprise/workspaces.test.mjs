@@ -1,3 +1,4 @@
+import { saveProxy } from './proxy-auth.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
@@ -52,6 +53,7 @@ test(
   async (t) => {
     const root = mkdtempSync(join(tmpdir(), 'ccdt-fleet-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
+    for (const row of rows) saveProxy(root, row, { username: 'demo-user', password: 'test-only' });
     const calls = [];
     const run = async (command, args) => {
       assert.equal(command, 'docker');

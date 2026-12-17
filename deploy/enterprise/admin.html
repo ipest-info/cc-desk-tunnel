@@ -296,16 +296,18 @@
           /></label>
           <p id="mode-note"></p>
         </fieldset>
-        <fieldset id="network-fields"><label class="wide">专属代理<select name="route"><option value="proxy">填写 HTTP / HTTPS 代理</option><option value="keep">保留已绑定代理</option></select></label>
-          <label class="wide" id="proxy-field"
+        <fieldset id="network-fields"><label class="wide">专属代理<select name="route"><option value="proxy">填写 HTTP / HTTPS 代理</option><option value="keep">保留原代理及账密</option><option value="rotate">保留地址，更新账号和密码</option></select></label>
+          <label class="wide"
             >HTTP / HTTPS 代理地址<input
               type="url"
               name="proxy"
               placeholder="https://proxy.example.com:8443"
               maxlength="280"
+              autocomplete="off"
               required
-            /><small>请填写主机和端口。不能包含账号、密码或路径。</small></label
-          >
+            /><small>可直接粘贴带账号和密码的代理 URL，系统会自动拆分。建议使用 HTTPS。</small></label>
+          <label>代理账号<input name="proxyUser" autocomplete="off" required maxlength="256" placeholder="必填，不含冒号" /></label>
+          <label>代理密码<input name="proxyPassword" type="password" autocomplete="new-password" required maxlength="1024" placeholder="必填，保存后不回显" /></label>
           <label class="wide"
             >RoxyBrowser 已有代理名称<input
               name="browserProxy"

@@ -159,7 +159,7 @@ mkdir -p "$stage"/{apps/{server,cli,desktop},packages/{i18n,protocol},deploy/ent
 cp package.json package-lock.json "$stage/"
 for workspace in apps/server apps/cli apps/desktop packages/i18n packages/protocol; do cp "$workspace/package.json" "$stage/$workspace/"; done
 for workspace in apps/server packages/i18n packages/protocol; do cp -R "$workspace/src" "$stage/$workspace/"; done
-cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,ccdt-admin.service,ccdt-admin-renew.service,ccdt-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
+cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,ccdt-admin.service,ccdt-admin-renew.service,ccdt-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,proxy-auth.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
 (
   cd "$stage"
   npm ci --include-workspace-root --omit=dev --ignore-scripts --no-fund --no-audit --workspace=@cc-desk-tunnel/i18n --workspace=@cc-desk-tunnel/protocol

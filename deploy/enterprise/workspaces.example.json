@@ -1,8 +1,12 @@
 {
   "domain": "ai.example.com",
   "networks": {
-    "west": { "proxy": "http://west.example.com:8080" },
+    "west": {
+      "proxyAuth": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "proxy": "http://west.example.com:8080"
+    },
     "office": {
+      "proxyAuth": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "proxy": "https://proxy.example.com:8443",
       "browserProxy": "Office A"
     }

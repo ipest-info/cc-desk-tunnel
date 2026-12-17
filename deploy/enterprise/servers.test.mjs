@@ -1,3 +1,4 @@
+import { saveProxy } from './proxy-auth.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, statSync, copyFileSync } from 'node:fs';
@@ -50,9 +51,16 @@ test(
               stream.on('end', () => {
                 calls.push(info.command);
                 if (input) {
-                  const { row, action } = JSON.parse(input);
+                  const { row, action, auth } = JSON.parse(input);
                   assert.equal(row.server, 'east');
-                  assert.equal(action, 'status');
+                  assert.ok(['status', 'apply'].includes(action));
+                  assert.deepEqual(
+                    auth,
+                    action === 'apply'
+                      ? { username: 'demo-user', password: 'test-only' }
+                      : undefined,
+                  );
+                  assert.ok(!JSON.stringify(row).includes('test-only'));
                   stream.write(JSON.stringify({ status: 'healthy' }));
                 }
                 stream.exit(0);
@@ -82,9 +90,14 @@ test(
     const saved = await team.update(team.list().version, {
       kind: 'add',
       employee: { id: 'remote', port: 18100, mode: 'terminal', server: 'east' },
-      network: { proxy: 'http://proxy.invalid:8080' },
+      network: {
+        proxy: 'http://proxy.invalid:8080',
+        auth: { username: 'demo-user', password: 'test-only' },
+      },
     });
     assert.equal((await team.execute('remote', 'status', saved.version))[0].status, 'healthy');
+    assert.equal((await team.execute('remote', 'apply', saved.version))[0].status, 'healthy');
+    assert.doesNotMatch(calls[2], /test-only|demo-user/);
     assert.match(calls[1], /worker.mjs/);
     assert.doesNotMatch(calls[1], /proxy.invalid/);
     await assert.rejects(
@@ -100,13 +113,14 @@ test(
       [],
     );
     await assert.rejects(other.manage({ kind: 'test', id: 'east' }, []));
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
   },
 );
 test('revocation stops the environment and rotates only its service token', posix, async (t) => {
   const root = temp(t),
     rows = plan(JSON.parse(readFileSync(example, 'utf8'))).slice(0, 1);
   const run = async () => ({ stdout: '' });
+  for (const row of rows) saveProxy(root, row, { username: 'demo-user', password: 'test-only' });
   await operate(root, rows, 'apply', run, process.getuid());
   const previous = connectionToken(root, 'alice');
   const [result] = await operate(root, rows, 'revoke', run, process.getuid());

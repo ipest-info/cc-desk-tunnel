@@ -1,3 +1,4 @@
+import { saveProxy } from './proxy-auth.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spawn } from 'node:child_process';
@@ -14,7 +15,14 @@ import { compose, operate, plan } from './workspaces.mjs';
 const example = new URL('workspaces.example.json', import.meta.url);
 const read = (file) => readFileSync(file, 'utf8');
 const carol = { id: 'carol', port: 18003, mode: 'terminal' };
-const add = { kind: 'add', employee: carol, network: { proxy: 'http://carol.example.com:3128' } };
+const add = {
+  kind: 'add',
+  employee: carol,
+  network: {
+    proxy: 'http://carol.example.com:3128',
+    auth: { username: 'demo-user', password: 'test-only' },
+  },
+};
 const problem = (code) => (e) => e instanceof TeamError && e.message === code;
 function setup(t) {
   const root = mkdtempSync(join(tmpdir(), 'ccdt-team-'));
@@ -95,7 +103,14 @@ test('demo models staged configuration, without touching the file or deployment 
   const employee = { id: 'alice', port: 18001, mode: 'terminal' };
   await edit({ kind: 'edit', employee, network: { keepProxy: true, browserProxy: 'Office A' } });
   assert.equal((await run('status')).changed, false);
-  await edit({ kind: 'edit', employee, network: { proxy: 'http://new.example.com:3128' } });
+  await edit({
+    kind: 'edit',
+    employee,
+    network: {
+      proxy: 'http://new.example.com:3128',
+      auth: { username: 'demo-user', password: 'test-only' },
+    },
+  });
   assert.equal((await run('status')).changed, true);
   assert.equal((await run('status', 'bob')).changed, false);
   await assert.rejects(run('sync'), problem('state'));
@@ -154,7 +169,14 @@ test(
     };
     const apply = async (op, row = original) =>
       (await operate(root, [row], op, run, process.getuid()))[0];
-    const changed = { ...original, cpus: 2, proxy: 'http://office.example.com:8080' };
+    const changed = {
+      ...original,
+      cpus: 2,
+      proxy: 'http://office.example.com:8080',
+      proxyAuth: 'c'.repeat(32),
+    };
+    for (const row of [original, changed])
+      saveProxy(root, row, { username: 'demo-user', password: 'test-only' });
     assert.equal((await apply('apply')).status, 'healthy');
     const path = (file) => join(root, 'alice', file);
     const config = path('compose.json'),
@@ -253,3 +275,70 @@ test('legacy shared and direct routes are blocked until individually repaired', 
   assert.equal(saved.rows[1].blocked, true);
   assert.ok(!saved.rows[0].blocked);
 });
+
+test(
+  'unauthenticated legacy proxies require repair and password rotation never exposes secrets',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const config = setup(t);
+    const manifest = JSON.parse(read(config.file));
+    delete manifest.networks.office.proxyAuth;
+    writeFileSync(config.file, JSON.stringify(manifest));
+    assert.throws(() => plan(manifest), /credentials/);
+    const run = async (root, rows, action) =>
+      operate(root, rows, action, async () => ({ stdout: '' }), process.getuid());
+    const team = createTeam({ ...config, run });
+    const { version, rows } = team.list();
+    assert.ok(rows.every((r) => r.blocked)); // missing revision and missing private file
+    await assert.rejects(team.execute('alice', 'apply', version), problem('proxy-required'));
+    await assert.rejects(team.credentials('alice', version), problem('state'));
+    const edit = (auth) =>
+      team.update(team.list().version, {
+        kind: 'edit',
+        employee: { id: 'alice', port: 18001, mode: 'terminal' },
+        network: { keepProxy: true, auth },
+      });
+    const valid = { username: 'external-account', password: '  special@:$ 密码  ' };
+    for (const auth of [
+      undefined,
+      {},
+      { username: 'user' },
+      { password: 'pass' },
+      { ...valid, password: ' ' },
+      { ...valid, username: 'a:b' },
+      { ...valid, password: '\r\n' },
+    ])
+      await assert.rejects(edit(auth), problem('proxy-required'));
+    const saved = await edit(valid);
+    assert.ok(!saved.rows[0].blocked);
+    const exec = async (action) => (await team.execute('alice', action, team.list().version))[0];
+    assert.equal((await exec('apply')).status, 'healthy');
+    const file = (name) => join(config.root, 'alice', name);
+    const secret = file('relay-auth.json');
+    assert.equal(statSync(secret).mode & 0o777, 0o600);
+    assert.deepEqual(JSON.parse(read(secret)).auth, valid);
+    const before = read(file('compose.json'));
+    assert.ok(!JSON.parse(before).services.proxy.volumes.join().includes('relay-auth'));
+    const publicData = JSON.stringify([
+      saved,
+      read(config.file),
+      before,
+      read(file('workspace.json')),
+      read(file('config/service.env')),
+    ]);
+    for (const text of Object.values(valid)) assert.ok(!publicData.includes(text));
+    const rotated = { ...valid, password: 'new-pass' };
+    await edit(rotated);
+    assert.equal((await exec('status')).changed, true);
+    assert.deepEqual(JSON.parse(read(secret)).auth, valid);
+    await exec('stop');
+    assert.equal((await exec('enable')).status, 'failed');
+    assert.equal((await exec('sync')).status, 'disabled');
+    assert.notEqual(read(file('compose.json')), before);
+    assert.deepEqual(JSON.parse(read(secret)).auth, rotated);
+    assert.equal((await exec('enable')).status, 'healthy');
+    await exec('stop');
+    rmSync(secret);
+    assert.equal((await exec('enable')).status, 'failed');
+  },
+);

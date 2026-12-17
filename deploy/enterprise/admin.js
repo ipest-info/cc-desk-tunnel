@@ -67,7 +67,7 @@ const states = {
 const errors = {
   revoke:
     '撤权未完成，账号权限未变。部分环境可能已停用。请核对节点连接与容器状态，必要时先关闭网关。',
-  'proxy-required': '请绑定专属代理后再应用配置。',
+  'proxy-required': '请填写专属代理地址、账号和密码。账号不能含冒号，账密不能全为空格。',
   'proxy-used': '该代理已绑定其他环境，请更换代理地址。',
   server: '请核对 SSH 登录信息、主机公钥和权限，确认目标机已同步镜像。',
   credentials: '登录名、密码或激活链接无效，请核对后重试。',
@@ -80,7 +80,7 @@ const errors = {
   duplicate: '编号已存在或不可用。',
   immutable: '不能更改已分配的端口、域名或授权方式。',
   invalid:
-    '请核对表单。编号须以小写字母开头，使用小写字母、数字和连字符。代理地址须带端口且不能含密码。',
+    '请核对表单。编号须以小写字母开头，使用小写字母、数字和连字符。代理地址须包含协议和端口，不能带路径。',
   busy: '其他操作正在进行，请稍后重试。',
   file: '请检查清单文件、管理目录及权限。',
   state: '实例状态已变化，请刷新后重试。',
@@ -94,7 +94,7 @@ const errors = {
   stop: '停机失败，请重试。',
   status: '请检查 Docker。',
   check: '请检查容器和出网设置。',
-  'proxy-auth': '企业代理要求认证，请检查节点配置。',
+  'proxy-auth': '代理认证失败，请核对代理账号和密码。',
   'proxy-dns': '代理地址解析失败。',
   dns: '域名解析失败。',
   connect: '连接失败。',
@@ -393,7 +393,7 @@ function draw() {
         personal()
           ? detail('运行端网络', row.proxied ? '企业代理' : '请配置代理')
           : detail(
-              row.blocked ? '需重新绑定代理' : '专属代理',
+              row.blocked ? '待补齐专属代理及账密' : '专属代理 · 账密认证',
               `${row.server || '本机'} · ${port}`,
             ),
         detail(`${row.cpus} 核 · ${row.memoryMiB / 1024} GiB`, `并发 ${row.maxRuns}`),
@@ -595,10 +595,42 @@ function act(id, op) {
   });
 }
 const routeChange = () => {
-  const hide = field('route').value !== 'proxy';
-  $('#proxy-field').hidden = hide;
-  field('proxy').disabled = hide;
+  const route = field('route').value;
+  for (const name of ['proxy', 'proxyUser', 'proxyPassword']) {
+    const hide = route === 'keep' || (route === 'rotate' && name === 'proxy');
+    field(name).closest('label').hidden = hide;
+    field(name).disabled = hide;
+    if (hide) field(name).value = '';
+  }
 };
+// Split before inserting clipboard text so the password never appears in the visible URL.
+function splitProxy(text) {
+  const match = /^(https?:\/\/)([^:/?#@]+):([^/?#]*)@([a-z0-9.-]+:\d{1,5})\/?$/i.exec(text.trim());
+  if (!match) return false;
+  try {
+    const username = decodeURIComponent(match[2]);
+    const password = decodeURIComponent(match[3]);
+    if (/[\r\n]/.test(username + password)) return false;
+    field('proxy').value = match[1].toLowerCase() + match[4];
+    field('proxyUser').value = username;
+    field('proxyPassword').value = password;
+    $('#error').textContent = '';
+    return true;
+  } catch {
+    return false;
+  }
+}
+field('proxy').onpaste = (event) => {
+  const text = event.clipboardData.getData('text');
+  if (!text.includes('@')) return;
+  event.preventDefault();
+  if (!splitProxy(text)) {
+    for (const name of ['proxy', 'proxyUser', 'proxyPassword']) field(name).value = '';
+    $('#error').textContent = '无法解析代理链接，请分别填写代理地址、账号和密码。';
+  }
+};
+field('proxy').onchange = () => splitProxy(field('proxy').value);
+dialog.addEventListener('close', () => form.reset());
 const modeChange = () => {
   $('#mode-note').textContent =
     field('mode').value === 'api-key'
@@ -634,7 +666,8 @@ function edit(row) {
     field('server').disabled =
       !!row;
   field('route').options[1].disabled = !row?.proxied || row.blocked;
-  field('route').value = field('route').options[1].disabled ? 'proxy' : 'keep';
+  field('route').options[2].disabled = !row?.proxied;
+  field('route').value = !row?.proxied ? 'proxy' : row.blocked ? 'rotate' : 'keep';
   routeChange();
   modeChange();
   $('#hint').textContent = row
@@ -658,8 +691,12 @@ form.onsubmit = (e) => {
     },
     network: {
       browserProxy: value('browserProxy') || undefined,
-      keepProxy: value('route') === 'keep',
+      keepProxy: value('route') !== 'proxy',
       proxy: value('route') === 'proxy' ? value('proxy') : undefined,
+      auth:
+        value('route') !== 'keep'
+          ? { username: field('proxyUser').value, password: field('proxyPassword').value }
+          : undefined,
     },
   };
   void locked(async () => {

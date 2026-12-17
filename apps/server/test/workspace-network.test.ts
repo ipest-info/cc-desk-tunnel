@@ -52,6 +52,10 @@ test('an HTTPS proxy can reject CONNECT before an endpoint returns a status', as
     throw Object.assign(new Error('curl failed'), { code: 56, stdout: '407:000' });
   })();
   assert.ok(report.status === 'failed' && report.stage === 'proxy-auth');
+  for (const output of ['000:407', '407:000', '407']) {
+    const result = await workspaceProbe(async () => output)();
+    assert.ok(result.status === 'failed' && result.stage === 'proxy-auth');
+  }
   const direct = await workspaceProbe(async () => '000:404')();
   assert.ok(direct.status === 'reachable' && direct.http === 404);
 });

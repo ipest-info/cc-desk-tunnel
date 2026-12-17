@@ -11,6 +11,7 @@ import {
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { pipeline } from 'node:stream/promises';
+import { loadProxy } from './proxy-auth.mjs';
 import { z } from 'zod';
 import { workspaceIdSchema as id } from '../../packages/protocol/src/workspace.ts';
 
@@ -172,7 +173,8 @@ export function serverRegistry(root = '/srv/ccdt-workspaces', demo = false, send
     return {};
   }
   async function run(row, action) {
-    const response = JSON.parse(await send(get(row.server), dir, worker, { row, action }));
+    const auth = ['apply', 'sync'].includes(action) ? loadProxy(root, row) : undefined;
+    const response = JSON.parse(await send(get(row.server), dir, worker, { row, action, auth }));
     if (action === 'credentials')
       return {
         token: z

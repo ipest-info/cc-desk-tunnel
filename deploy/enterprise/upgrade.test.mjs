@@ -49,7 +49,10 @@ test('rollout skips disabled, stopped and absent workspaces and rolls back the o
   );
   for (const row of manifest.employees.slice(2)) {
     row.network = row.id;
-    manifest.networks[row.id] = { proxy: `http://${row.id}.example.com:8888` };
+    manifest.networks[row.id] = {
+      proxy: `http://${row.id}.example.com:8888`,
+      proxyAuth: row.id[0].repeat(32),
+    };
   }
   const saved = plan(manifest);
   manifest.networks.office.proxy = 'https://changed.example.com:8443';

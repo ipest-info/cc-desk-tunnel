@@ -17,14 +17,17 @@ export const probeCommand = [
   '%{http_connect}:%{http_code}',
   'https://api.anthropic.com/',
 ];
+const proxyRejected = /^(?:407:\d{3}|(?:000:)?407)$/;
 export function probeHttp(output: string) {
+  if (proxyRejected.test(output.trim()))
+    throw Object.assign(new Error('Proxy authentication failed'), { stdout: output });
   const match = /^(?:(?:000|2\d\d):)?([1-5]\d\d)$/.exec(output.trim());
   if (!match) throw new Error('No HTTP response');
   return Number(match[1]);
 }
 export function probeFailure(error: unknown) {
   const { code, stdout } = (error ?? {}) as { code?: unknown; stdout?: unknown };
-  if (typeof stdout === 'string' && /^407:\d{3}$/.test(stdout.trim())) return 'proxy-auth';
+  if (typeof stdout === 'string' && proxyRejected.test(stdout.trim())) return 'proxy-auth';
   const failures = {
     5: 'proxy-dns',
     6: 'dns',

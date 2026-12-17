@@ -43,3 +43,5 @@ Desktop.ini
 
 # Private enterprise console accounts and audit records
 *.console.sqlite*
+.proxy-secrets/
+relay-auth.json

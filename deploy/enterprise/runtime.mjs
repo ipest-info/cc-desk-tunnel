@@ -19,6 +19,8 @@ import { workspaceIdSchema, workspaceSchema } from '../../packages/protocol/src/
 import { probeCommand, probeFailure, probeHttp } from '../../apps/server/src/workspace-network.ts';
 import { checkApiKey, saveApiKey } from '../../apps/server/src/credentials.ts';
 
+import { proxyRef, loadProxy, stageProxy, relayReady } from './proxy-auth.mjs';
+
 const docker = promisify(execFile);
 const hostname = z
   .string()
@@ -38,6 +40,7 @@ const proxy = z
 export const template = z.strictObject({
   disabled: z.boolean().optional(),
   proxy: proxy.optional(),
+  proxyAuth: proxyRef.optional(),
   browserProxy: workspaceSchema.shape.browserProxy,
 });
 export const employee = z.strictObject({
@@ -81,8 +84,12 @@ export function plan(input, { legacy = false } = {}) {
     ports.add(port);
     const { disabled, ...route } = networks[network];
     const endpoint = endpoints[index];
-    const blocked = !endpoint || endpoints.indexOf(endpoint) !== endpoints.lastIndexOf(endpoint);
-    if (blocked && !legacy) throw new Error(`Expected a dedicated proxy for ${id}`);
+    const blocked =
+      !route.proxyAuth ||
+      !endpoint ||
+      endpoints.indexOf(endpoint) !== endpoints.lastIndexOf(endpoint);
+    if (blocked && !legacy)
+      throw new Error(`Expected a dedicated proxy with credentials for ${id}`);
     return { ...person, ...(blocked ? { blocked: true } : {}), host: `${id}.${domain}`, ...route };
   });
 }
@@ -108,7 +115,8 @@ export function compose(root, row) {
         cap_drop: ['ALL'],
         security_opt: ['no-new-privileges:true'],
         networks: { private: { aliases: ['egress-only'] }, uplink: {} },
-        environment: { UPSTREAM: row.proxy },
+        environment: { UPSTREAM: row.proxy, PROXY_REVISION: row.proxyAuth },
+        volumes: [`${directory}/relay-auth.json:/run/secrets/proxy.json:ro,Z`],
         ports: [`127.0.0.1:${port}:8787`],
       },
       proxy: {
@@ -159,7 +167,7 @@ function privateKey(root, id) {
 
 // Only a new directory is populated. Publishing it in one rename means an interrupted
 // provisioning cannot later be mistaken for an initialized workspace.
-export function provision(root, row, owner = process.getuid()) {
+export function provision(root, row, owner = process.getuid(), auth = loadProxy(root, row)) {
   const dir = join(root, row.id);
   const json = serialize(row);
   if (existsSync(dir)) {
@@ -170,6 +178,7 @@ export function provision(root, row, owner = process.getuid()) {
   const key = row.mode === 'api-key' ? privateKey(root, row.id) : undefined;
   const staging = mkdtempSync(join(root, '.new-'));
   try {
+    stageProxy(staging, row, auth, owner);
     const data = join(staging, 'data'),
       config = join(staging, 'config');
     for (const path of [data, config, join(data, 'state'), join(data, 'config')])
@@ -267,7 +276,14 @@ function isStopped(stdout) {
   return containers(stdout).every((item) => ['exited', 'created', 'dead'].includes(item.State));
 }
 
-export async function operate(root, rows, action, run = docker, owner = 1000) {
+export async function operate(
+  root,
+  rows,
+  action,
+  run = docker,
+  owner = 1000,
+  credentials = loadProxy,
+) {
   if (!['apply', 'status', 'stop', 'enable', 'check', 'sync', 'revoke'].includes(action))
     throw new Error('Expected apply, status, stop, enable, sync or check');
   if (['stop', 'enable', 'sync'].includes(action) && rows.length !== 1)
@@ -276,7 +292,12 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
     throw new Error('Choose a dedicated absolute workspace root');
   if (
     !['status', 'stop', 'revoke'].includes(action) &&
-    rows.some((row) => row.blocked || !proxy.safeParse(row.proxy).success)
+    rows.some(
+      (row) =>
+        row.blocked ||
+        !proxyRef.safeParse(row.proxyAuth).success ||
+        !proxy.safeParse(row.proxy).success,
+    )
   )
     throw new Error('Dedicated proxy required');
   if (action === 'apply') mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -313,7 +334,9 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
             stage = 'port reserved';
             throw new Error();
           }
-          result.provision = existsSync(directory) ? 'existing' : provision(root, row, owner);
+          result.provision = existsSync(directory)
+            ? 'existing'
+            : provision(root, row, owner, credentials(root, row));
         }
         stage = 'check workspace';
         if (!existsSync(directory) && ['status', 'revoke'].includes(action)) {
@@ -324,7 +347,10 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
         const saved = JSON.parse(readFileSync(join(directory, 'workspace.json'), 'utf8'));
         if (saved.id !== row.id) throw new Error();
         const composePath = join(directory, 'compose.json');
-        const changed = !isDeepStrictEqual(saved, row) || !matches(composePath, compose(root, row));
+        const changed =
+          !relayReady(directory, row) ||
+          !isDeepStrictEqual(saved, row) ||
+          !matches(composePath, compose(root, row));
         if (changed) {
           result.changed = true;
           result.url = `wss://${saved.host}/ws`;
@@ -356,11 +382,13 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
           stage = 'sync';
           const staging = mkdtempSync(join(directory, '.sync-'));
           try {
+            stageProxy(staging, row, credentials(root, row), owner);
             const next = join(staging, 'compose.json');
             writeFileSync(next, serialize(compose(root, row)), { mode: 0o600 });
             writeFileSync(join(staging, 'workspace.json'), serialize(row), { mode: 0o600 });
             await run('docker', [...project, next, 'config', '-q'], options);
-            // A partial publish stays disabled. Both files must match before enable.
+            // A partial publish stays disabled. All files must match before enable.
+            renameSync(join(staging, 'relay-auth.json'), join(directory, 'relay-auth.json'));
             renameSync(next, composePath);
             renameSync(join(staging, 'workspace.json'), join(directory, 'workspace.json'));
           } finally {

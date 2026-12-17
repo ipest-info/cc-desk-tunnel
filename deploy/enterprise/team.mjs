@@ -13,12 +13,15 @@ import {
   lockManifest,
   connectionToken,
 } from './runtime.mjs';
+import { retireProxy, saveProxy, loadProxy, proxyCredentials } from './proxy-auth.mjs';
 import { serverRegistry } from './servers.mjs';
 
 const change = z.strictObject({
   kind: z.enum(['add', 'edit']),
   employee: employee.omit({ network: true }),
-  network: template.omit({ disabled: true }).extend({ keepProxy: z.boolean().optional() }),
+  network: template
+    .omit({ disabled: true, proxyAuth: true })
+    .extend({ keepProxy: z.boolean().optional(), auth: z.unknown().optional() }),
 });
 export class TeamError extends Error {}
 const fail = (code) => {
@@ -41,6 +44,15 @@ export function createTeam({
     const raw = readFileSync(path, 'utf8');
     const data = JSON.parse(raw);
     const rows = plan(data, { legacy: true });
+    if (!demo)
+      for (const row of rows) {
+        if (row.blocked) continue;
+        try {
+          loadProxy(root, row);
+        } catch {
+          row.blocked = true;
+        }
+      }
     return { data, rows, version: revision(raw) };
   }
   let current = read();
@@ -65,7 +77,8 @@ export function createTeam({
     };
   }
   function verify(version) {
-    if (version !== current.version || (!demo && read().version !== version)) fail('stale');
+    if (version !== current.version || (!demo && revision(readFileSync(path, 'utf8')) !== version))
+      fail('stale');
   }
   function acquire() {
     if (demo) return;
@@ -91,10 +104,22 @@ export function createTeam({
         fail('immutable');
       if (server && !servers.has(server)) fail('server');
       if (data.employees.some((e) => e.id !== id && e.port === port)) fail('port');
-      const { keepProxy, ...network } = edit.network;
+      const { keepProxy, auth, ...network } = edit.network;
       if (keepProxy) {
         if (!old || network.proxy) fail('invalid');
-        network.proxy = data.networks[old.network]?.proxy;
+        const previous = current.rows[index];
+        network.proxy = previous.proxy;
+        if (auth === undefined) {
+          if (previous.blocked) fail('proxy-required');
+          network.proxyAuth = previous.proxyAuth;
+          if (!demo) {
+            try {
+              loadProxy(root, previous);
+            } catch {
+              fail('proxy-required');
+            }
+          }
+        }
       }
       if (!network.proxy) fail('proxy-required');
       const used = data.employees.filter((e) => e.id !== id);
@@ -105,6 +130,10 @@ export function createTeam({
         })
       )
         fail('proxy-used');
+      if (!network.proxyAuth) {
+        if (!proxyCredentials.safeParse(auth).success) fail('proxy-required');
+        network.proxyAuth = randomBytes(16).toString('hex');
+      }
       let key = old?.network ?? id;
       if (used.some((e) => e.network === key)) {
         key = id;
@@ -122,19 +151,33 @@ export function createTeam({
       } catch {
         fail('invalid');
       }
-      await beforeSave?.(edit.kind, id);
-      const raw = JSON.stringify(data, null, 2) + '\n';
-      if (!demo) {
-        const tmp = path + '.' + randomBytes(10).toString('hex') + '.tmp';
-        try {
-          writeFileSync(tmp, raw, { mode: 0o600, flag: 'wx', flush: true });
-          verify(version);
-          renameSync(tmp, path);
-        } finally {
-          rmSync(tmp, { force: true });
+      let pending;
+      try {
+        if (!demo && auth !== undefined) pending = saveProxy(root, { id, ...network }, auth);
+        await beforeSave?.(edit.kind, id);
+        const raw = JSON.stringify(data, null, 2) + '\n';
+        if (!demo) {
+          const tmp = path + '.' + randomBytes(10).toString('hex') + '.tmp';
+          try {
+            writeFileSync(tmp, raw, { mode: 0o600, flag: 'wx', flush: true });
+            verify(version);
+            renameSync(tmp, path);
+          } finally {
+            rmSync(tmp, { force: true });
+          }
         }
+        pending = undefined;
+        const previous = current.rows[index];
+        if (
+          !demo &&
+          previous?.proxyAuth &&
+          !rows.some((row) => row.proxyAuth === previous.proxyAuth)
+        )
+          retireProxy(root, previous);
+        current = { data, rows, version: revision(raw) };
+      } finally {
+        if (pending) rmSync(pending, { force: true });
       }
-      current = { data, rows, version: revision(raw) };
       return list();
     } finally {
       release?.();

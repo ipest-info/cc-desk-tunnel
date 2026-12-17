@@ -1,10 +1,12 @@
 import { memoryDatabase } from './postgres.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, copyFileSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, mkdtempSync, copyFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAccess } from './access.mjs';
+import { saveProxy } from './proxy-auth.mjs';
+import { plan } from './runtime.mjs';
 import { createTeam } from './team.mjs';
 import { startAdmin } from './admin.mjs';
 
@@ -15,6 +17,9 @@ function fixture(t, demo = false) {
   const file = join(root, 'team.json');
   copyFileSync(new URL('workspaces.example.json', import.meta.url), file);
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  if (!demo)
+    for (const row of plan(JSON.parse(readFileSync(file))))
+      saveProxy(root, row, { username: 'user', password: 'pass' });
   return createTeam({ file, root, demo, run: async () => [{ status: 'healthy' }] });
 }
 async function serve(t, team, database) {
@@ -57,7 +62,10 @@ test('one-time setup persists accounts and audit across console restarts but nev
   await api('/edit', token, {
     kind: 'add',
     employee: { id: 'new-env', port: 18222, mode: 'terminal' },
-    network: { proxy: 'https://example.invalid:8001' },
+    network: {
+      proxy: 'https://example.invalid:8001',
+      auth: { username: 'demo-user', password: 'test-only' },
+    },
   });
   await api('/apply/alice', token);
   await new Promise((resolve) => server.close(resolve));
@@ -80,7 +88,16 @@ test('one-time setup persists accounts and audit across console restarts but nev
   assert.equal(result.events[2].id, 'alice');
   assert.equal(result.events[2].status, 'healthy');
   const persisted = JSON.stringify((await database.query('SELECT * FROM ccdt_accounts')).rows);
-  for (const value of [setup, token, code, password, 'example.invalid', 'proxy.example.com']) {
+  for (const value of [
+    setup,
+    token,
+    code,
+    password,
+    'demo-user',
+    'test-only',
+    'example.invalid',
+    'proxy.example.com',
+  ]) {
     assert.ok(!JSON.stringify(result).includes(value));
     assert.ok(!persisted.includes(value));
   }

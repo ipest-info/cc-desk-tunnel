@@ -67,6 +67,10 @@ test('demo edits, applies and restores a single employee, including its dedicate
     await expect(form.getByLabel('节点端口')).toHaveValue('18003');
     await form.getByLabel('环境编号').fill('carol');
     await form.locator('[name=proxy]').fill('https://carol.example.com:3128');
+    await click('保存环境', form);
+    await expect(form).toBeVisible();
+    await form.getByLabel('代理账号').fill('carol-user');
+    await form.getByLabel('代理密码').fill('fake-pass');
     await save();
     await expect(person).toContainText('未开通');
     await click('开通', person);
@@ -90,6 +94,7 @@ test('demo edits, applies and restores a single employee, including its dedicate
     await click('编辑', person);
     await expect(form.locator('[name=route]')).toHaveValue('keep');
     await expect(form.locator('[name=proxy]')).toHaveValue('');
+    await expect(form.locator('[name=proxyPassword]')).toHaveValue('');
     await form.getByLabel('RoxyBrowser').fill('Office B');
     await save();
     await page.setViewportSize({ width: 390, height: 800 });
@@ -295,7 +300,14 @@ test('register a node and bind an environment to its dedicated route', async ({ 
     await click('新增环境');
     await page.locator('[name=server]').selectOption('node-01');
     await page.locator('#person [name=id]').fill('east');
-    await page.locator('[name=proxy]').fill('http://east.example.org:8080');
+    await page.locator('[name=proxy]').evaluate((input) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text', 'http://east-user:a%40b%3Ac@east.example.org:8080');
+      input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, cancelable: true }));
+    });
+    await expect(page.locator('[name=proxy]')).toHaveValue('http://east.example.org:8080');
+    await expect(page.locator('[name=proxyUser]')).toHaveValue('east-user');
+    await expect(page.locator('[name=proxyPassword]')).toHaveValue('a@b:c');
     await click('保存环境');
     await expect(page.locator('#rows')).toContainText('node-01');
     await click('服务器管理');
