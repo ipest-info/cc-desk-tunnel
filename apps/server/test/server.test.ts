@@ -2060,7 +2060,6 @@ test('withdrawing a message that already went out reports it gone', async (t) =>
 // the rest of the configuration: a workspace behind the gateway answered its page with an empty 404 before.
 test('a managed workspace started from its environment opens its Web entry at the gateway root', async (t) => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ccdt-managed-web-'));
-  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
   const web = join(dataDir, 'web');
   mkdirSync(web);
   writeFileSync(join(web, 'index.html'), '<!doctype html><title>CCDT</title>');
@@ -2085,7 +2084,11 @@ test('a managed workspace started from its environment opens its Web entry at th
     graceMs: 0,
   });
   const url = new URL(await server.listen(0));
-  t.after(() => server.close());
+  // Closed first: Windows does not remove a directory whose files the server still holds.
+  t.after(async () => {
+    await server.close();
+    rmSync(dataDir, { recursive: true, force: true });
+  });
   const [response] = await once(
     httpGet({
       host: url.hostname,
@@ -2108,7 +2111,12 @@ test('a managed workspace started from its environment opens its Web entry at th
 for (const mode of ['terminal', 'api-key'] as const) {
   test(`managed ${mode} workspace enforces its authorization boundary`, async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'ccdt-managed-'));
-    t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+    let close = async () => {};
+    // After hooks run in the order they were added: the server is closed before its directory is removed.
+    t.after(async () => {
+      await close();
+      rmSync(dataDir, { recursive: true, force: true });
+    });
     const workspace = { id: 'alice', mode, network: 'direct' as const };
     const options = {
       token,
@@ -2128,10 +2136,10 @@ for (const mode of ['terminal', 'api-key'] as const) {
     }
     const server = createProxyServer(options);
     const client = new Client(await server.listen(0));
-    t.after(async () => {
+    close = async () => {
       client.socket.terminate();
       await server.close();
-    });
+    };
     const ready = await client.open();
     assert.ok(ready.type === 'ready');
     assert.deepEqual(ready.workspace, workspace);
