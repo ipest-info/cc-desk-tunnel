@@ -786,12 +786,16 @@ export type Resources = {
       reconnecting: '连接断开，正在重连……';
     };
     mismatch: {
+      release: '{{version}}（协议 {{protocol}}）';
       question: '这个 ccdt 是 {{version}}，服务端是 {{service}}，两边要同一版本才能连接。';
       switch: '把 ccdt 换成 {{version}}';
       upgrade: '升级服务端，再把 ccdt 换成同一版本';
       later: '暂不升级';
       again: '重新运行 ccdt 即可接着用。';
       howTo: '这个 ccdt 是 {{version}}，服务端是 {{service}}：运行 ccdt upgrade 升级，或安装与服务端相同版本的 ccdt：{{page}}';
+      sameNumber: '这个 ccdt 是 {{version}}，服务端是 {{service}}：版本号相同，协议不同，其中一方是用两次发布之间的源码构建的。';
+      serviceBuilt: '发布页上这个版本号的 ccdt 与服务端协议不同：在服务端所用的那份代码里运行 npm run package:cli，安装打出的 ccdt。';
+      selfBuilt: '这个 ccdt 是用两次发布之间的源码构建的：安装 {{version}} 正式版的 ccdt：{{page}}，或用服务端所用的那份代码重新打包。';
     };
     next: {
       plan: 'Claude 写好了计划，等待批准：\n{{plan}}';
@@ -6020,12 +6024,16 @@ export type Messages = {
   'cli:standby.browser': Record<string, never>;
   'cli:standby.keys': Record<string, never>;
   'cli:standby.reconnecting': Record<string, never>;
+  'cli:mismatch.release': { version: Value; protocol: Value };
   'cli:mismatch.question': { version: Value; service: Value };
   'cli:mismatch.switch': { version: Value };
   'cli:mismatch.upgrade': Record<string, never>;
   'cli:mismatch.later': Record<string, never>;
   'cli:mismatch.again': Record<string, never>;
   'cli:mismatch.howTo': { version: Value; service: Value; page: Value };
+  'cli:mismatch.sameNumber': { version: Value; service: Value };
+  'cli:mismatch.serviceBuilt': Record<string, never>;
+  'cli:mismatch.selfBuilt': { version: Value; page: Value };
   'cli:next.plan': { plan: Value };
   'cli:next.approval': { tool: Value; input: Value };
   'cli:next.approvalSafety': { tool: Value; input: Value };

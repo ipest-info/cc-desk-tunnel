@@ -24,10 +24,11 @@ import { target } from '../src/main.mjs';
 import { RESTORE, relay, standby } from '../src/terminal.mjs';
 import { readKeys } from '../src/keys.mjs';
 import { fit } from '../src/picker.mjs';
-import { packageName } from '../src/runtime.mjs';
+import { packageName, releasePage, version } from '../src/runtime.mjs';
 import { protect, reveal, revealLater } from '../src/secret.mjs';
 import { choices, entries, parse, readRemote, save, shown } from '../src/settings.mjs';
 import { download, install } from '../src/upgrade.mjs';
+import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
 import { ccdtProcess } from './fixtures/ccdt.mjs';
 import { selfSignedService } from './fixtures/self-signed-service.mjs';
 
@@ -477,6 +478,49 @@ test('ccdt login to a self-signed service without a fingerprint says to give one
   const pinned = await login('--fingerprint', service.fingerprint);
   assert.equal(pinned.status, 0, pinned.stderr);
   assert.match(pinned.stderr, /已登录 wss:\/\/127\.0\.0\.1:\d+\/ws（服务端版本 0\.3\.25）/);
+});
+
+// A build between two releases carries the number of the last one, so the numbers alone may read the same on both
+// sides: the protocols are said beside them, where the service says its own.
+test('a refused version is said with the protocols of both sides, and the same number with how to build', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'ccdt-mismatch-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = ccdtProcess(t);
+  const login = async (refusal) => {
+    const service = await selfSignedService(t, refusal);
+    return run(
+      ['login', service.url, '--fingerprint', service.fingerprint, '--token-stdin', '--no-save'],
+      {
+        input: 's'.repeat(32),
+        env: {
+          CCDT_CONFIG_DIR: join(root, 'cli'),
+          APPDATA: join(root, 'appdata'),
+          XDG_CONFIG_HOME: root,
+        },
+      },
+    );
+  };
+  const mine = `这个 ccdt 是 ${version}（协议 ${PROTOCOL_VERSION}）`;
+
+  const built = await login({ service: version, protocol: PROTOCOL_VERSION + 1 });
+  assert.equal(built.status, 1);
+  assert.ok(
+    built.stderr.includes(
+      `${mine}，服务端是 ${version}（协议 ${PROTOCOL_VERSION + 1}）：版本号相同，协议不同`,
+    ),
+    built.stderr,
+  );
+  assert.match(built.stderr, /npm run package:cli/);
+  assert.doesNotMatch(built.stderr, /运行 ccdt upgrade 升级/);
+
+  const old = await login({ service: '0.3.20' });
+  assert.equal(old.status, 1);
+  assert.ok(old.stderr.includes(`${mine}，服务端是 0.3.20：运行 ccdt upgrade 升级`), old.stderr);
+  assert.ok(old.stderr.includes(releasePage('0.3.20')), old.stderr);
+
+  const newer = await login({ service: '9.9.9', protocol: 99 });
+  assert.equal(newer.status, 1);
+  assert.ok(newer.stderr.includes(`${mine}，服务端是 9.9.9（协议 99）`), newer.stderr);
 });
 
 test('reading keys leaves the input open for the terminal shown next', async () => {
