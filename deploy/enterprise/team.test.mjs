@@ -1,11 +1,22 @@
-import { saveProxy } from './proxy-auth.mjs';
+import { loadProxy, saveProxy } from './proxy-auth.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  symlinkSync,
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { startAdmin } from './admin.mjs';
@@ -60,7 +71,10 @@ test('editable manifest persists validated public changes and rejects stale edit
   for (const proxy of ['http://name:secret@office:80', 'socks://host:80', 'http://office:0'])
     await invalid({ ...edit, network: { proxy } }, 'invalid');
   await invalid({ ...edit, network: {} }, 'proxy-required');
-  await invalid({ ...edit, network: { proxy: 'https://PROXY.example.com:8443' } }, 'proxy-used');
+  await invalid(
+    { ...edit, network: { proxy: 'https://PROXY.example.com:8443' } },
+    'proxy-required',
+  );
   const changed = await team.update(saved.version, {
     ...edit,
     employee: { ...carol, memoryMiB: 4096 },
@@ -255,7 +269,7 @@ test(
   },
 );
 
-test('legacy shared and direct routes are blocked until individually repaired', async (t) => {
+test('legacy direct routes are blocked until individually repaired', async (t) => {
   const config = setup(t);
   const manifest = JSON.parse(read(config.file));
   delete manifest.networks.office.proxy;
@@ -342,5 +356,137 @@ test(
     await exec('stop');
     rmSync(secret);
     assert.equal((await exec('enable')).status, 'failed');
+  },
+);
+
+test(
+  'shared endpoints count bindings, not credentials, and secrets survive source deletion',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const config = setup(t);
+    const team = createTeam(config);
+    const first = await team.update(team.list().version, add);
+    const employee = { id: 'dana', port: 18004, mode: 'terminal' };
+    const reuse = { kind: 'add', employee, network: { reuseFrom: 'carol' } };
+    for (const network of [
+      { reuseFrom: 'alice' },
+      { reuseFrom: 'missing' },
+      { reuseFrom: 'carol', auth: add.network.auth },
+      { reuseFrom: 'carol', proxy: add.network.proxy },
+      { reuseFrom: 'carol', keepProxy: true },
+    ]) {
+      await assert.rejects(team.update(first.version, { ...reuse, network }), TeamError);
+    }
+    const saved = await team.update(first.version, reuse);
+    assert.deepEqual(
+      saved.rows.slice(2).map((r) => r.proxyCount),
+      [2, 2],
+    );
+    assert.deepEqual(team.proxyCount(saved.version, { id: 'dana', reuseFrom: 'carol' }), {
+      current: 2,
+      after: 2,
+    });
+    assert.deepEqual(team.proxyCount(saved.version, { proxy: 'http://CAROL.example.com:3128' }), {
+      current: 2,
+      after: 3,
+    });
+    assert.deepEqual(team.proxyCount(saved.version, { proxy: 'https://carol.example.com:3128' }), {
+      current: 0,
+      after: 1,
+    });
+    assert.doesNotMatch(JSON.stringify(saved), /test-only|demo-user|carol.example.com|proxyAuth/);
+    const [, , source, copy] = plan(JSON.parse(read(config.file)));
+    assert.notEqual(source.proxyAuth, copy.proxyAuth);
+    assert.deepEqual(loadProxy(config.root, copy), add.network.auth);
+    const manual = await team.update(saved.version, {
+      ...add,
+      employee: { ...employee, id: 'elliot', port: 18005 },
+      network: {
+        proxy: 'http://CAROL.example.com:3128',
+        auth: { username: 'other', password: 'another' },
+      },
+    });
+    assert.deepEqual(
+      manual.rows.slice(2).map((r) => r.proxyCount),
+      [3, 3, 3],
+    );
+    const remove = { id: 'carol', confirm: 'carol' };
+    await assert.rejects(team.remove(saved.version, remove, assert.fail), problem('stale'));
+    await team.remove(manual.version, remove, async (id) => assert.equal(id, 'carol'));
+    assert.throws(() => loadProxy(config.root, source));
+    assert.deepEqual(loadProxy(config.root, copy), add.network.auth);
+    const remaining = createTeam(config).list();
+    assert.deepEqual(
+      remaining.rows.slice(2).map((r) => r.proxyCount),
+      [2, 2],
+    );
+    const moved = await team.update(remaining.version, {
+      kind: 'edit',
+      employee,
+      network: { ...add.network, proxy: 'http://different.example.com:3128' },
+    });
+    assert.deepEqual(
+      moved.rows.slice(2).map((r) => r.proxyCount),
+      [1, 1],
+    );
+  },
+);
+
+test(
+  'removal requires a disabled, stopped project and archives only its data and preloaded key',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const config = setup(t);
+    const calls = [];
+    let state = 'running';
+    const docker = async (_, args) => {
+      calls.push(args);
+      if (args.includes('down') && state === 'broken') throw new Error('unavailable');
+      return { stdout: state === 'running' ? '[{"State":"running"}]' : '[]' };
+    };
+    const team = createTeam({
+      ...config,
+      run: (root, rows, op) => operate(root, rows, op, docker, process.getuid()),
+    });
+    const { version } = await team.update(team.list().version, add);
+    const remove = (cleanup = assert.fail) =>
+      team.remove(version, { id: 'carol', confirm: 'carol' }, cleanup);
+    await team.execute('carol', 'apply', version);
+    await assert.rejects(remove(), problem('stop first'));
+    await team.execute('carol', 'stop', version);
+    await assert.rejects(remove(), problem('stop first'));
+    assert.ok(!calls.some((args) => args.includes('down')));
+    state = 'broken';
+    await assert.rejects(remove(), problem('remove'));
+    assert.equal(team.list().version, version);
+    state = 'exited';
+    mkdirSync(join(config.root, 'keys'));
+    writeFileSync(join(config.root, 'keys', 'carol'), 'key-file');
+    writeFileSync(join(config.root, 'keys', 'bob'), 'other');
+    await assert.rejects(
+      remove(async () => {
+        throw new Error('database failure');
+      }),
+      /database failure/,
+    );
+    assert.equal(team.list().version, version);
+    await remove(async () => {});
+    assert.equal(team.list().rows.length, 2);
+    const archived = readdirSync(config.root).find((name) => name.startsWith('.deleted-carol-'));
+    assert.equal(statSync(join(config.root, archived)).mode & 0o777, 0o700);
+    assert.equal(read(join(config.root, archived, 'api-key')), 'key-file');
+    assert.equal(read(join(config.root, 'keys', 'bob')), 'other');
+    assert.equal(
+      JSON.parse(read(join(config.root, archived, 'workspace', 'workspace.json'))).id,
+      'carol',
+    );
+    assert.ok(
+      !existsSync(join(config.root, 'carol')) && !existsSync(join(config.root, 'keys', 'carol')),
+    );
+    symlinkSync(join(config.root, archived, 'workspace'), join(config.root, 'alice'));
+    await assert.rejects(
+      team.remove(team.list().version, { id: 'alice', confirm: 'alice' }, assert.fail),
+      problem('remove'),
+    );
   },
 );

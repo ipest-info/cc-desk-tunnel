@@ -110,6 +110,17 @@ async function openAccess(team, now, db, close) {
       return budget(id, tx);
     });
   }
+  // Clear any stale bindings on creation too, including after an interrupted deletion.
+  function clearWorkspace(id) {
+    return transaction(async (tx) => {
+      await tx.query(
+        'UPDATE ccdt_accounts SET generation=generation+1 WHERE name IN (SELECT name FROM ccdt_grants WHERE workspace=$1)',
+        [id],
+      );
+      await tx.query('DELETE FROM ccdt_grants WHERE workspace=$1', [id]);
+      await tx.query('DELETE FROM ccdt_budgets WHERE id=$1', [id]);
+    });
+  }
   async function grants(name, tx = db) {
     return (
       await tx.query('SELECT workspace FROM ccdt_grants WHERE name=$1 ORDER BY workspace', [name])
@@ -295,6 +306,7 @@ async function openAccess(team, now, db, close) {
     budgets,
     budget,
     setBudget,
+    clearWorkspace,
     record,
     begin,
     events,

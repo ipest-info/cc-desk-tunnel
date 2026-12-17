@@ -9,6 +9,7 @@ import {
   template,
   plan,
   preview,
+  proxyOrigin,
   operate,
   lockManifest,
   connectionToken,
@@ -21,7 +22,11 @@ const change = z.strictObject({
   employee: employee.omit({ network: true }),
   network: template
     .omit({ disabled: true, proxyAuth: true })
-    .extend({ keepProxy: z.boolean().optional(), auth: z.unknown().optional() }),
+    .extend({
+      reuseFrom: workspaceIdSchema.optional(),
+      keepProxy: z.boolean().optional(),
+      auth: z.unknown().optional(),
+    }),
 });
 export class TeamError extends Error {}
 const fail = (code) => {
@@ -88,6 +93,73 @@ export function createTeam({
       fail(error.code === 'EEXIST' ? 'busy' : 'file');
     }
   }
+  function publish(version, data, rows, index) {
+    const raw = JSON.stringify(data, null, 2) + '\n';
+    if (!demo) {
+      const tmp = path + '.' + randomBytes(10).toString('hex') + '.tmp';
+      try {
+        writeFileSync(tmp, raw, { mode: 0o600, flag: 'wx', flush: true });
+        verify(version);
+        renameSync(tmp, path);
+      } finally {
+        rmSync(tmp, { force: true });
+      }
+    }
+
+    const previous = current.rows[index];
+    if (!demo && previous?.proxyAuth && !rows.some((row) => row.proxyAuth === previous.proxyAuth))
+      retireProxy(root, previous);
+    current = { data, rows, version: revision(raw) };
+  }
+  function proxyCount(version, input) {
+    verify(version);
+    const parsed = z
+      .strictObject({
+        id: workspaceIdSchema.optional(),
+        proxy: template.shape.proxy,
+        reuseFrom: workspaceIdSchema.optional(),
+      })
+      .safeParse(input);
+    if (!parsed.success) fail('invalid');
+    const { id, proxy, reuseFrom } = parsed.data;
+    if (!!proxy === !!reuseFrom) fail('invalid');
+    const origin = proxyOrigin(proxy ?? current.rows.find((row) => row.id === reuseFrom)?.proxy);
+    if (!origin) fail('invalid');
+    const matches = current.rows.filter((row) => proxyOrigin(row.proxy) === origin);
+    return { current: matches.length, after: 1 + matches.filter((row) => row.id !== id).length };
+  }
+  async function remove(version, input, cleanup) {
+    const parsed = z
+      .strictObject({ id: workspaceIdSchema, confirm: workspaceIdSchema })
+      .safeParse(input);
+    if (!parsed.success || input.id !== input.confirm || typeof cleanup !== 'function')
+      fail('invalid');
+    const { id } = parsed.data;
+    const release = acquire();
+    try {
+      verify(version);
+      const index = current.rows.findIndex((row) => row.id === id);
+      if (index < 0) fail('missing');
+      const data = structuredClone(current.data);
+      const [old] = data.employees.splice(index, 1);
+      if (!data.employees.some((row) => row.network === old.network))
+        delete data.networks[old.network];
+      const rows = plan(data, { legacy: true });
+      const [result] = await perform(id, 'remove', version);
+      if (result.status !== 'removed')
+        fail(
+          result.stage === 'stop first'
+            ? 'stop first'
+            : result.stage === 'server'
+              ? 'server'
+              : 'remove',
+        );
+      await cleanup(id);
+      publish(version, data, rows, index);
+    } finally {
+      release?.();
+    }
+  }
   async function update(version, input, beforeSave) {
     const parsed = change.safeParse(input);
     if (!parsed.success) fail('invalid');
@@ -112,7 +184,22 @@ export function createTeam({
         (httpsPort && (usedPorts.has(httpsPort) || [port, 17890, 15432].includes(httpsPort)))
       )
         fail('port');
-      const { keepProxy, auth, ...network } = edit.network;
+      const { keepProxy, reuseFrom, auth: supplied, ...network } = edit.network;
+      let auth = supplied;
+      if (reuseFrom) {
+        if (reuseFrom === id || keepProxy || supplied !== undefined || network.proxy)
+          fail('invalid');
+        const source = current.rows.find((row) => row.id === reuseFrom);
+        if (!source?.proxy || source.blocked) fail('proxy-required');
+        network.proxy = source.proxy;
+        if (!demo) {
+          try {
+            auth = loadProxy(root, source);
+          } catch {
+            fail('proxy-required');
+          }
+        }
+      }
       if (keepProxy) {
         if (!old || network.proxy) fail('invalid');
         const previous = current.rows[index];
@@ -131,15 +218,9 @@ export function createTeam({
       }
       if (!network.proxy) fail('proxy-required');
       const used = data.employees.filter((e) => e.id !== id);
-      if (
-        used.some((e) => {
-          const route = data.networks[e.network].proxy;
-          return route && new URL(route).origin === new URL(network.proxy).origin;
-        })
-      )
-        fail('proxy-used');
       if (!network.proxyAuth) {
-        if (!proxyCredentials.safeParse(auth).success) fail('proxy-required');
+        if (!(demo && reuseFrom) && !proxyCredentials.safeParse(auth).success)
+          fail('proxy-required');
         network.proxyAuth = randomBytes(16).toString('hex');
       }
       let key = old?.network ?? id;
@@ -163,26 +244,8 @@ export function createTeam({
       try {
         if (!demo && auth !== undefined) pending = saveProxy(root, { id, ...network }, auth);
         await beforeSave?.(edit.kind, id);
-        const raw = JSON.stringify(data, null, 2) + '\n';
-        if (!demo) {
-          const tmp = path + '.' + randomBytes(10).toString('hex') + '.tmp';
-          try {
-            writeFileSync(tmp, raw, { mode: 0o600, flag: 'wx', flush: true });
-            verify(version);
-            renameSync(tmp, path);
-          } finally {
-            rmSync(tmp, { force: true });
-          }
-        }
+        publish(version, data, rows, index);
         pending = undefined;
-        const previous = current.rows[index];
-        if (
-          !demo &&
-          previous?.proxyAuth &&
-          !rows.some((row) => row.proxyAuth === previous.proxyAuth)
-        )
-          retireProxy(root, previous);
-        current = { data, rows, version: revision(raw) };
       } finally {
         if (pending) rmSync(pending, { force: true });
       }
@@ -192,6 +255,7 @@ export function createTeam({
     }
   }
   async function execute(id, op, version) {
+    if (op === 'remove') fail('invalid');
     const release = ['status', 'check'].includes(op) ? undefined : acquire();
     try {
       return await perform(id, op, version);
@@ -203,10 +267,15 @@ export function createTeam({
     verify(version);
     const row = current.rows.find((item) => item.id === id);
     if (!row) fail('missing');
-    if (row.blocked && !['stop', 'status', 'revoke'].includes(op)) fail('proxy-required');
+    if (row.blocked && !['stop', 'status', 'revoke', 'remove'].includes(op)) fail('proxy-required');
     let result;
     if (demo) {
       const active = deployments.get(id);
+      if (op === 'remove') {
+        if (active && !active.paused) fail('stop first');
+        deployments.delete(id);
+        return [{ status: 'removed' }];
+      }
       const changed = !!active && !isDeepStrictEqual(row, active.row);
       if (op === 'apply' && !active) deployments.set(id, { row, paused: false });
       else if (op === 'revoke') {
@@ -229,7 +298,8 @@ export function createTeam({
     } else {
       [result] = await run(root, [row], op);
     }
-    if (row.blocked) result = { ...result, changed: true, stage: 'proxy-required' };
+    if (row.blocked && op !== 'remove')
+      result = { ...result, changed: true, stage: 'proxy-required' };
     return [result];
   }
   function demoState(id) {
@@ -256,5 +326,17 @@ export function createTeam({
       release?.();
     }
   }
-  return { file: path, root, demo, demoState, list, update, execute, credentials, servers };
+  return {
+    file: path,
+    root,
+    demo,
+    demoState,
+    list,
+    update,
+    remove,
+    proxyCount,
+    execute,
+    credentials,
+    servers,
+  };
 }

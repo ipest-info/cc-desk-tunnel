@@ -33,7 +33,7 @@ export function portal({ node, button, detail, request, locked, draw, message, g
         $('#client-title').textContent = row.id + ' · 客户端参数';
         $('#secret-note').textContent = demo
           ? '演示参数不能用于真实连接。'
-          : '连接凭据等同于环境访问权限，请勿转发。';
+          : '连接凭据等同于工作空间访问权限，请勿转发。';
         function field(label, value, secret = false) {
           const line = node('div', '', 'client-param');
           const text = node('label', label);
@@ -105,7 +105,7 @@ export function portal({ node, button, detail, request, locked, draw, message, g
       const block = node('article', '', 'server-row');
       block.append(
         detail(id, user ? 'SSH · 公钥认证' : '管理节点'),
-        detail(user ? `${user}@${host}:${port}` : host, `${count} 个环境`),
+        detail(user ? `${user}@${host}:${port}` : host, `${count} 个工作空间`),
       );
       const actions = node('div', '', 'buttons');
       if (user)
@@ -121,7 +121,7 @@ export function portal({ node, button, detail, request, locked, draw, message, g
                 kind !== 'test' &&
                 !confirm(
                   kind === 'prepare'
-                    ? `向 ${id} 传输企业镜像并安装管理程序？不会重启运行中的环境。`
+                    ? `向 ${id} 传输企业镜像并安装管理程序？不会重启运行中的工作空间。`
                     : `移除 ${id} 的管理记录？请另行撤销远端部署公钥。`,
                 )
               )

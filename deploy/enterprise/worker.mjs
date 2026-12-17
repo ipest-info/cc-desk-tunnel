@@ -5,7 +5,7 @@ if (process.argv[2] !== 'check') {
   const root = '/srv/ccdt-workspaces';
   const { row, action, auth } = JSON.parse(readFileSync(0, 'utf8'));
   const { host, proxy, proxyAuth, browserProxy, blocked, ...employee } = row;
-  const allowLegacy = ['stop', 'status', 'revoke'].includes(action);
+  const allowLegacy = ['stop', 'status', 'revoke', 'remove'].includes(action);
   const [validated] = plan(
     {
       domain: employee.httpsPort ? host.split(':')[0] : host.slice(employee.id.length + 1),

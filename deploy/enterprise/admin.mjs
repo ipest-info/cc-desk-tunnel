@@ -46,6 +46,7 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       ['/', ['admin.html', 'text/html']],
 
       ['/console.css', ['console.css', 'text/css']],
+      ['/help.js', ['help.js', 'text/javascript']],
       ['/portal.js', ['portal.js', 'text/javascript']],
       ['/admin.js', ['admin.js', 'text/javascript']],
       ['/usage.js', ['usage.js', 'text/javascript']],
@@ -87,7 +88,11 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       let body;
       if (
         auth ||
-        (post && access && ['/edit', '/accounts', '/budget', '/servers'].includes(req.url))
+        (post &&
+          access &&
+          ['/edit', '/remove', '/proxy-count', '/accounts', '/budget', '/servers'].includes(
+            req.url,
+          ))
       ) {
         if (req.headers['content-type'] !== 'application/json') return reply(415);
         const chunks = [];
@@ -153,6 +158,8 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
         await access.record(actor, 'permission', '—', 'denied');
         return reply(403);
       }
+      if (access && req.url === '/proxy-count')
+        return reply(200, team.proxyCount(req.headers['if-match'], body));
       if (access && req.url === '/budget') {
         const budget = await access.setBudget(actor, body, req.headers['if-match']);
         return reply(200, { budget, events: await access.events() });
@@ -194,19 +201,22 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       }
 
       const version = employee ? team.list().version : req.headers['if-match'];
-      if (access && req.url === '/edit') {
+      if (access && ['/edit', '/remove'].includes(req.url)) {
         let finish;
         try {
-          if (port && [port, 15432].includes(body?.employee?.port))
-            throw new TeamError('port reserved');
-          await team.update(version, body, async (kind, id, employees) => {
-            const records = await Promise.all(
-              employees
-                ? employees.map((employee) => access.begin(actor, kind, `${employee} → ${id}`))
-                : [access.begin(actor, kind, id)],
-            );
-            finish = (status) => Promise.all(records.map((record) => record(status)));
-          });
+          if (req.url === '/remove') {
+            if (!team.list().rows.some((row) => row.id === body?.id))
+              throw new TeamError('missing');
+            finish = await access.begin(actor, 'remove', body.id);
+            await team.remove(version, body, access.clearWorkspace);
+          } else {
+            if (port && [port, 15432].includes(body?.employee?.port))
+              throw new TeamError('port reserved');
+            await team.update(version, body, async (kind, id) => {
+              finish = await access.begin(actor, kind, id);
+              if (kind === 'add') await access.clearWorkspace(id);
+            });
+          }
         } catch (error) {
           if (finish) await finish('failed');
           else await access.record(actor, 'change', '—', 'failed');

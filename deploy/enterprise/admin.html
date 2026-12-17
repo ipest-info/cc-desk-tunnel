@@ -83,22 +83,7 @@
             <path
               d="M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4q6 3 0 6M17 13q5 1 5 7"
             /></svg
-          >环境管理
-        </button>
-        <button data-tab="workspaces">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          >
-            <path d="M3 4h18v13H3zM8 21h8M12 17v4M6 8l3 2-3 2M12 12h4" /></svg
-          >工作空间
+          ><span id="workspace-label">工作空间管理</span>
         </button>
         <button data-tab="servers">
           <svg
@@ -190,6 +175,8 @@
             <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg
           >用户管理
         </button>
+        <button data-tab="downloads"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>客户端下载</button>
+        <button data-tab="help"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 2v2"/></svg>帮助中心</button>
       </nav>
       <div class="content">
         <div class="heading">
@@ -197,7 +184,7 @@
             <h1>员工工作空间</h1>
             <p id="notice" role="status">正在读取开通清单…</p>
           </div>
-          <button id="add" class="primary" hidden>新增环境</button>
+          <button id="add" class="primary" hidden>新增工作空间</button>
         </div>
         <section aria-label="资源分配" id="summary"></section>
         <section id="capacity" hidden aria-label="资源与费用概览"></section>
@@ -208,8 +195,8 @@
             <option value="missing">数据待核实</option></select
           ><input
             type="search"
-            placeholder="搜索环境或服务器"
-            aria-label="搜索环境或服务器"
+            placeholder="搜索工作空间或服务器"
+            aria-label="搜索工作空间或服务器"
           /><select id="filter" aria-label="筛选状态">
             <option value="all">全部状态</option>
             <option value="healthy">服务健康</option>
@@ -235,7 +222,7 @@
       <label class="wide">目标机 Ed25519 主机公钥<input name="hostKey" required placeholder="ssh-ed25519 AAAA…"/><small>通过可信终端读取 /etc/ssh/ssh_host_ed25519_key.pub，勿填写私钥。</small></label></fieldset>
       <p id="server-error" class="error" role="alert"></p><div class="buttons"><button type="button" id="server-close">取消</button><button class="primary">保存服务器</button></div></form>
     </dialog>
-    <dialog id="client-dialog"><div class="client-details"><h2 id="client-title">客户端参数</h2><p>桌面端与命令行共用 WSS 地址。运行 ccdt login 后按提示输入地址和连接凭据。网页端首次登录还需输入凭据和已启用的动态码。</p><div id="client-fields"></div><p id="secret-note" role="status"></p><div class="buttons"><button id="client-close">关闭</button></div></div></dialog>
+    <dialog id="client-dialog"><div class="client-details"><h2 id="client-title">客户端参数</h2><p>桌面端与命令行共用 WSS 地址。运行 ccdt login 后按提示输入地址和连接凭据。网页端首次登录还需输入凭据和已启用的动态码。</p><div id="client-fields"></div><p id="secret-note" role="status"></p><div class="buttons"><button id="get-client">客户端下载</button><button id="get-help">登录教程</button><button id="client-close">关闭</button></div></div></dialog>
     <dialog id="budget-dialog" aria-labelledby="budget-title">
       <form id="budget-form">
         <h2 id="budget-title">设置月度预算</h2>
@@ -262,6 +249,14 @@
         </div>
       </form>
     </dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title">
+      <form id="delete-form"><h2 id="delete-title">删除工作空间</h2>
+        <p id="delete-note"></p>
+        <label>输入工作空间编号确认<input name="confirmId" required autocomplete="off" /></label>
+        <p id="delete-error" role="alert" class="error"></p>
+        <div class="buttons"><button type="button" id="delete-cancel">取消</button><button type="submit" class="danger">确认删除</button></div>
+      </form>
+    </dialog>
     <dialog id="editor" aria-labelledby="dialog-title">
       <form id="editor-form" autocomplete="off">
         <div class="heading">
@@ -270,7 +265,7 @@
         </div>
         <fieldset id="person">
           <label
-            >环境编号<input
+            >工作空间编号<input
               name="id"
               required
               minlength="2"
@@ -302,7 +297,9 @@
           /></label>
           <p id="mode-note"></p>
         </fieldset>
-        <fieldset id="network-fields"><label class="wide">专属代理<select name="route"><option value="proxy">填写 HTTP / HTTPS 代理</option><option value="keep">保留原代理及账密</option><option value="rotate">保留地址，更新账号和密码</option></select></label>
+        <fieldset id="network-fields"><label class="wide">网络代理<select name="route"><option value="proxy">填写 HTTP / HTTPS 代理</option><option value="keep">保留原代理及账密</option><option value="rotate">保留地址，更新账号和密码</option><option value="reuse">复用已有工作空间代理</option></select></label>
+          <label class="wide" hidden>来源工作空间<select name="reuseFrom" required disabled></select><small>复制该空间当前保存的地址和账密。后续更改互不联动，浏览器代理名称需单独核对。</small></label>
+          <small class="wide" id="sharing" role="status"></small>
           <label class="wide"
             >HTTP / HTTPS 代理地址<input
               type="url"
@@ -326,7 +323,7 @@
         <p role="alert" id="error"></p>
         <div class="buttons">
           <button id="cancel" type="button">取消</button
-          ><button class="primary" type="submit">保存环境</button>
+          ><button class="primary" type="submit">保存工作空间</button>
         </div>
       </form>
     </dialog>
@@ -335,7 +332,7 @@
         <h2 id="handoff-title">交付指引</h2>
         <button type="button" id="dismiss" aria-label="关闭">×</button>
       </div>
-      <p>发送前确认网关和域名已配置。员工可在「我的环境 → 客户端参数」获取连接凭据。</p>
+      <p>发送前确认网关和域名已配置。员工可在「我的工作空间 → 客户端参数」获取连接凭据。</p>
       <textarea id="instructions" aria-label="员工连接与授权步骤" readonly rows="10"></textarea>
       <div class="buttons">
         <span id="copied" role="status"></span><button class="primary" id="copy">复制指引</button>
@@ -361,7 +358,7 @@
               <option value="admin">管理员</option>
             </select></label
           >
-<div class="wide" id="workspace-choice">环境权限（可多选）<div id="grants"></div></div>
+<div class="wide" id="workspace-choice">工作空间权限（可多选）<div id="grants"></div></div>
         </fieldset>
         <p id="role-note"></p>
         <p role="alert" id="account-error" class="error"></p>

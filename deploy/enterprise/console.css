@@ -34,13 +34,13 @@ main nav button[aria-current='page'] {
   background: #e1f4ef;
   color: #03695d;
 }
-main nav button:nth-child(4),
-main nav button:nth-child(7) {
+main nav button[data-tab='servers'],
+main nav button[data-tab='monitor'] {
   margin-top: 24px;
   position: relative;
 }
-main nav button:nth-child(4)::before,
-main nav button:nth-child(7)::before {
+main nav button[data-tab='servers']::before,
+main nav button[data-tab='monitor']::before {
   content: '';
   position: absolute;
   top: -15px;
@@ -188,12 +188,12 @@ main[data-tab='networks'] #summary {
     padding: 8px 3px;
     justify-content: center;
   }
-  main nav button:nth-child(4),
-  main nav button:nth-child(7) {
+  main nav button[data-tab='servers'],
+  main nav button[data-tab='monitor'] {
     margin: 0;
   }
-  main nav button:nth-child(4)::before,
-  main nav button:nth-child(7)::before {
+  main nav button[data-tab='servers']::before,
+  main nav button[data-tab='monitor']::before {
     display: none;
   }
   header .wrap {
@@ -314,5 +314,100 @@ main[data-tab='networks'] #summary {
   }
   .server-row .buttons {
     justify-content: flex-start;
+  }
+}
+.shared {
+  color: #965014;
+  font-weight: 650;
+}
+#sharing.shared {
+  padding: 8px 12px;
+  background: #fff4dd;
+  border-radius: 6px;
+}
+#delete-dialog {
+  max-width: min(460px, 92vw);
+}
+#delete-note,
+#delete-error {
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+#client-dialog .buttons {
+  flex-wrap: wrap;
+}
+.release-note {
+  background: #fff7e6;
+  color: #71400c;
+  padding: 14px 20px;
+}
+.download-group,
+.guide {
+  padding: 20px 24px;
+  overflow-wrap: anywhere;
+}
+.download-group + .download-group,
+.guide + .guide {
+  border-top: 1px solid var(--border);
+}
+.download-group h2 {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.download-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.download-links a {
+  color: var(--teal);
+  background: #eaf6f3;
+  border-radius: 6px;
+  padding: 7px 12px;
+  text-decoration: none;
+  font-weight: 550;
+}
+.download-links a:hover {
+  text-decoration: underline;
+}
+.guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.guide summary span {
+  display: inline-block;
+  color: var(--teal);
+  background: #eaf6f3;
+  padding: 2px 8px;
+  border-radius: 5px;
+  margin-right: 12px;
+  font-size: 12px;
+}
+.guide ol {
+  padding-left: 24px;
+  max-width: 78ch;
+  line-height: 1.85;
+  margin-bottom: 0;
+}
+.guide li + li {
+  margin-top: 10px;
+}
+.guide li::marker {
+  color: var(--teal);
+  font-weight: 600;
+}
+@media (max-width: 580px) {
+  .guide,
+  .download-group {
+    padding: 16px;
+  }
+  .guide summary span {
+    display: block;
+    width: fit-content;
+    margin-bottom: 5px;
+  }
+  main nav button svg {
+    display: none;
   }
 }

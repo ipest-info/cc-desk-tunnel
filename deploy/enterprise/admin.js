@@ -1,3 +1,4 @@
+import { renderLibrary } from './help.js';
 import { portal } from './portal.js';
 import { renderUsage } from './usage.js';
 const expired = location.search === '?expired';
@@ -15,7 +16,8 @@ const form = $('#editor-form'),
   field = (name) => form.elements.namedItem(name),
   dialog = $('#editor');
 const labels = {
-  grant: '分配环境',
+  remove: '删除工作空间',
+  grant: '分配工作空间',
   server: '服务器管理',
   credentials: '获取连接凭据',
   budget: '设置月度预算',
@@ -36,9 +38,9 @@ const labels = {
   stop: '停用',
   enable: '恢复',
   sync: '应用配置',
-  edit: '编辑环境',
-  add: '新增环境',
-  network: '保存专属代理',
+  edit: '编辑工作空间',
+  add: '新增工作空间',
+  network: '保存网络代理',
   assign: '分配网络',
   disableNetwork: '停用网络',
   enableNetwork: '启用网络',
@@ -67,17 +69,18 @@ const states = {
 };
 const errors = {
   revoke:
-    '撤权未完成，账号权限未变。部分环境可能已停用。请核对节点连接与容器状态，必要时先关闭网关。',
-  'proxy-required': '请填写专属代理地址、账号和密码。账号不能含冒号，账密不能全为空格。',
-  'proxy-used': '该代理已绑定其他环境，请更换代理地址。',
+    '撤权未完成，账号权限未变。部分工作空间可能已停用。请核对节点连接与容器状态，必要时先关闭网关。',
+  'proxy-required': '请填写网络代理地址、账号和密码。账号不能含冒号，账密不能全为空格。',
+  remove: '删除未完成，请检查节点、工作目录和 Docker 状态后重试。',
+  missing: '未找到工作空间，请刷新清单。',
   server: '请核对 SSH 登录信息、主机公钥和权限，确认目标机已同步镜像。',
   credentials: '登录名、密码或激活链接无效，请核对后重试。',
   limited: '请求过于频繁，请稍后再试。',
   self: '不能修改当前登录账号。',
-  assigned: '该服务器仍有环境使用，无法移除。',
+  assigned: '该服务器仍有工作空间使用，无法移除。',
   'last-network': '至少保留一个可用的网络配置。',
   stale: '清单已被修改，请关闭表单并刷新后再试。',
-  port: '该端口已分配给其他环境。',
+  port: '该端口已分配给其他工作空间。',
   duplicate: '编号已存在或不可用。',
   immutable: '不能更改已分配的节点端口、部署服务器或授权方式。',
   invalid:
@@ -85,10 +88,10 @@ const errors = {
   busy: '其他操作正在进行，请稍后重试。',
   file: '请检查清单文件、管理目录及权限。',
   state: '实例状态已变化，请刷新后重试。',
-  'stop first': '请先完成停用，再应用配置。',
+  'stop first': '请先停用工作空间，确认容器已停止后重试。',
   sync: '配置未应用，请检查 Compose 配置后重试。',
   initialize: '请核对配置、目录及企业密钥。',
-  gateway: '员工 HTTPS 端口监听失败，请检查占用情况并编辑环境更换端口。',
+  gateway: '员工 HTTPS 端口监听失败，请检查占用情况并编辑工作空间更换端口。',
   'port reserved': '端口已被占用。',
   'check workspace': '请核对已部署配置。',
   apply: '启动失败，请检查 Docker。',
@@ -163,14 +166,15 @@ async function locked(task) {
   } catch (e) {
     const reason =
       e instanceof ConsoleError ? e.message : '无法完成请求，请确认管理服务仍在运行并刷新状态。';
-    if ($('#server-dialog').open) $('#server-error').textContent = reason;
+    if ($('#delete-dialog').open) $('#delete-error').textContent = reason;
+    else if ($('#server-dialog').open) $('#server-error').textContent = reason;
     else if ($('#budget-dialog').open) $('#budget-error').textContent = reason;
     else if ($('#account-dialog').open) $('#account-error').textContent = reason;
     else if (dialog.open) $('#error').textContent = reason;
     else message(reason, true);
     if (!data) {
       $('#mode').textContent = '未连接';
-      $('#notice').textContent = '未能读取环境清单。';
+      $('#notice').textContent = '未能读取工作空间清单。';
     }
   } finally {
     busy = false;
@@ -180,6 +184,7 @@ async function locked(task) {
   }
 }
 const panel = portal({ node, button, detail, request, locked, draw, message, get: () => data });
+const library = () => ['downloads', 'help'].includes(tab);
 function overview() {
   const { rows, demo, preview, networks } = data;
   $('main').hidden = false;
@@ -187,18 +192,17 @@ function overview() {
   $('#who').textContent = data.actor ? `${data.actor.name} · ${roles[data.actor.role]}` : '';
   $('#logout').hidden = !data.actor;
   $('#logout').disabled = busy;
-  if (!networks) tab = 'employees';
+  if (!networks && !(personal() && library())) tab = 'employees';
   $('main').dataset.tab = tab;
-  $('main h1').textContent = personal()
-    ? '我的环境'
-    : networks
-      ? $(`nav [data-tab="${tab}"]`).textContent
-      : '环境';
-  $('nav').hidden = personal() || !networks;
-
-  $('#summary').hidden = personal() || !['employees', 'workspaces', 'home'].includes(tab);
+  $('#workspace-label').textContent = personal() ? '我的工作空间' : '工作空间管理';
+  $('main h1').textContent = data.actor
+    ? $(`nav [data-tab="${tab}"]`).textContent.trim()
+    : '工作空间';
+  $('nav').hidden = !data.actor;
+  $('#refresh').hidden = library();
+  $('#summary').hidden = personal() || !['employees', 'home'].includes(tab);
   $('#usage-filter').hidden = tab !== 'monitor';
-  $('input[type=search]').hidden = personal();
+  $('input[type=search]').hidden = personal() && !library();
   $('input[type=search]').placeholder =
     tab === 'monitor'
       ? '搜索工作空间编号'
@@ -206,8 +210,11 @@ function overview() {
         ? '搜索登录名或工作空间'
         : tab === 'events'
           ? '搜索操作人、操作或目标'
-          : '搜索环境或服务器';
+          : '搜索工作空间或服务器';
   if (tab === 'servers') $('input[type=search]').placeholder = '搜索服务器编号、地址或用户';
+  if (library())
+    $('input[type=search]').placeholder =
+      tab === 'help' ? '搜索教程、步骤或错误提示' : '搜索客户端、系统或架构';
   if (demo) sessionStorage.setItem('demo', token);
   $('#mode').textContent = demo ? '交互演示' : preview ? '只读预览' : '企业管理';
   $('#notice').textContent = demo
@@ -217,23 +224,24 @@ function overview() {
       : '保存清单后，可逐个停用实例、应用配置并恢复。';
   if (personal())
     $('#notice').textContent =
-      `${demo ? '模拟环境。' : ''}选择已授权的环境，打开网页版或获取客户端连接参数。`;
-  else if (!canEdit()) $('#notice').textContent = '只读访问，可查看工作空间、专属代理与操作记录。';
+      `${demo ? '模拟工作空间。' : ''}选择已授权的工作空间，打开网页版或获取客户端连接参数。`;
+  else if (!canEdit()) $('#notice').textContent = '只读访问，可查看工作空间、网络代理与操作记录。';
   const notes = {
-    home: '查看环境的开通进度和待处理配置。',
-    workspaces: '查看资源和实例状态，逐人开通、停用或应用变更。',
-    servers: '先安装部署公钥，验证 SSH 连接，再同步镜像。创建环境时可选择目标服务器。',
-    employees: '每个环境绑定专属代理和部署服务器。开通后，在用户管理中分配环境。',
+    home: '查看工作空间的开通进度和待处理配置。',
+    help: '根据任务展开教程，或搜索具体步骤。',
+    downloads: '先核对系统和处理器架构，再选择安装包。',
+    servers: '先安装部署公钥，验证 SSH 连接，再同步镜像。创建工作空间时可选择目标服务器。',
+    employees: '每个工作空间绑定网络代理和部署服务器。开通后，在用户管理中分配工作空间。',
     browser: '查看终端用户的 RoxyBrowser 设置，浏览器环境由员工在本人设备上确认。',
     models: '查看授权方式和交付步骤，实际授权状态由员工在客户端确认。',
     events: '查看后台操作和执行结果。',
     accounts: '为员工、审计员和管理员分配后台访问权限。',
     monitor: '查看资源分配、用量与预算提醒。',
   };
-  if (!personal() && networks && notes[tab]) $('#notice').textContent = notes[tab];
+  if (library() || (!personal() && networks && notes[tab])) $('#notice').textContent = notes[tab];
   const sum = (key) => Number(rows.reduce((a, r) => a + r[key], 0).toFixed(2));
   const stats = [
-    ['环境总数', rows.length, '个'],
+    ['工作空间总数', rows.length, '个'],
     ['CPU 总配额', sum('cpus'), '核'],
     ['内存总上限', sum('memoryMiB') / 1024, 'GiB'],
     ['并发总上限', sum('maxRuns'), '个'],
@@ -250,21 +258,17 @@ function overview() {
   for (const b of document.querySelectorAll('nav button')) {
     b.hidden = ['accounts', 'servers'].includes(b.dataset.tab)
       ? !data.accounts
-      : !networks && b.dataset.tab !== 'employees';
+      : !networks && !['employees', 'downloads', 'help'].includes(b.dataset.tab);
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
   }
   $('#add').hidden = !['employees', 'servers', 'accounts'].includes(tab) || !canEdit() || !networks;
   $('#add').textContent =
-    tab === 'accounts' ? '邀请成员' : tab === 'employees' ? '新增环境' : '添加服务器';
+    tab === 'accounts' ? '邀请成员' : tab === 'employees' ? '新增工作空间' : '添加服务器';
   $('#add').setAttribute('aria-label', $('#add').textContent);
   $('input[type=search]').setAttribute('aria-label', $('input[type=search]').placeholder);
-  $('#filter').hidden = personal() || preview || !['employees', 'workspaces'].includes(tab);
+  $('#filter').hidden = personal() || preview || tab !== 'employees';
   $('#refresh').textContent =
-    tab === 'monitor'
-      ? '刷新用量'
-      : preview || !['employees', 'workspaces'].includes(tab)
-        ? '刷新清单'
-        : '刷新状态';
+    tab === 'monitor' ? '刷新用量' : preview || tab !== 'employees' ? '刷新清单' : '刷新状态';
   draw();
 }
 
@@ -275,6 +279,15 @@ function draw() {
   const q = $('input[type=search]').value.trim().toLowerCase(),
     filter = $('#filter').value;
   const match = (...values) => values.join(' ').toLowerCase().includes(q);
+  if (library()) {
+    $('#capacity').hidden = true;
+    renderLibrary({ tab, list, node, match, query: q, employee: personal() });
+    $('footer').textContent =
+      tab === 'help'
+        ? '提交故障时只提供工作空间编号、时间和脱敏错误信息。'
+        : '下载前请遵循公司的软件安装和版本管理要求。';
+    return;
+  }
   const monitoring = tab === 'monitor';
   $('#capacity').hidden = !(monitoring || personal()) || !report;
   if (!$('#capacity').hidden)
@@ -313,7 +326,7 @@ function draw() {
       const block = node('article', '', 'dashboard-row');
       block.append(
         node('b', label),
-        node('span', ids.length + ' 人'),
+        node('span', ids.length + ' 个'),
         node('span', ids.join('、') || '—'),
       );
       list.append(block);
@@ -347,7 +360,7 @@ function draw() {
         );
       list.append(block);
     }
-  if (['employees', 'workspaces'].includes(tab))
+  if (tab === 'employees')
     for (const row of data.rows) {
       const { id, host, mode, port, network, browserProxy } = row;
       const info = statuses.get(id) || { status: 'unknown' };
@@ -364,29 +377,6 @@ function draw() {
             : filter === status)
       )
         continue;
-      if (tab === 'workspaces') {
-        const block = node('article', '', 'workspace-row');
-        block.append(
-          detail(id, host),
-          detail(
-            `${row.cpus} 核 · ${row.memoryMiB / 1024} GiB`,
-            `端口 ${port} · 并发 ${row.maxRuns}`,
-          ),
-          detail(states[status] || status, changed ? '待应用' : network),
-        );
-        const controls = node('div', '', 'proxy-actions');
-        if (canEdit()) {
-          for (const action of status === 'disabled'
-            ? [changed ? 'sync' : 'enable']
-            : status === 'unprovisioned'
-              ? ['apply']
-              : ['check', 'stop'])
-            controls.append(button(labels[action], () => act(id, action)));
-        }
-        block.append(controls);
-        list.append(block);
-        continue;
-      }
       const item = node('article', '', 'employee');
       const person = detail(id, host);
       person.className = 'identity';
@@ -400,11 +390,20 @@ function draw() {
         personal()
           ? detail('运行端网络', row.proxied ? '企业代理' : '请配置代理')
           : detail(
-              row.blocked ? '待补齐专属代理及账密' : '专属代理 · 账密认证',
+              row.blocked ? '待补齐网络代理及账密' : '网络代理 · 账密认证',
               `${row.server || '本机'} · ${port}`,
             ),
         detail(`${row.cpus} 核 · ${row.memoryMiB / 1024} GiB`, `并发 ${row.maxRuns}`),
       );
+      if (!personal() && row.proxyCount) {
+        const count = node(
+          'small',
+          row.proxyCount > 1 ? `${row.proxyCount} 个工作空间共用` : '1 个工作空间使用',
+          row.proxyCount > 1 ? 'shared' : '',
+        );
+        count.title = '按已保存的代理协议、主机和端口统计，包含未开通及已停用的工作空间。';
+        item.children[2].append(count);
+      }
       if (!data.preview) {
         const state = node('div', '', 'state');
         state.append(node('span', states[status] || status, 'badge ' + status));
@@ -435,6 +434,8 @@ function draw() {
               op === 'stop' ? 'danger' : ['enable', 'apply', 'sync'].includes(op) ? 'primary' : '',
             ),
           );
+        if (canEdit() && data.networks && ['disabled', 'unprovisioned'].includes(status))
+          actions.append(button('删除', () => removeWorkspace(row), 'danger'));
         item.append(state, actions);
       }
       list.append(item);
@@ -449,7 +450,7 @@ function draw() {
       const item = node('article', '', 'account');
       item.append(
         detail(name, roles[role]),
-        detail(workspace, '环境权限'),
+        detail(workspace, '工作空间权限'),
         node(
           'span',
           states[status],
@@ -460,7 +461,7 @@ function draw() {
       if (name === data.actor.name) item.append(node('small', '当前账号'));
       else {
         const actions = node('div', '', 'buttons');
-        if (role === 'employee') actions.append(button('分配环境', () => invite(account)));
+        if (role === 'employee') actions.append(button('分配工作空间', () => invite(account)));
         if (['invited', 'expired'].includes(status))
           actions.append(button('重发邀请', () => changeAccount('reissue', name)));
         actions.append(
@@ -491,11 +492,11 @@ function draw() {
       node(
         'p',
         personal() && !data.rows.length
-          ? '暂未分配环境，请联系管理员授权。'
+          ? '暂未分配工作空间，请联系管理员授权。'
           : tab === 'events' && !q
             ? '尚无操作记录。'
             : tab === 'employees' && !data.rows.length && data.networks
-              ? '还没有环境。点击「新增环境」分配第一个工作空间。'
+              ? '还没有工作空间。点击「新增工作空间」分配第一个工作空间。'
               : '没有匹配的结果。',
         'empty',
       ),
@@ -504,7 +505,7 @@ function draw() {
     tab === 'events'
       ? `按时间倒序展示最近 100 条记录。${data.demo ? '演示结束后清空。' : '审计记录保存在本机数据库。'}`
       : tab === 'accounts'
-        ? '停用员工账号会停止对应环境并轮换凭据。离职时还需撤销网关和企业授权。'
+        ? '停用员工账号会停止对应工作空间并轮换凭据。离职时还需撤销网关和企业授权。'
         : tab === 'servers'
           ? '同步镜像通过 SSH 传输，可能需要几分钟。移除记录不会删除远端数据。'
           : '服务健康仅代表 CCDT 实例运行正常。请在员工端验证账号与模型可用性。';
@@ -519,7 +520,7 @@ function handoff({ id, host, mode, browserProxy }) {
   ];
   if (mode === 'terminal') {
     steps.push(
-      `2. 在 RoxyBrowser 打开本人窗口，${browserProxy ? `选择代理「${browserProxy}」` : '选择环境对应的专属代理'}并测试网络。`,
+      `2. 在 RoxyBrowser 打开本人窗口，${browserProxy ? `选择代理「${browserProxy}」` : '选择工作空间对应的网络代理'}并测试网络。`,
       '3. 从向导打开官方 Claude Code 终端，按提示或输入 /login，在本人窗口完成授权。验证码只填入发起授权的原终端。',
       '4. 回到向导点击「重新检查」，核对登录账号或组织。',
     );
@@ -559,6 +560,7 @@ async function refresh() {
   report = undefined;
   statuses.clear();
   overview();
+  if (library()) return message('');
   if (tab === 'monitor') return refreshUsage();
   if (tab === 'servers') return message('');
   if (tab === 'events' || tab === 'accounts') {
@@ -603,14 +605,85 @@ function act(id, op) {
     draw();
   });
 }
+function removeWorkspace(row) {
+  const modal = $('#delete-dialog'),
+    form = $('#delete-form');
+  const input = form.elements.confirmId;
+  input.value = '';
+  $('#delete-error').textContent = '';
+  $('#delete-note').textContent =
+    `将删除 ${row.id}，解除用户授权、预算和代理绑定，不影响其他工作空间。${data.demo ? '演示操作不影响真实数据。' : '容器将被移除，工作目录与预置密钥留在部署节点的私有归档中。后台不能直接撤销，请先备份。'}`;
+  $('#delete-cancel').onclick = () => modal.close();
+  modal.oncancel = (e) => {
+    if (busy) e.preventDefault();
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (input.value !== row.id) {
+      $('#delete-error').textContent = '编号不匹配，未删除。';
+      return;
+    }
+    void locked(async () => {
+      const buttons = form.querySelectorAll('button');
+      for (const button of buttons) button.disabled = true;
+      try {
+        data = await request('/remove', { id: row.id, confirm: input.value });
+      } finally {
+        for (const button of buttons) button.disabled = false;
+      }
+      modal.close();
+      await refresh();
+      message(`已删除工作空间 ${row.id}。`);
+    });
+  };
+  modal.showModal();
+}
+let countSequence = 0,
+  countTimer;
+function showSharing() {
+  const seq = ++countSequence;
+  clearTimeout(countTimer);
+  const note = $('#sharing'),
+    route = field('route').value;
+  const id = editing ? field('id').value : undefined;
+  const reuseFrom = route === 'reuse' ? field('reuseFrom').value : id;
+  const proxy = field('proxy').value.trim();
+  const save = form.querySelector('[type=submit]');
+  save.disabled = busy;
+  note.classList.remove('shared');
+  note.textContent = '按代理协议、主机和端口统计，包含未开通和已停用的工作空间。';
+  if (route === 'proxy' ? !/^https?:\/\/[a-zA-Z0-9.-]+:\d{1,5}$/.test(proxy) : !reuseFrom) return;
+  save.disabled = true;
+  note.textContent = '正在核对代理绑定数量…';
+  countTimer = setTimeout(
+    async () => {
+      try {
+        const result = await request(
+          '/proxy-count',
+          route === 'proxy' ? { id, proxy } : { id, reuseFrom },
+        );
+        if (seq !== countSequence) return;
+        note.classList.toggle('shared', result.after > 1);
+        note.textContent = `当前 ${result.current} 个工作空间使用，保存后 ${result.after} 个工作空间${result.after > 1 ? '共用' : '使用'}。包含未开通和已停用的工作空间。`;
+      } catch (error) {
+        if (seq === countSequence) note.textContent = error.message;
+      } finally {
+        if (seq === countSequence) save.disabled = busy;
+      }
+    },
+    route === 'proxy' ? 180 : 0,
+  );
+}
 const routeChange = () => {
   const route = field('route').value;
   for (const name of ['proxy', 'proxyUser', 'proxyPassword']) {
-    const hide = route === 'keep' || (route === 'rotate' && name === 'proxy');
+    const hide = route === 'reuse' || route === 'keep' || (route === 'rotate' && name === 'proxy');
     field(name).closest('label').hidden = hide;
     field(name).disabled = hide;
     if (hide) field(name).value = '';
   }
+  field('reuseFrom').disabled = field('reuseFrom').closest('label').hidden = route !== 'reuse';
+  showSharing();
 };
 // Split before inserting clipboard text so the password never appears in the visible URL.
 function splitProxy(text) {
@@ -623,6 +696,7 @@ function splitProxy(text) {
     field('proxy').value = match[1].toLowerCase() + match[4];
     field('proxyUser').value = username;
     field('proxyPassword').value = password;
+    showSharing();
     $('#error').textContent = '';
     return true;
   } catch {
@@ -635,11 +709,17 @@ field('proxy').onpaste = (event) => {
   event.preventDefault();
   if (!splitProxy(text)) {
     for (const name of ['proxy', 'proxyUser', 'proxyPassword']) field(name).value = '';
+    showSharing();
     $('#error').textContent = '无法解析代理链接，请分别填写代理地址、账号和密码。';
   }
 };
+field('proxy').oninput = field('reuseFrom').onchange = showSharing;
 field('proxy').onchange = () => splitProxy(field('proxy').value);
-dialog.addEventListener('close', () => form.reset());
+dialog.addEventListener('close', () => {
+  countSequence++;
+  clearTimeout(countTimer);
+  form.reset();
+});
 const modeChange = () => {
   $('#mode-note').textContent =
     field('mode').value === 'api-key'
@@ -652,14 +732,14 @@ function entryChange() {
   port.disabled = port.closest('label').hidden = !shared;
   $('#entry-note').textContent = shared
     ? `https://${data.domain}:${port.value || '端口'}/ · 在管理服务器防火墙放行该 TCP 端口。`
-    : `https://${field('id').value || '环境编号'}.${data.domain}/ · 后台证书可能不覆盖此子域名，请单独配置 DNS、证书和反向代理。`;
+    : `https://${field('id').value || '工作空间编号'}.${data.domain}/ · 后台证书可能不覆盖此子域名，请单独配置 DNS、证书和反向代理。`;
 }
 field('entryMode').onchange = field('httpsPort').oninput = field('id').oninput = entryChange;
 function edit(row) {
   editing = !!row;
   form.reset();
   $('#error').textContent = '';
-  $('#dialog-title').textContent = row ? '编辑环境' : '新增环境';
+  $('#dialog-title').textContent = row ? '编辑工作空间' : '新增工作空间';
   field('server').replaceChildren(
     new Option('本机', ''),
     ...data.servers.map((s) => new Option(`${s.id} · ${s.host}`, s.id)),
@@ -689,6 +769,18 @@ function edit(row) {
     field('mode').disabled =
     field('server').disabled =
       !!row;
+  const sources = data.rows.filter((r) => r.id !== row?.id && r.proxied && !r.blocked);
+  field('reuseFrom').replaceChildren(
+    new Option('请选择来源工作空间', ''),
+    ...sources.map(
+      (r) =>
+        new Option(
+          `${r.id} · ${r.proxyCount} 个工作空间使用${r.browserProxy ? ' · ' + r.browserProxy : ''}`,
+          r.id,
+        ),
+    ),
+  );
+  field('route').options[3].disabled = !sources.length;
   field('route').options[1].disabled = !row?.proxied || row.blocked;
   field('route').options[2].disabled = !row?.proxied;
   field('route').value = !row?.proxied ? 'proxy' : row.blocked ? 'rotate' : 'keep';
@@ -696,7 +788,7 @@ function edit(row) {
   modeChange();
   $('#hint').textContent = row
     ? '修改后请停用、应用配置并恢复。'
-    : '每个环境必须使用独立的代理地址。保存后点击开通。';
+    : '必须绑定带账密的代理，可复用已有代理。保存后点击开通。';
   dialog.showModal();
 }
 form.onsubmit = (e) => {
@@ -716,12 +808,12 @@ form.onsubmit = (e) => {
     },
     network: {
       browserProxy: value('browserProxy') || undefined,
-      keepProxy: value('route') !== 'proxy',
+      keepProxy: ['keep', 'rotate'].includes(value('route')),
+      reuseFrom: value('route') === 'reuse' ? value('reuseFrom') : undefined,
       proxy: value('route') === 'proxy' ? value('proxy') : undefined,
-      auth:
-        value('route') !== 'keep'
-          ? { username: field('proxyUser').value, password: field('proxyPassword').value }
-          : undefined,
+      auth: ['proxy', 'rotate'].includes(value('route'))
+        ? { username: field('proxyUser').value, password: field('proxyPassword').value }
+        : undefined,
     },
   };
   void locked(async () => {
@@ -754,19 +846,34 @@ for (const b of document.querySelectorAll('nav button'))
     overview();
     if (tab === 'monitor' && !busy) void locked(refresh);
     if (
+      !library() &&
       !['monitor', 'events', 'accounts', 'servers'].includes(tab) &&
       !busy &&
       !statuses.size &&
-      data.networks
+      (data.networks || personal())
     )
       void locked(refresh);
   };
+for (const [id, target] of [
+  ['get-client', 'downloads'],
+  ['get-help', 'help'],
+]) {
+  $('#' + id).onclick = () => {
+    $('#client-dialog').close();
+    $(`nav [data-tab="${target}"]`).click();
+    if (target === 'help') {
+      const login = $('#login-guide');
+      login.open = true;
+      login.scrollIntoView({ block: 'start' });
+    }
+  };
+}
 let granting = false;
 function invite(account) {
   granting = !!account;
   $('#account-form').reset();
   $('#account-error').textContent = '';
-  $('#account-title').textContent = granting ? '分配环境' : '邀请成员';
+  $('#account-title').textContent = granting ? '分配工作空间' : '邀请成员';
   $('#account-form [type=submit]').textContent = granting ? '保存权限' : '生成邀请';
   $('#account-name').readOnly = $('#role').disabled = granting;
   $('#account-name').value = account?.name || '';
@@ -792,9 +899,9 @@ $('#role').onchange = () => {
   const employee = $('#role').value === 'employee';
   $('#workspace-choice').hidden = !employee;
   $('#role-note').textContent = employee
-    ? '可先开通账号，之后再授权。每个环境只分配给一位员工。'
+    ? '可先开通账号，之后再授权。每个工作空间只分配给一位员工。'
     : $('#role').value === 'admin'
-      ? '管理员可以管理所有环境、服务器与用户。'
+      ? '管理员可以管理所有工作空间、服务器与用户。'
       : '审计员只读，无法获取连接凭据。';
 };
 $('#account-cancel').onclick = () => $('#account-dialog').close();
@@ -813,7 +920,7 @@ function changeAccount(kind, name, details = {}) {
   if (
     kind !== 'invite' &&
     !confirm(
-      `确认对 ${name} 执行「${labels[kind]}」？${['disable', 'grant'].includes(kind) ? '后台会话将失效。停用账号或移除授权会停止相应环境、中断任务并轮换连接凭据。请在核对数据后手动恢复环境。' : kind === 'reissue' ? '原邀请将失效。' : ''}`,
+      `确认对 ${name} 执行「${labels[kind]}」？${['disable', 'grant'].includes(kind) ? '后台会话将失效。停用账号或移除授权会停止相应工作空间、中断任务并轮换连接凭据。请在核对数据后手动恢复工作空间。' : kind === 'reissue' ? '原邀请将失效。' : ''}`,
     )
   )
     return;
@@ -935,7 +1042,7 @@ setInterval(() => {
   if (
     !busy &&
     data?.actor &&
-    (tab === 'monitor' || personal()) &&
+    (tab === 'monitor' || (personal() && !library())) &&
     !document.hidden &&
     !$('#budget-dialog').open
   )

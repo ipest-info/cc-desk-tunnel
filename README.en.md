@@ -43,12 +43,12 @@ Claude Code runs on a Linux server. Your computers open encrypted outbound conne
 
 ## Team deployment across Linux hosts
 
-Administrators deploy environments on the console host or on Linux servers managed over SSH. Each environment has its own proxy, network, workspace, device authorizations and service token. Employees activate invited accounts and see only the environments assigned to them.
+Administrators deploy workspaces on the console host or on Linux servers managed over SSH. Each workspace isolates its network, files, device authorizations and service token. An authenticated outbound proxy is mandatory and can be shared. Employees activate invited accounts and see only the workspaces assigned to them.
 
 | Employee | Desktop connection | Gateway forwards to | Workspace network | Model access |
 | --- | --- | --- | --- | --- |
 | Alice | `wss://alice.ai.example.com/ws` | `127.0.0.1:18001` | `office`, an approved HTTPS proxy | `terminal`, Alice signs in through the official CLI |
-| Bob | `wss://bob.ai.example.com/ws` | `127.0.0.1:18002` | `west`, a dedicated HTTP proxy | `api-key`, the administrator provisions a key for Bob |
+| Bob | `wss://bob.ai.example.com/ws` | `127.0.0.1:18002` | `west`, an HTTP proxy | `api-key`, the administrator provisions a key for Bob |
 
 Each computer connects out to its assigned hostname. The gateway terminates TLS and forwards WebSocket traffic to the workspace running Claude Code. Projects can stay on the employee’s computer. File excerpts and command output read by the model pass through the server. The administrator manages containers and configuration through a separate HTTPS console. The table uses the hostnames, ports and networks from the [sample manifest](deploy/enterprise/workspaces.example.json).
 
@@ -67,9 +67,9 @@ cd cc-desk-tunnel
 bash deploy/enterprise/install-admin.sh --demo
 ```
 
-Open the private URL printed in the terminal. Create an environment under 环境管理, then invite a user under 用户管理. Open the invite in a second browser to try the employee view. SSH, deployments and proxy checks are simulated in this demo.
+Open the private URL printed in the terminal. Create a workspace under 工作空间管理, then invite a user under 用户管理. Open the invite in a second browser to try the employee view. SSH, deployments and proxy checks are simulated in this demo.
 
-![Environment management and client access](docs/images/enterprise-admin.png)
+![Workspace management and client access](docs/images/enterprise-admin.png)
 
 **Try the employee wizard** in a separate terminal. Run `npm run dev` at the repository root and append `/workspace-demo.html` to the printed GUI address. Switch between Alice and Bob and simulate proxy authentication, certificate errors and timeouts. This wizard and the admin demo use separate sample data. Changes do not sync between them. Keep real credentials out of both demos.
 
@@ -92,7 +92,7 @@ sudo cat /run/ccdt-admin/admin-url
 
 **Upgrade the console** by running `sudo ./install-admin.sh` again from the repository root. The installer detects the existing installation, fetches the Git upstream, reuses settings, backs up and migrates the console database, switches releases and checks HTTPS. The console stops briefly. Running workspaces stay online by default. Use `--local` to build the current sources or add `--with-workspaces` during a maintenance window to update running workspaces one at a time. See [upgrades, backups and rollback](deploy/enterprise/README.md#一键升级企业后台) (in Chinese).
 
-**New environments reuse the console hostname and certificate by default.** Allow the assigned HTTPS port on the console host. For example, use `https://ai.example.com:28001/` for the browser and `wss://ai.example.com:28001/ws` for desktop and CLI. Existing environments keep their addresses until you change the access mode and apply the configuration.
+**New workspaces reuse the console hostname and certificate by default.** Allow the assigned HTTPS port on the console host. For example, use `https://ai.example.com:28001/` for the browser and `wss://ai.example.com:28001/ws` for desktop and CLI. Existing workspaces keep their addresses until you change the access mode and apply the configuration.
 
 **The table above shows the independent subdomain option.** For this mode, follow the [Nginx example](deploy/nginx.conf.example) to route each hostname to its loopback port in the table above, preserving the WebSocket upgrade. Define `map` once. Give each employee a separate `server` block and replace the sample hostname, certificate paths and every occurrence of port `8787` in that block. Use a [desktop build](#building-from-source) from the same revision as the service with the workspace setup wizard. The personal installer below follows `main` and does not install the team console.
 
@@ -101,10 +101,16 @@ sudo cat /run/ccdt-admin/admin-url
 ### Provision an employee
 
 1. **Select a host.** Use the local server or open 服务器管理, add the deployment public key to the remote account’s `authorized_keys`, verify its Ed25519 host key, test SSH and sync the image. Use Linux hosts of the same architecture with Docker, Compose v2 and root or non-interactive sudo.
-2. **Create the environment.** Under 环境管理 → 新增环境, set the ID, server, port, mode, resource limits and a dedicated HTTP or HTTPS proxy with an explicit port. Both the proxy username and password are required. You can paste a proxy URL containing both. Prefer HTTPS to protect Basic credentials in transit. Add the matching RoxyBrowser alias if applicable. The server cannot be changed in place.
-3. **Prepare access and start the instance.** Alice uses `terminal` and signs in later. For Bob’s `api-key` workspace, use a secret manager to write his single-line key to `/srv/ccdt-workspaces/keys/bob` with mode `0600` before first provisioning. Under Workspaces, click Provision / Retry (开通 / 重试) and wait for Healthy (服务健康).
-4. **Assign access.** In 用户管理, send a one-time invitation valid for 24 hours. Each employee may have zero or more environments. Each environment has a single employee owner. Removing a grant stops the affected environment and rotates its service token.
-5. **Connect.** Employees can retrieve their WSS URL and token under 我的环境 → 客户端参数 or open the CCDT web login. Configure DNS, TLS and reverse proxy routing on each node only for independent subdomains. For legacy environments, sync the updated image to remote nodes, stop the instance, enter the dedicated proxy credentials, apply the configuration, resume and test connectivity.
+2. **Create the workspace.** Under 工作空间管理 → 新增工作空间, set the ID, server, port, mode, resource limits and an HTTP or HTTPS proxy with an explicit port. Both the proxy username and password are required. You can paste a proxy URL containing both. Prefer HTTPS to protect Basic credentials in transit. Add the matching RoxyBrowser alias if applicable. The server cannot be changed in place.
+3. **Prepare access and start the instance.** Alice uses `terminal` and signs in later. For Bob’s `api-key` workspace, use a secret manager to write his single-line key to `/srv/ccdt-workspaces/keys/bob` with mode `0600` before first provisioning. Under 工作空间管理, click Provision / Retry (开通 / 重试) and wait for Healthy (服务健康).
+4. **Assign access.** In 用户管理, send a one-time invitation valid for 24 hours. Each employee may have zero or more workspaces. Each workspace has a single employee owner. Removing a grant stops the affected workspace and rotates its service token.
+5. **Connect.** Employees can retrieve their WSS URL and token under 我的工作空间 → 客户端参数 or open the CCDT web login. Configure DNS, TLS and reverse proxy routing on each node only for independent subdomains. For legacy workspaces, sync the updated image to remote nodes, stop the instance, enter the proxy credentials, apply the configuration, resume and test connectivity.
+
+**Shared proxies.** Enter the same endpoint manually or select 复用已有工作空间代理 to copy another workspace’s saved proxy and credentials. The editor previews the new count. The list counts bindings by scheme, hostname and port, including disabled and unprovisioned workspaces. A copy is independent: editing or deleting the source does not change other workspaces. Update each copy after a provider password rotation.
+
+**Removal.** Stop a provisioned workspace first. Select 删除 and type its ID. The console removes containers, grants and the budget, retaining audit history. The deployment host keeps the workspace directory and preloaded key under `.deleted-<id>-<random>` in the private workspace root. Protect and expire these archives separately.
+
+**Downloads and help.** 客户端下载 links to public upstream desktop and CLI builds, checksums and RoxyBrowser. For the enterprise wizard, use a matching company build. Search 帮助中心 for proxy configuration, personal sign-in, SSH setup and troubleshooting.
 
 > On first provisioning, the company API key is copied into a plaintext credentials file protected by filesystem permissions. Assume the employee can access their key. Use individually revocable keys with appropriate limits. Provisioning an existing workspace again does not rotate its key. See [key handling and workspace setup](deploy/enterprise/README.md#开通前准备) (in Chinese).
 
@@ -123,7 +129,7 @@ Connect the desktop app with your own `wss://…/ws` URL and service token. Open
 
 The workspace proxy handles outbound traffic from the server. The RoxyBrowser proxy handles the sign-in page on Alice’s computer. Test each separately. Bob uses a company API key and can skip browser authorization.
 
-1. In your own browser profile, select `Office A` under Proxy IP → Saved proxies, test it and save. Verify that the profile and server environment share the intended egress. The wizard does not change the browser proxy automatically.
+1. In your own browser profile, select `Office A` under Proxy IP → Saved proxies, test it and save. Verify that the profile and server workspace share the intended egress. The wizard does not change the browser proxy automatically.
 2. Follow the initial prompt or run `/login` in the official terminal for your workspace. Paste the link from that session into your profile, verify the organization and authenticate. Enter any one-time code only in the terminal that initiated sign-in.
 3. Select **Check again** in the wizard and confirm the account. Send a short message with no sensitive information to verify that the model responds. See the [employee setup guide](docs/enterprise-onboarding.md) (in Chinese).
 

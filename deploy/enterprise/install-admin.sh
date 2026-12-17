@@ -159,7 +159,7 @@ mkdir -p "$stage"/{apps/{server,cli,desktop},packages/{i18n,protocol},deploy/ent
 cp package.json package-lock.json "$stage/"
 for workspace in apps/server apps/cli apps/desktop packages/i18n packages/protocol; do cp "$workspace/package.json" "$stage/$workspace/"; done
 for workspace in apps/server packages/i18n packages/protocol; do cp -R "$workspace/src" "$stage/$workspace/"; done
-cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,ccdt-admin.service,ccdt-admin-renew.service,ccdt-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,gateway.mjs,channel.mjs,proxy-auth.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
+cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,ccdt-admin.service,ccdt-admin-renew.service,ccdt-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,gateway.mjs,channel.mjs,proxy-auth.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,help.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
 (
   cd "$stage"
   npm ci --include-workspace-root --omit=dev --ignore-scripts --no-fund --no-audit --workspace=@cc-desk-tunnel/i18n --workspace=@cc-desk-tunnel/protocol
@@ -254,7 +254,7 @@ if systemctl restart ccdt-admin.service; then
         printf '升级完成，备份已保留在 %s。请重新登录后台。\n' "$backup"
       fi
       interrupted=no
-      printf '%s\n' '新环境默认复用后台证书，请按需放行所选的员工 HTTPS 端口。旧环境可在「编辑环境」切换访问方式。'
+      printf '%s\n' '新工作空间默认复用后台证书，请按需放行所选的员工 HTTPS 端口。旧工作空间可在「编辑工作空间」切换访问方式。'
       printf '企业后台已启动，监听 0.0.0.0:17890。远程访问 https://%s:17890/\n' "$domain"
       printf '%s\n' '请在私有终端运行 sudo cat /run/ccdt-admin/admin-url 读取登录或首次初始化链接。'
       exit 0

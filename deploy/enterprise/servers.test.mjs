@@ -63,7 +63,7 @@ test(
                 if (input) {
                   const { row, action, auth } = JSON.parse(input);
                   assert.equal(row.server, 'east');
-                  assert.ok(['status', 'apply'].includes(action));
+                  assert.ok(['status', 'apply', 'remove'].includes(action));
                   assert.deepEqual(
                     auth,
                     action === 'apply'
@@ -71,7 +71,9 @@ test(
                       : undefined,
                   );
                   assert.ok(!JSON.stringify(row).includes('test-only'));
-                  stream.write(JSON.stringify({ status: 'healthy' }));
+                  stream.write(
+                    JSON.stringify({ status: action === 'remove' ? 'removed' : 'healthy' }),
+                  );
                 }
                 stream.exit(0);
                 stream.end();
@@ -132,6 +134,9 @@ test(
     let body = '';
     for await (const part of response) body += part;
     assert.equal(body, 'ok');
+    await team.remove(saved.version, { id: 'remote', confirm: 'remote' }, async () => {});
+    assert.ok(!team.list().rows.some((row) => row.id === 'remote'));
+    assert.match(calls.at(-1), /worker.mjs/);
   },
 );
 test('revocation stops the environment and rotates only its service token', posix, async (t) => {

@@ -121,7 +121,9 @@ test('server enforces employee and audit scopes, single-use invites, disable and
     personal.rows.map((r) => r.id),
     ['alice'],
   );
-  assert.ok(!/bob|18001|office|demo-admin|proxy.example.com/.test(JSON.stringify(personal)));
+  assert.ok(
+    !/bob|18001|office|demo-admin|proxy.example.com|proxyCount/.test(JSON.stringify(personal)),
+  );
   assert.deepEqual(await api('/status/alice', token), { status: 'healthy', changed: false });
   await api('/status/bob', token, undefined, 403);
   const invitation = await api('/accounts', admin, {
@@ -139,6 +141,8 @@ test('server enforces employee and audit scopes, single-use invites, disable and
     for (const op of ['stop', 'enable', 'check', 'apply', 'sync'])
       await api('/' + op + '/alice', session, undefined, 403);
     await api('/edit', session, {}, 403);
+    await api('/remove', session, { id: 'alice', confirm: 'alice' }, 403);
+    await api('/proxy-count', session, { reuseFrom: 'alice' }, 403);
     await api('/accounts', session, invite, 403);
   }
   const other = await api('/login', '', credentials('member'));
@@ -239,4 +243,40 @@ test('employee activation before grants, multiple environments, secret access an
   );
   assert.equal((await api('/status/alice', admin)).status, 'disabled');
   assert.ok(!JSON.stringify(await api('/list', admin)).includes('DEMO-ONLY'));
+});
+
+test('deleting a workspace clears its budget and grants, expires sessions and keeps audit history', async (t) => {
+  const team = fixture(t, true);
+  const db = await memoryDatabase();
+  t.after(() => db.close());
+  const { api, fragment: admin } = await serve(t, team, db);
+  const { code } = await api('/accounts', admin, {
+    kind: 'invite',
+    role: 'employee',
+    name: 'member',
+    workspaces: ['alice', 'bob'],
+  });
+  const { token } = await api('/activate', code, credentials('member'));
+  const remove = { id: 'bob', confirm: 'bob' };
+  await api('/remove', admin, remove, 400);
+  await api('/stop/bob', admin);
+  await api('/remove', admin, { ...remove, confirm: 'alice' }, 400);
+  assert.equal((await api('/list', token)).rows.length, 2);
+  const result = await api('/remove', admin, remove);
+  assert.deepEqual(result.accounts.find((a) => a.name === 'member').workspaces, ['alice']);
+  assert.ok(
+    result.events.some((e) => e.action === 'remove' && e.id === 'bob' && e.status === 'saved'),
+  );
+  assert.equal((await db.query('SELECT * FROM ccdt_budgets')).rows.length, 0);
+  await api('/list', token, undefined, 401);
+  await api('/edit', admin, {
+    kind: 'add',
+    employee: { id: 'bob', port: 18002, mode: 'api-key' },
+    network: { reuseFrom: 'alice' },
+  });
+  const next = await api('/login', '', credentials('member'));
+  assert.deepEqual(
+    (await api('/list', next.token)).rows.map((row) => row.id),
+    ['alice'],
+  );
 });

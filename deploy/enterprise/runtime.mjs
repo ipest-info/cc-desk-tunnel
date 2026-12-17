@@ -73,9 +73,7 @@ export function plan(input, { legacy = false } = {}) {
   const { domain, networks, employees } = parseManifest(input);
   const ports = new Set(),
     ids = new Set();
-  const routes = employees.map(({ network }) => networks[network]?.proxy);
-  const endpoints = routes.map((route) => route && new URL(route).origin);
-  return employees.map((person, index) => {
+  return employees.map((person) => {
     const { id, port, network } = person;
     if (id === 'keys') throw new Error('Reserved employee id: keys');
     if (ids.has(id) || ports.has(port)) throw new Error(`Duplicate employee or port at ${id}`);
@@ -89,13 +87,8 @@ export function plan(input, { legacy = false } = {}) {
       ports.add(person.httpsPort);
     }
     const { disabled, ...route } = networks[network];
-    const endpoint = endpoints[index];
-    const blocked =
-      !route.proxyAuth ||
-      !endpoint ||
-      endpoints.indexOf(endpoint) !== endpoints.lastIndexOf(endpoint);
-    if (blocked && !legacy)
-      throw new Error(`Expected a dedicated proxy with credentials for ${id}`);
+    const blocked = !route.proxyAuth || !route.proxy;
+    if (blocked && !legacy) throw new Error(`Expected a proxy with credentials for ${id}`);
     return {
       ...person,
       ...(blocked ? { blocked: true } : {}),
@@ -240,7 +233,15 @@ export function provision(root, row, owner = process.getuid(), auth = loadProxy(
   }
 }
 
+export function proxyOrigin(value) {
+  return value && new URL(value).origin;
+}
 export function preview(rows) {
+  const counts = new Map();
+  for (const row of rows) {
+    const origin = proxyOrigin(row.proxy);
+    if (origin) counts.set(origin, (counts.get(origin) ?? 0) + 1);
+  }
   return rows.map(
     ({
       id,
@@ -266,6 +267,7 @@ export function preview(rows) {
       mode,
       network,
       proxied: !!proxy,
+      proxyCount: counts.get(proxyOrigin(proxy)) ?? 0,
       browserProxy: mode === 'terminal' ? browserProxy : undefined,
       memoryMiB,
       cpus,
@@ -301,6 +303,48 @@ function isStopped(stdout) {
   return containers(stdout).every((item) => ['exited', 'created', 'dead'].includes(item.State));
 }
 
+// Keep disabled user data outside the live namespace. A retry after a partial
+// failure can finish even if Docker or one of the renames already succeeded.
+async function archiveWorkspace(root, row, run) {
+  const id = workspaceIdSchema.parse(row.id);
+  if (id === 'keys') throw new Error();
+  const directory = join(root, id);
+  const keys = join(root, 'keys');
+  const key = join(keys, id);
+  const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
+  if (stat(keys) && !stat(keys).isDirectory()) throw new Error();
+  if (stat(key) && !stat(key).isFile()) throw new Error();
+  if (stat(directory)) {
+    if (!stat(directory).isDirectory()) throw new Error();
+    const saved = join(directory, 'workspace.json');
+    const file = join(directory, 'compose.json');
+    if (
+      !stat(saved)?.isFile() ||
+      JSON.parse(readFileSync(saved, 'utf8')).id !== id ||
+      !stat(file)?.isFile()
+    )
+      throw new Error();
+    if (!stat(join(directory, '.disabled'))?.isFile()) return 'stop first';
+    const projectName = compose(root, row).name;
+    if (JSON.parse(readFileSync(file, 'utf8')).name !== projectName) throw new Error();
+    const project = ['compose', '-p', projectName, '-f', file];
+    const options = { encoding: 'utf8', timeout: 30000 };
+    const { stdout } = await run(
+      'docker',
+      [...project, 'ps', '--all', '--format', 'json'],
+      options,
+    );
+    if (!isStopped(stdout)) return 'stop first';
+    await run('docker', [...project, 'down'], options);
+  }
+  if (stat(directory) || stat(key)) {
+    const archive = mkdtempSync(join(root, `.deleted-${id}-`));
+    if (stat(key)) renameSync(key, join(archive, 'api-key'));
+    if (stat(directory)) renameSync(directory, join(archive, 'workspace'));
+  }
+  return 'removed';
+}
+
 export async function operate(
   root,
   rows,
@@ -309,14 +353,14 @@ export async function operate(
   owner = 1000,
   credentials = loadProxy,
 ) {
-  if (!['apply', 'status', 'stop', 'enable', 'check', 'sync', 'revoke'].includes(action))
-    throw new Error('Expected apply, status, stop, enable, sync or check');
-  if (['stop', 'enable', 'sync'].includes(action) && rows.length !== 1)
+  if (!['apply', 'status', 'stop', 'enable', 'check', 'sync', 'revoke', 'remove'].includes(action))
+    throw new Error('Expected apply, status, stop, enable, sync, revoke, remove or check');
+  if (['stop', 'enable', 'sync', 'remove'].includes(action) && rows.length !== 1)
     throw new Error('Supply one employee id');
   if (!/^\/[a-zA-Z0-9_./-]+$/.test(root) || root !== resolve(root) || root === '/')
     throw new Error('Choose a dedicated absolute workspace root');
   if (
-    !['status', 'stop', 'revoke'].includes(action) &&
+    !['status', 'stop', 'revoke', 'remove'].includes(action) &&
     rows.some(
       (row) =>
         row.blocked ||
@@ -324,8 +368,10 @@ export async function operate(
         !proxy.safeParse(row.proxy).success,
     )
   )
-    throw new Error('Dedicated proxy required');
+    throw new Error('Authenticated proxy required');
   if (action === 'apply') mkdirSync(root, { recursive: true, mode: 0o700 });
+  if (action === 'remove' && !lstatSync(root, { throwIfNoEntry: false }))
+    return [{ id: rows[0].id, status: 'removed' }];
   if (['status', 'revoke'].includes(action) && !existsSync(root))
     return rows.map(({ id }) => ({ id, status: 'unprovisioned' }));
   const info = lstatSync(root);
@@ -354,6 +400,16 @@ export async function operate(
       const disabled = join(directory, '.disabled');
       let stage = 'initialize';
       try {
+        if (action === 'remove') {
+          stage = 'remove';
+          const status = await archiveWorkspace(root, row, run);
+          results.push(
+            status === 'removed'
+              ? { ...result, status }
+              : { ...result, status: 'failed', stage: status },
+          );
+          continue;
+        }
         if (action === 'apply') {
           if (reserved.has(row.port) && reserved.get(row.port) !== row.id) {
             stage = 'port reserved';
