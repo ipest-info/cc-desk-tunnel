@@ -46,6 +46,7 @@ export const template = z.strictObject({
 export const employee = z.strictObject({
   id: workspaceIdSchema,
   port: z.int().min(1024).max(65535),
+  httpsPort: z.int().min(1024).max(65535).optional(),
   network: workspaceIdSchema,
   server: workspaceIdSchema.optional(),
   mode: workspaceSchema.shape.mode,
@@ -82,6 +83,11 @@ export function plan(input, { legacy = false } = {}) {
     if (networks[network].disabled) throw new Error(`Disabled network for ${id}`);
     ids.add(id);
     ports.add(port);
+    if (person.httpsPort) {
+      if (ports.has(person.httpsPort) || [17890, 15432].includes(person.httpsPort))
+        throw new Error(`Reserved or duplicate HTTPS port at ${id}`);
+      ports.add(person.httpsPort);
+    }
     const { disabled, ...route } = networks[network];
     const endpoint = endpoints[index];
     const blocked =
@@ -90,7 +96,12 @@ export function plan(input, { legacy = false } = {}) {
       endpoints.indexOf(endpoint) !== endpoints.lastIndexOf(endpoint);
     if (blocked && !legacy)
       throw new Error(`Expected a dedicated proxy with credentials for ${id}`);
-    return { ...person, ...(blocked ? { blocked: true } : {}), host: `${id}.${domain}`, ...route };
+    return {
+      ...person,
+      ...(blocked ? { blocked: true } : {}),
+      host: person.httpsPort ? `${domain}:${person.httpsPort}` : `${id}.${domain}`,
+      ...route,
+    };
   });
 }
 
@@ -116,8 +127,11 @@ export function compose(root, row) {
         security_opt: ['no-new-privileges:true'],
         networks: { private: { aliases: ['egress-only'] }, uplink: {} },
         environment: { UPSTREAM: row.proxy, PROXY_REVISION: row.proxyAuth },
-        volumes: [`${directory}/relay-auth.json:/run/secrets/proxy.json:ro,Z`],
-        ports: [`127.0.0.1:${port}:8787`],
+        volumes: [
+          `${directory}/relay-auth.json:/run/secrets/proxy.json:ro,Z`,
+          ...(row.httpsPort ? [`${directory}/gateway:/run/ccdt:Z`] : []),
+        ],
+        ...(row.httpsPort ? {} : { ports: [`127.0.0.1:${port}:8787`] }),
       },
       proxy: {
         depends_on: ['relay'],
@@ -165,6 +179,14 @@ function privateKey(root, id) {
   return key;
 }
 
+function prepareGateway(directory, owner) {
+  const path = join(directory, 'gateway');
+  if (!existsSync(path)) mkdirSync(path, { mode: 0o700 });
+  const stat = lstatSync(path);
+  if (!stat.isDirectory() || stat.mode & 0o077) throw new Error('Invalid gateway directory');
+  if (stat.uid !== owner) chownSync(path, owner, owner);
+}
+
 // Only a new directory is populated. Publishing it in one rename means an interrupted
 // provisioning cannot later be mistaken for an initialized workspace.
 export function provision(root, row, owner = process.getuid(), auth = loadProxy(root, row)) {
@@ -179,6 +201,7 @@ export function provision(root, row, owner = process.getuid(), auth = loadProxy(
   const staging = mkdtempSync(join(root, '.new-'));
   try {
     stageProxy(staging, row, auth, owner);
+    if (row.httpsPort) prepareGateway(staging, owner);
     const data = join(staging, 'data'),
       config = join(staging, 'config');
     for (const path of [data, config, join(data, 'state'), join(data, 'config')])
@@ -222,6 +245,7 @@ export function preview(rows) {
     ({
       id,
       port,
+      httpsPort,
       host,
       mode,
       network,
@@ -237,6 +261,7 @@ export function preview(rows) {
       blocked,
       id,
       port,
+      httpsPort,
       host,
       mode,
       network,
@@ -367,7 +392,12 @@ export async function operate(
         if (action === 'sync') {
           stage = 'stop first';
           if (!paused) throw new Error();
-          if (['port', 'mode', 'host'].some((key) => saved[key] !== row[key])) {
+          const suffix = (item) =>
+            item.httpsPort ? item.host.split(':')[0] : item.host.slice(item.id.length + 1);
+          if (
+            ['port', 'mode', 'server'].some((key) => saved[key] !== row[key]) ||
+            suffix(row) !== suffix(saved)
+          ) {
             stage = 'immutable';
             throw new Error();
           }
@@ -383,6 +413,7 @@ export async function operate(
           const staging = mkdtempSync(join(directory, '.sync-'));
           try {
             stageProxy(staging, row, credentials(root, row), owner);
+            if (row.httpsPort) prepareGateway(directory, owner);
             const next = join(staging, 'compose.json');
             writeFileSync(next, serialize(compose(root, row)), { mode: 0o600 });
             writeFileSync(join(staging, 'workspace.json'), serialize(row), { mode: 0o600 });

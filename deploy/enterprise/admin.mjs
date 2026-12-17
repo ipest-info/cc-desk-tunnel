@@ -5,11 +5,13 @@ import { createServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createMonitor } from './monitor.mjs';
 import { createAccess } from './access.mjs';
+import { gateways } from './gateway.mjs';
 import { TeamError } from './team.mjs';
 
 // Only validated configuration edits and fixed operations are accepted. No paths or Docker arguments.
 export async function startAdmin(rows, operate, team, { port = 0, https, database } = {}) {
   const access = team && (await createAccess(team, Date.now, database));
+  const gateway = https && team ? gateways(team, https) : undefined;
   const monitor = team && createMonitor(team, access);
   const fragment = access ? access.fragment : randomBytes(32).toString('hex');
   async function list(actor) {
@@ -210,6 +212,7 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
           else await access.record(actor, 'change', '—', 'failed');
           throw error;
         }
+        await gateway?.reconcile(team.list().rows);
         await finish('saved');
         return reply(200, await list(actor));
       }
@@ -223,6 +226,11 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       } catch (error) {
         await finish?.('failed');
         throw error;
+      }
+      if (gateway && ['status', 'apply', 'enable'].includes(op) && result.status === 'healthy') {
+        const row = team.list().rows.find((row) => row.id === id);
+        if (row?.httpsPort && !gateway.ready(id))
+          result = { ...result, status: 'gateway-error', stage: 'gateway' };
       }
       await finish?.(result.status);
       if (access && !(await access.identify(token))) return reply(401);
@@ -243,10 +251,14 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       if (locked) busy = false;
     }
   });
-  server.once('close', () => access?.close());
+  server.once('close', () => {
+    gateway?.close();
+    access?.close();
+  });
   server.listen(port, https ? '0.0.0.0' : '127.0.0.1');
   try {
     await once(server, 'listening');
+    await gateway?.reconcile(rows);
   } catch (error) {
     await access?.close();
     throw error;

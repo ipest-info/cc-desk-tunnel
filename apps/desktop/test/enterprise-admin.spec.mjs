@@ -66,6 +66,11 @@ test('demo edits, applies and restores a single employee, including its dedicate
     await click('新增环境');
     await expect(form.getByLabel('节点端口')).toHaveValue('18003');
     await form.getByLabel('环境编号').fill('carol');
+    await expect(form.getByLabel('员工 HTTPS 端口')).toHaveValue('28001');
+    await expect(form.locator('#entry-note')).toContainText('https://ai.example.com:28001/');
+    await form.getByLabel('访问方式').selectOption('subdomain');
+    await expect(form.locator('#entry-note')).toContainText('https://carol.ai.example.com/');
+    await form.getByLabel('访问方式').selectOption('shared');
     await form.locator('[name=proxy]').fill('https://carol.example.com:3128');
     await click('保存环境', form);
     await expect(form).toBeVisible();
@@ -73,6 +78,7 @@ test('demo edits, applies and restores a single employee, including its dedicate
     await form.getByLabel('代理密码').fill('fake-pass');
     await save();
     await expect(person).toContainText('未开通');
+    await expect(person).toContainText('ai.example.com:28001');
     await click('开通', person);
     await expect(person).toContainText('服务健康');
     await click('编辑', person);

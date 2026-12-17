@@ -8,7 +8,7 @@ if (process.argv[2] !== 'check') {
   const allowLegacy = ['stop', 'status', 'revoke'].includes(action);
   const [validated] = plan(
     {
-      domain: host.slice(employee.id.length + 1),
+      domain: employee.httpsPort ? host.split(':')[0] : host.slice(employee.id.length + 1),
       employees: [employee],
       networks: {
         [employee.network]: { proxy, proxyAuth, ...(browserProxy ? { browserProxy } : {}) },

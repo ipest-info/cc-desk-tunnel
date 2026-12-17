@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { once } from 'node:events';
+import { Duplex } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { loadProxy } from './proxy-auth.mjs';
 import { z } from 'zod';
@@ -172,6 +173,27 @@ export function serverRegistry(root = '/srv/ccdt-workspaces', demo = false, send
     }
     return {};
   }
+  let sessions = 0;
+  // Bound public gateway traffic separately from administrator SSH operations.
+  // The remote worker accepts only a validated workspace ID and its public port.
+  // The deployment key and TLS private key never leave the management host.
+  function channel(row) {
+    if (sessions >= 128) throw new Error('Gateway busy');
+    const target = get(row.server);
+    const command = `cd /opt/ccdt-node/current && exec ./node app/deploy/enterprise/channel.mjs ${id.parse(row.id)} ${z.int().min(1024).max(65535).parse(row.httpsPort)}`;
+    const ssh = spawn('ssh', sshArgs(target, dir, command), { stdio: ['pipe', 'pipe', 'ignore'] });
+    const stream = Duplex.from({ readable: ssh.stdout, writable: ssh.stdin });
+    ssh.on('error', () => stream.destroy());
+    sessions++;
+    ssh.once('close', () => {
+      sessions--;
+      stream.destroy();
+    });
+    stream.once('close', () => {
+      if (ssh.exitCode === null) ssh.kill();
+    });
+    return stream;
+  }
   async function run(row, action) {
     const auth = ['apply', 'sync'].includes(action) ? loadProxy(root, row) : undefined;
     const response = JSON.parse(await send(get(row.server), dir, worker, { row, action, auth }));
@@ -194,6 +216,7 @@ export function serverRegistry(root = '/srv/ccdt-workspaces', demo = false, send
   }
   return {
     manage,
+    channel,
     run,
     has: (id) => nodes.some((n) => n.id === id),
     list: () => nodes.map(({ id, user, host, port }) => ({ id, user, host, port })),

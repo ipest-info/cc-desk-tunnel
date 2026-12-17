@@ -92,7 +92,9 @@ sudo cat /run/ccdt-admin/admin-url
 
 **Upgrade the console** by running `sudo ./install-admin.sh` again from the repository root. The installer detects the existing installation, fetches the Git upstream, reuses settings, backs up and migrates the console database, switches releases and checks HTTPS. The console stops briefly. Running workspaces stay online by default. Use `--local` to build the current sources or add `--with-workspaces` during a maintenance window to update running workspaces one at a time. See [upgrades, backups and rollback](deploy/enterprise/README.md#一键升级企业后台) (in Chinese).
 
-**Employee access also requires DNS, a TLS certificate and a reverse proxy.** Follow the [Nginx example](deploy/nginx.conf.example) to route each hostname to its loopback port in the table above, preserving the WebSocket upgrade. Define `map` once. Give each employee a separate `server` block and replace the sample hostname, certificate paths and every occurrence of port `8787` in that block. Use a [desktop build](#building-from-source) from the same revision as the service with the workspace setup wizard. The personal installer below follows `main` and does not install the team console.
+**New environments reuse the console hostname and certificate by default.** Allow the assigned HTTPS port on the console host. For example, use `https://ai.example.com:28001/` for the browser and `wss://ai.example.com:28001/ws` for desktop and CLI. Existing environments keep their addresses until you change the access mode and apply the configuration.
+
+**The table above shows the independent subdomain option.** For this mode, follow the [Nginx example](deploy/nginx.conf.example) to route each hostname to its loopback port in the table above, preserving the WebSocket upgrade. Define `map` once. Give each employee a separate `server` block and replace the sample hostname, certificate paths and every occurrence of port `8787` in that block. Use a [desktop build](#building-from-source) from the same revision as the service with the workspace setup wizard. The personal installer below follows `main` and does not install the team console.
 
 <a id="provision-team"></a>
 
@@ -102,7 +104,7 @@ sudo cat /run/ccdt-admin/admin-url
 2. **Create the environment.** Under 环境管理 → 新增环境, set the ID, server, port, mode, resource limits and a dedicated HTTP or HTTPS proxy with an explicit port. Both the proxy username and password are required. You can paste a proxy URL containing both. Prefer HTTPS to protect Basic credentials in transit. Add the matching RoxyBrowser alias if applicable. The server cannot be changed in place.
 3. **Prepare access and start the instance.** Alice uses `terminal` and signs in later. For Bob’s `api-key` workspace, use a secret manager to write his single-line key to `/srv/ccdt-workspaces/keys/bob` with mode `0600` before first provisioning. Under Workspaces, click Provision / Retry (开通 / 重试) and wait for Healthy (服务健康).
 4. **Assign access.** In 用户管理, send a one-time invitation valid for 24 hours. Each employee may have zero or more environments. Each environment has a single employee owner. Removing a grant stops the affected environment and rotates its service token.
-5. **Connect.** Employees can retrieve their WSS URL and token under 我的环境 → 客户端参数 or open the CCDT web login. Configure DNS, TLS and reverse proxy routing on each node. For legacy environments, sync the updated image to remote nodes, stop the instance, enter the dedicated proxy credentials, apply the configuration, resume and test connectivity.
+5. **Connect.** Employees can retrieve their WSS URL and token under 我的环境 → 客户端参数 or open the CCDT web login. Configure DNS, TLS and reverse proxy routing on each node only for independent subdomains. For legacy environments, sync the updated image to remote nodes, stop the instance, enter the dedicated proxy credentials, apply the configuration, resume and test connectivity.
 
 > On first provisioning, the company API key is copied into a plaintext credentials file protected by filesystem permissions. Assume the employee can access their key. Use individually revocable keys with appropriate limits. Provisioning an existing workspace again does not rotate its key. See [key handling and workspace setup](deploy/enterprise/README.md#开通前准备) (in Chinese).
 
@@ -343,7 +345,7 @@ Open Settings → Account and quota in the client, sign in to your Claude accoun
 3. 📤 **Data leaves your computer.** File excerpts and command output that Claude reads pass through your server to the model service. The server stores session history and the Claude login; backups contain these secrets too.
 4. 🔏 **Get the fingerprint from a trusted place.** With a self-signed certificate, the fingerprint should come from the installation summary you saw yourself on the server, not from a forwarded message.
 
-🌐 **Team ports** Employees connect through the gateway, typically on TCP 443. Restrict HTTPS port `17890` to authorized sources. Keep workspace and database ports local.
+🌐 **Team ports** Employees connect on their assigned HTTPS port or on TCP 443 for independent subdomains. Restrict HTTPS port `17890` to authorized sources. Keep workspace and database ports local.
 
 **Personal deployment ports** The server opens a single TCP port (8787 by default; 443 with nginx). The SSH port leading to your computers, and any port forward you turn on, listen only inside the container and cannot be reached from outside, and your computers need no inbound port at all. You can also allow only your own egress IP in your cloud provider's security group. Details in [Deployment and security boundaries](docs/deployment.md#端口与协议) (in Chinese).
 

@@ -172,6 +172,8 @@ test(
     const changed = {
       ...original,
       cpus: 2,
+      httpsPort: 28001,
+      host: 'ai.example.com:28001',
       proxy: 'http://office.example.com:8080',
       proxyAuth: 'c'.repeat(32),
     };

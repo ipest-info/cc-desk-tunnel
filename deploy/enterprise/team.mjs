@@ -103,7 +103,15 @@ export function createTeam({
       if (old && (old.port !== port || old.mode !== mode || old.server !== server))
         fail('immutable');
       if (server && !servers.has(server)) fail('server');
-      if (data.employees.some((e) => e.id !== id && e.port === port)) fail('port');
+      const { httpsPort } = edit.employee;
+      const usedPorts = new Set(
+        data.employees.filter((e) => e.id !== id).flatMap((e) => [e.port, e.httpsPort]),
+      );
+      if (
+        usedPorts.has(port) ||
+        (httpsPort && (usedPorts.has(httpsPort) || [port, 17890, 15432].includes(httpsPort)))
+      )
+        fail('port');
       const { keepProxy, auth, ...network } = edit.network;
       if (keepProxy) {
         if (!old || network.proxy) fail('invalid');

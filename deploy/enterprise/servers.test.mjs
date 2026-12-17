@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, statSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { request } from 'node:http';
 import { once } from 'node:events';
 import { serverRegistry } from './servers.mjs';
 import { createTeam } from './team.mjs';
@@ -46,6 +47,15 @@ test(
           client.on('session', (accept) =>
             accept().on('exec', (open, deny, info) => {
               const stream = open();
+              if (info.command.includes('channel.mjs')) {
+                assert.match(info.command, /channel\.mjs remote 28002/);
+                stream.once('data', () => {
+                  stream.write('HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok');
+                  stream.exit(0);
+                  stream.end();
+                });
+                return;
+              }
               let input = '';
               stream.on('data', (part) => (input += part));
               stream.on('end', () => {
@@ -114,6 +124,14 @@ test(
     );
     await assert.rejects(other.manage({ kind: 'test', id: 'east' }, []));
     assert.equal(calls.length, 3);
+    const http = request({
+      createConnection: () => registry.channel({ id: 'remote', server: 'east', httpsPort: 28002 }),
+    });
+    http.end();
+    const [response] = await once(http, 'response');
+    let body = '';
+    for await (const part of response) body += part;
+    assert.equal(body, 'ok');
   },
 );
 test('revocation stops the environment and rotates only its service token', posix, async (t) => {

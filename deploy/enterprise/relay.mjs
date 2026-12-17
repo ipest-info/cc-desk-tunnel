@@ -1,6 +1,7 @@
 import { createServer, connect, isIP } from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
+import { existsSync, rmSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { proxyCredentials, relayCredentials } from './proxy-auth.mjs';
 
@@ -105,5 +106,9 @@ if (import.meta.main) {
   // Resolve the private alias so the proxy is never exposed on the public bridge.
   const { address } = await lookup('egress-only', { family: 4 });
   authenticatedRelay(UPSTREAM, auth).listen(3128, address);
-  createServer((client) => bridge(client, connect(8787, 'proxy'))).listen(8787, '0.0.0.0');
+  const inbound = createServer((client) => bridge(client, connect(8787, 'proxy')));
+  if (existsSync('/run/ccdt')) {
+    rmSync('/run/ccdt/web.sock', { force: true });
+    inbound.listen('/run/ccdt/web.sock');
+  } else inbound.listen(8787, '0.0.0.0');
 }

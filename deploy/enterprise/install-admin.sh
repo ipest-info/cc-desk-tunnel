@@ -92,7 +92,7 @@ if [[ $upgrade == no && -f $data/team.json.console.sqlite ]]; then
   [[ $migrate == yes ]] || fail_install '有旧库但缺少原安装，请核对离线备份后使用 --migrate-sqlite。'
   if systemctl is-active --quiet ccdt-admin.service; then fail_install '缺少原安装，无法自动回滚。请先停止旧服务。'; fi
 fi
-if [[ -z $domain ]]; then read -r -p '请输入后台域名兼员工域名后缀（例如 ai.company.com） ' domain; fi
+if [[ -z $domain ]]; then read -r -p '请输入后台域名（员工可复用此域名和证书）（例如 ai.company.com） ' domain; fi
 [[ $domain =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ && ${#domain} -le 218 ]] || fail_install '请填写域名，例如 ai.company.com。'
 printf '后台将监听 0.0.0.0:17890，登录地址 https://%s:17890/，请限制防火墙入站来源。\n' "$domain"
 if [[ -z $tls_mode ]]; then
@@ -159,7 +159,7 @@ mkdir -p "$stage"/{apps/{server,cli,desktop},packages/{i18n,protocol},deploy/ent
 cp package.json package-lock.json "$stage/"
 for workspace in apps/server apps/cli apps/desktop packages/i18n packages/protocol; do cp "$workspace/package.json" "$stage/$workspace/"; done
 for workspace in apps/server packages/i18n packages/protocol; do cp -R "$workspace/src" "$stage/$workspace/"; done
-cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,ccdt-admin.service,ccdt-admin-renew.service,ccdt-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,proxy-auth.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
+cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,ccdt-admin.service,ccdt-admin-renew.service,ccdt-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,gateway.mjs,channel.mjs,proxy-auth.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
 (
   cd "$stage"
   npm ci --include-workspace-root --omit=dev --ignore-scripts --no-fund --no-audit --workspace=@cc-desk-tunnel/i18n --workspace=@cc-desk-tunnel/protocol
@@ -254,6 +254,7 @@ if systemctl restart ccdt-admin.service; then
         printf '升级完成，备份已保留在 %s。请重新登录后台。\n' "$backup"
       fi
       interrupted=no
+      printf '%s\n' '新环境默认复用后台证书，请按需放行所选的员工 HTTPS 端口。旧环境可在「编辑环境」切换访问方式。'
       printf '企业后台已启动，监听 0.0.0.0:17890。远程访问 https://%s:17890/\n' "$domain"
       printf '%s\n' '请在私有终端运行 sudo cat /run/ccdt-admin/admin-url 读取登录或首次初始化链接。'
       exit 0

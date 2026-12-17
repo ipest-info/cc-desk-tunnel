@@ -51,6 +51,7 @@ const states = {
   ok: '成功',
   denied: '已拒绝',
   healthy: '服务健康',
+  'gateway-error': '入口异常',
   running: '运行中',
   starting: '启动中',
   unhealthy: '健康异常',
@@ -78,7 +79,7 @@ const errors = {
   stale: '清单已被修改，请关闭表单并刷新后再试。',
   port: '该端口已分配给其他环境。',
   duplicate: '编号已存在或不可用。',
-  immutable: '不能更改已分配的端口、域名或授权方式。',
+  immutable: '不能更改已分配的节点端口、部署服务器或授权方式。',
   invalid:
     '请核对表单。编号须以小写字母开头，使用小写字母、数字和连字符。代理地址须包含协议和端口，不能带路径。',
   busy: '其他操作正在进行，请稍后重试。',
@@ -87,6 +88,7 @@ const errors = {
   'stop first': '请先完成停用，再应用配置。',
   sync: '配置未应用，请检查 Compose 配置后重试。',
   initialize: '请核对配置、目录及企业密钥。',
+  gateway: '员工 HTTPS 端口监听失败，请检查占用情况并编辑环境更换端口。',
   'port reserved': '端口已被占用。',
   'check workspace': '请核对已部署配置。',
   apply: '启动失败，请检查 Docker。',
@@ -299,7 +301,10 @@ function draw() {
       ['已停用', (info) => info.status === 'disabled'],
       [
         '需关注',
-        (info) => ['failed', 'unhealthy', 'exited', 'stop-pending', 'absent'].includes(info.status),
+        (info) =>
+          ['gateway-error', 'failed', 'unhealthy', 'exited', 'stop-pending', 'absent'].includes(
+            info.status,
+          ),
       ],
     ]) {
       const ids = data.rows
@@ -353,7 +358,9 @@ function draw() {
         !(filter === 'changed'
           ? changed
           : filter === 'problem'
-            ? ['failed', 'stop-pending', 'exited', 'unhealthy', 'absent'].includes(status)
+            ? ['gateway-error', 'failed', 'stop-pending', 'exited', 'unhealthy', 'absent'].includes(
+                status,
+              )
             : filter === status)
       )
         continue;
@@ -506,6 +513,7 @@ function handoff({ id, host, mode, browserProxy }) {
   const steps = [
     `${data.demo ? '【演示示例，无法实际连接】\n' : ''}CCDT 工作空间 · ${id}`,
     `wss://${host}/ws`,
+    `https://${host}/`,
     '',
     '1. 在 CCDT 桌面端使用上方地址和单独收到的连接凭据，进入「设置 → 账号与额度」。',
   ];
@@ -583,8 +591,9 @@ function act(id, op) {
     message(`正在为 ${id} ${labels[op]}…`);
     const result = await request(`/${op}/${id}`);
     if (result.events) data.events = result.events;
-    if (result.status === 'failed') {
-      if (['status', 'apply'].includes(op)) statuses.set(id, result);
+    if (['failed', 'gateway-error'].includes(result.status)) {
+      if (['status', 'apply'].includes(op) || result.status === 'gateway-error')
+        statuses.set(id, result);
       message(`${id} · ${errors[result.stage] || '操作失败'}`, true);
     } else {
       if (op === 'check') statuses.set(id, { ...statuses.get(id), http: result.http });
@@ -637,6 +646,15 @@ const modeChange = () => {
       ? '开通前请在节点预配该员工的企业密钥。'
       : '员工在本人终端完成授权。';
 };
+function entryChange() {
+  const shared = field('entryMode').value === 'shared';
+  const port = field('httpsPort');
+  port.disabled = port.closest('label').hidden = !shared;
+  $('#entry-note').textContent = shared
+    ? `https://${data.domain}:${port.value || '端口'}/ · 在管理服务器防火墙放行该 TCP 端口。`
+    : `https://${field('id').value || '环境编号'}.${data.domain}/ · 后台证书可能不覆盖此子域名，请单独配置 DNS、证书和反向代理。`;
+}
+field('entryMode').onchange = field('httpsPort').oninput = field('id').oninput = entryChange;
 function edit(row) {
   editing = !!row;
   form.reset();
@@ -646,8 +664,13 @@ function edit(row) {
     new Option('本机', ''),
     ...data.servers.map((s) => new Option(`${s.id} · ${s.host}`, s.id)),
   );
-  let port = 18001;
-  while (data.rows.some((r) => r.port === port)) port++;
+  const used = new Set(data.rows.flatMap((r) => [r.port, r.httpsPort]));
+  let port = 18001,
+    publicPort = 28001;
+  while (used.has(port)) port++;
+  while (used.has(publicPort) || publicPort === port) publicPort++;
+  field('entryMode').value = row && !row.httpsPort ? 'subdomain' : 'shared';
+  field('httpsPort').value = row?.httpsPort ?? publicPort;
   const values = row ?? { port, mode: 'terminal', cpus: 1, memoryMiB: 2048, maxRuns: 1 };
   for (const key of [
     'id',
@@ -660,6 +683,7 @@ function edit(row) {
     'browserProxy',
   ])
     field(key).value = values[key] ?? '';
+  entryChange();
   field('port').readOnly =
     field('id').readOnly =
     field('mode').disabled =
@@ -683,6 +707,7 @@ form.onsubmit = (e) => {
     employee: {
       id: value('id'),
       port: Number(value('port')),
+      httpsPort: value('entryMode') === 'shared' ? Number(value('httpsPort')) : undefined,
       cpus: Number(value('cpus')),
       memoryMiB: Number(value('memoryMiB')),
       maxRuns: Number(value('maxRuns')),

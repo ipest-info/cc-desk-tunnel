@@ -285,6 +285,12 @@
             </select></label
           >
           <label>部署服务器<select name="server"></select></label>
+          <label class="wide">访问方式<select name="entryMode">
+            <option value="shared">后台域名 + 独立 HTTPS 端口（复用证书）</option>
+            <option value="subdomain">独立子域名（自行配置证书和反向代理）</option>
+          </select></label>
+          <label class="wide">员工 HTTPS 端口<input name="httpsPort" required type="number" min="1024" max="65535" /></label>
+          <p class="wide" id="entry-note"></p>
           <label
             >CPU 核数<input name="cpus" type="number" required min="0.25" max="32" step="any"
           /></label>
