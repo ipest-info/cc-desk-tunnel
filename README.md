@@ -90,7 +90,7 @@ sudo cat /run/ccdt-admin/admin-url
 3. **PostgreSQL**　默认由 Docker 启动 PostgreSQL 16，数据库仅监听 `127.0.0.1:15432`。选择外部数据库时输入主机、端口、库名、用户名、TLS 选项及密码。密码输入不回显。后台账号、邀请、预算和审计记录保存在 PostgreSQL。
 4. **初始化**　私下打开最后一条命令给出的完整 HTTPS 链接，15 分钟内创建首位管理员。链接只能使用一次。若过期且尚未创建管理员，运行 `sudo systemctl restart ccdt-admin` 后重新读取。随后直接用后台域名登录，无需 SSH 转发。
 
-升级前分别备份 PostgreSQL 和 `/srv/ccdt-workspaces`。旧版后台请先停服，使用 `--migrate-sqlite` 导入数据。详见[安装、证书续期与迁移](deploy/enterprise/README.md#一键安装企业管理后台)。
+**升级后台**　在服务器仓库根目录再次运行 `sudo ./install-admin.sh`。脚本自动识别已有安装，获取 Git 上游版本，复用配置，备份并迁移管理数据库，切换版本并检查 HTTPS。升级期间后台会短暂停服，现有员工容器默认继续运行。指定 `--local` 使用当前源码，维护窗口内可加 `--with-workspaces` 逐个更新运行中的员工容器。详见[升级、备份和回滚](deploy/enterprise/README.md#一键升级企业后台)。
 
 **员工接入还需要配置 DNS、TLS 证书和反向代理。** 参照 [Nginx 示例](deploy/nginx.conf.example) 将每个员工域名转发到表中相应的本机端口，保留 WebSocket 升级。`map` 只定义一次，每名员工单独配置一个 `server` 块，替换示例域名、证书路径和该块内所有 `8787` 端口。请使用与服务端同一版本、包含工作空间向导的[桌面客户端](#从源码构建)。个人版安装命令使用 `main` 分支，不能用来安装这套后台。
 

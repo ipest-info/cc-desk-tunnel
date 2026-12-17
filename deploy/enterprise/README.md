@@ -28,15 +28,33 @@ sudo cat /run/ccdt-admin/admin-url
 sudo bash deploy/enterprise/install-admin.sh ai.company.com --external-db --cert /root/fullchain.pem /root/privkey.pem
 ```
 
-**升级和备份**　程序位于 `/opt/ccdt-admin`。清单、证书、连接配置和工作空间位于 `/srv/ccdt-workspaces`。数据库连接文件 `postgres.json` 包含明文密码，仅允许属主读取。请限制整个目录权限，分别备份此目录和 PostgreSQL。Docker 模式可在受保护的备份目录执行 `docker exec ccdt-admin-postgres pg_dump -U ccdt -Fc ccdt > ccdt.dump`。外部数据库按提供方流程备份。再次运行相同域名的安装命令会复用现有数据库配置和证书。安装失败时检查 `sudo journalctl -u ccdt-admin -n 60`。外部数据库连接参数误填时，先停服并由 root 修正 `postgres.json`，核对库名和数据后再安装。
+## 一键升级企业后台
 
-**从旧后台迁移**　先停服并备份整个数据目录，包括旧版 `team.json.console.sqlite`。确认没有其它管理进程写入旧库。使用原域名执行一次迁移，向导会创建或连接 PostgreSQL，把账号、密码散列、邀请、预算和审计记录导入空库。导入使用事务，保留原文件，禁止重复导入。后续升级去掉迁移选项。验证成功后将旧库移至受保护的离线备份。工作空间和服务商看板的存储保持独立。
+在服务器的仓库根目录执行以下命令。已安装的服务会沿用域名、管理员账号、证书和 PostgreSQL 配置。首次使用新版脚本时，请先确保服务器上的源码包含这个入口。
 
 ```sh
-sudo systemctl stop ccdt-admin
-# 完成离线备份后执行
-sudo bash deploy/enterprise/install-admin.sh ai.company.com --migrate-sqlite
+sudo ./install-admin.sh
 ```
+
+| 运行方式 | 行为 |
+| --- | --- |
+| `sudo ./install-admin.sh` | 首次安装进入向导，检测到 `/opt/ccdt-admin/current` 时自动升级 |
+| `sudo ./install-admin.sh --upgrade` | 只允许升级，找不到已安装的版本时停止，适合运维脚本 |
+| `sudo ./install-admin.sh --upgrade --local` | 直接构建当前目录的源码。适合已审核的源码包、内网部署和本地分支。构建仍可能需要下载镜像与依赖 |
+| `sudo ./install-admin.sh --upgrade --with-workspaces` | 依次重建使用旧镜像的运行中员工容器，每个容器通过健康检查后再处理下一个。会中断任务，请安排维护窗口 |
+
+### 脚本执行顺序
+
+1. **获取目标版本。** Git 部署使用当前分支配置的上游。脚本获取远程提交，检查快进关系，把源码解包到临时目录运行。当前检出目录保持原样。请确认上游可信并且运行用户有读取权限。工作区有改动、没有上游、历史分叉或获取失败时停止。无 Git 元数据的源码包直接使用当前目录。
+2. **准备新版。** 检查安装锁、原域名、服务文件和配置，构建新镜像、提取 Node.js、安装锁文件中的生产依赖并检查 TLS。缺少的证书或旧版尚未配置的数据库由向导补齐。此时原后台仍可用。
+3. **备份并迁移。** 短暂停止管理服务，备份后台配置及数据库，更新 PostgreSQL 表结构。旧版 SQLite 管理库会在停服后导入空的 PostgreSQL 目标库，保留原文件和账号密码散列。常规升级不需要手动停服或指定迁移参数。外部数据库备份使用与服务端主版本匹配的 PostgreSQL Docker 客户端，请确保镜像和数据库可访问。
+4. **切换并验收。** 安装 systemd 单元，切换程序目录及镜像，按选项更新员工容器，启动后台，按域名验证 HTTPS `/entry`，并按证书来源设置续期任务。升级后使用原账号重新登录。默认保留当前员工容器，后续新建和重建实例使用新镜像。停用、已停止和未开通的实例不会被自动启动。
+
+### 备份与故障处理
+
+- 脚本打印 `/opt/ccdt-admin/backups/` 下的本次备份目录。`complete` 表示备份步骤完成。`config/` 包含员工清单、后台证书、数据库连接配置、密钥与已有的 SQLite 旧库。`console.dump` 是 PostgreSQL 自定义格式备份。`units/`、`release`、`image` 分别记录原服务文件、程序路径和镜像标识。备份含敏感信息，限制访问并按公司策略做异机备份和清理。员工工作空间的项目、会话和数据卷需要单独备份。
+- 备份或迁移失败时，脚本尝试恢复原服务运行状态。新版启动或健康检查失败时，脚本尝试恢复旧程序、镜像、服务单元和被替换的证书。选择更新员工容器时，脚本也会尝试按记录的原镜像逆序恢复。脚本不会自动覆盖在线 PostgreSQL 数据或员工数据卷。
+- 用 `sudo systemctl status ccdt-admin --no-pager` 和 `sudo journalctl -u ccdt-admin -n 60` 核对恢复状态。需要恢复数据库时，将 `console.dump` 用 `pg_restore` 导入独立空库，核对数据后再切换连接。若首次迁移后回退到了旧版 SQLite 服务，请核对两库差异并为重试准备空目标库，避免遗漏回退期间的新增记录。
 
 本机体验可使用 `bash deploy/enterprise/install-admin.sh --demo`。模拟账号、预算和审计使用内存 PostgreSQL（PGlite）。`--prepare /绝对路径 ai.company.com` 只准备清单和密钥目录，可用于验证已有清单，目录应为本人所有且权限为 `0700`。
 

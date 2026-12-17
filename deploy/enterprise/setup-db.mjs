@@ -64,7 +64,7 @@ export async function migrate(db, path) {
 }
 
 if (import.meta.main) {
-  const [action, root, arg] = process.argv.slice(2);
+  const [action, root, arg, backend] = process.argv.slice(2);
   const file = join(root, 'team.json');
   try {
     if (action === 'save')
@@ -76,11 +76,27 @@ if (import.meta.main) {
       const path = join(root, '.postgres-password');
       writeFileSync(path + '.tmp', password + '\n', { flag: 'wx', mode: 0o600 });
       renameSync(path + '.tmp', path);
-    } else if (action === 'check' || action === 'migrate') {
+    } else if (action === 'backup') {
+      const { backupDatabase } = await import('./backup-db.mjs');
+      await backupDatabase(
+        root,
+        arg,
+        JSON.parse(readFileSync(file, 'utf8')).domain,
+        backend === 'sqlite',
+      );
+    } else if (['check', 'upgrade', 'migrate'].includes(action)) {
       const db = await connectDatabase(root);
       try {
         await schema(db, JSON.parse(readFileSync(file, 'utf8')).domain);
-        if (action === 'migrate') await migrate(db, file + '.console.sqlite');
+        if (
+          action === 'migrate' ||
+          (action === 'upgrade' &&
+            existsSync(file + '.console.sqlite') &&
+            !(await db.query('SELECT migrated FROM ccdt_console')).rows[0].migrated)
+        ) {
+          await migrate(db, file + '.console.sqlite');
+          console.log('已导入旧后台数据库。');
+        }
         await checkLegacy(db, file);
       } finally {
         await db.close();
