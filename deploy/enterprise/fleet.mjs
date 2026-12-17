@@ -12,7 +12,11 @@ import { initNode, openFleet, signReport } from './fleet-store.mjs';
 export async function sampleNode(file, root, collect) {
   const { plan } = await import('./runtime.mjs');
   const { collectStats, overview } = await import('./monitor.mjs');
-  const rows = plan(JSON.parse(readFileSync(file, 'utf8')));
+  // The console saves workspaces still waiting for proxy credentials; they must not stop the report.
+  // Rows on other SSH servers use those hosts' capacity, not this node's.
+  const rows = plan(JSON.parse(readFileSync(file, 'utf8')), { legacy: true }).filter(
+    (row) => !row.server,
+  );
   const { allocatedCpu, allocatedMiB, cores, totalMiB } = overview(rows, {
     cores: availableParallelism(),
     totalMiB: Math.floor(totalmem() / 2 ** 20),

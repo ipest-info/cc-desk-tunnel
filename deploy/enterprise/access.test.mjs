@@ -81,7 +81,7 @@ test('one-time setup persists accounts and audit across console restarts but nev
   );
   assert.deepEqual(
     result.events.map((e) => e.action),
-    ['login', 'login', 'apply', 'add', 'invite', 'setup', 'setup'],
+    ['login', 'login', 'apply', 'add', 'invite', 'disable', 'setup', 'setup'],
   );
   assert.equal(result.events[2].actor, 'manager');
   assert.equal(result.events[2].role, 'admin');
@@ -279,4 +279,87 @@ test('deleting a workspace clears its budget and grants, expires sessions and ke
     (await api('/list', next.token)).rows.map((row) => row.id),
     ['alice'],
   );
+});
+
+test('password guessing is limited per account and address without locking out others', async (t) => {
+  const team = fixture(t, true);
+  let time = Date.now();
+  const store = await createAccess(team, () => time);
+  t.after(() => store.close());
+  const actor = await store.identify(store.fragment);
+  const { code } = await store.manage(actor, { kind: 'invite', role: 'auditor', name: 'reader' });
+  await store.authenticate('activate', credentials('reader'), code, '10.0.0.9');
+  const login = (name, source, secret = password) =>
+    store.authenticate('login', { name, password: secret }, '', source);
+  const wrong = 'not-the-right-password';
+  // Successful logins never consume the budget.
+  for (let i = 0; i < 40; i++) assert.match(await login('reader', '10.0.0.9'), /^[a-f0-9]{64}$/);
+  // Guessing one account's password pauses that account from that address only.
+  for (let i = 0; i < 10; i++)
+    await assert.rejects(login('reader', '10.0.0.66', wrong), /credentials/);
+  await assert.rejects(login('reader', '10.0.0.66'), /limited/);
+  assert.ok(await login('reader', '10.0.0.9'));
+  // A flood of bogus names from one address pauses that address, not everyone else.
+  for (let i = 0; i < 50; i++)
+    await assert.rejects(login(`guess-${i}`, '10.0.0.77'), /credentials/);
+  await assert.rejects(login('reader', '10.0.0.77'), /limited/);
+  assert.ok(await login('reader', '10.0.0.9'));
+  const denied = (await store.events()).filter((event) => event.status === 'denied');
+  assert.equal(denied.length, 52);
+  assert.ok(denied.some((event) => event.id === 'reader · 暂停 15 分钟'));
+  time += 15 * 60000 + 1;
+  assert.ok(await login('reader', '10.0.0.66'));
+});
+
+test('rejected account and budget changes are audited as failed', async (t) => {
+  const team = fixture(t, true);
+  const { api, fragment: admin } = await serve(t, team);
+  await api('/accounts', admin, { kind: 'disable', name: 'nobody' }, 400);
+  await api('/accounts', admin, { kind: 'grant', name: '<script>', workspaces: [] }, 400);
+  await api('/budget', admin, { id: 'alice', cents: 100, revision: 0 }, 400);
+  const { events } = await api('/list', admin);
+  const failed = events
+    .filter((event) => event.status === 'failed')
+    .map(({ action, id }) => [action, id]);
+  assert.deepEqual(failed.sort(), [
+    ['budget', 'alice'],
+    ['disable', 'nobody'],
+    ['grant', '—'],
+  ]);
+});
+
+test('status checks never wait for a running change and shutdown waits for it', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'ccdt-console-'));
+  const file = join(root, 'team.json');
+  copyFileSync(new URL('workspaces.example.json', import.meta.url), file);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const row of plan(JSON.parse(readFileSync(file))))
+    saveProxy(root, row, { username: 'user', password: 'pass' });
+  let started, release;
+  const begun = new Promise((resolve) => (started = resolve));
+  const gate = new Promise((resolve) => (release = resolve));
+  const run = async (_root, _rows, op) => {
+    if (op === 'apply') {
+      started();
+      await gate;
+    }
+    return [{ status: 'healthy' }];
+  };
+  const team = createTeam({ file, root, run });
+  const database = await memoryDatabase();
+  t.after(() => database.close());
+  const { api, fragment, server } = await serve(t, team, database);
+  const { token } = await api('/setup', fragment.split('=')[1], credentials('manager'));
+  const applying = api('/apply/alice', token);
+  await begun;
+  assert.equal((await api('/status/bob', token)).status, 'healthy');
+  assert.deepEqual(await api('/stop/bob', token, undefined, 409), { error: 'busy' });
+  let drained = false;
+  const draining = server.drain().then(() => (drained = true));
+  assert.deepEqual(await api('/status/bob', token, undefined, 503), { error: 'closing' });
+  assert.equal(drained, false);
+  release();
+  assert.equal((await applying).status, 'healthy');
+  await draining;
+  assert.equal(drained, true);
 });

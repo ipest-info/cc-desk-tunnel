@@ -12,7 +12,9 @@ import {
   writeFileSync,
   chownSync,
   readdirSync,
+  statSync,
 } from 'node:fs';
+import { uptime } from 'node:os';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { workspaceIdSchema, workspaceSchema } from '../../packages/protocol/src/workspace.ts';
@@ -289,9 +291,84 @@ function matches(file, expected) {
 
 // Serialize changes to a manifest with deployments based on it, across local consoles and the CLI.
 export function lockManifest(file) {
-  const lock = resolve(file) + '.edit-lock';
-  mkdirSync(lock, { mode: 0o700 });
-  return () => rmSync(lock, { recursive: true });
+  return acquireLock(resolve(file) + '.edit-lock');
+}
+
+function bootId() {
+  try {
+    return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+// Field 22 of /proc/<pid>/stat: start time, to tell a reused pid from the original owner.
+function startTime(pid) {
+  try {
+    return readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ').pop().split(' ')[19] || '';
+  } catch {
+    return '';
+  }
+}
+function readOwner(lock) {
+  try {
+    const [pid, boot = '', start = ''] = readFileSync(join(lock, 'owner'), 'utf8').split('\n');
+    return /^[1-9][0-9]*$/.test(pid) ? { pid: Number(pid), boot, start } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+// A lock outlives its owner after kill -9, an OOM kill, a dropped SSH worker or a reboot.
+// Without recovery every later change answers busy until someone deletes the directory by hand.
+function abandoned(lock, owner) {
+  if (!owner) {
+    // Shell scripts lock without an owner file. Only a lock older than this boot is left over.
+    const made = statSync(lock, { throwIfNoEntry: false })?.mtimeMs;
+    return made !== undefined && made < Date.now() - uptime() * 1000 - 60_000;
+  }
+  if (owner.boot && bootId() && owner.boot !== bootId()) return true;
+  try {
+    process.kill(owner.pid, 0);
+  } catch (error) {
+    if (error.code === 'ESRCH') return true;
+  }
+  const now = startTime(owner.pid);
+  return !!(owner.start && now && owner.start !== now);
+}
+const same = (a, b) => a?.pid === b?.pid && a?.boot === b?.boot && a?.start === b?.start;
+export function acquireLock(lock) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      mkdirSync(lock, { mode: 0o700 });
+      break;
+    } catch (error) {
+      const owner = error.code === 'EEXIST' && attempt === 0 ? readOwner(lock) : undefined;
+      if (error.code !== 'EEXIST' || attempt > 0 || !abandoned(lock, owner)) throw error;
+      // Move the stale lock aside atomically, then make sure it was the one inspected.
+      const trash = `${lock}.stale-${process.pid}-${randomBytes(4).toString('hex')}`;
+      try {
+        renameSync(lock, trash);
+      } catch {
+        throw error;
+      }
+      if (!same(readOwner(trash), owner)) {
+        try {
+          renameSync(trash, lock);
+        } catch {}
+        throw error;
+      }
+      rmSync(trash, { recursive: true, force: true });
+    }
+  }
+  try {
+    writeFileSync(join(lock, 'owner'), `${process.pid}\n${bootId()}\n${startTime(process.pid)}\n`, {
+      mode: 0o600,
+      flag: 'wx',
+    });
+  } catch (error) {
+    rmSync(lock, { recursive: true, force: true });
+    throw error;
+  }
+  return () => rmSync(lock, { recursive: true, force: true });
 }
 
 function containers(stdout) {
@@ -377,8 +454,8 @@ export async function operate(
   const info = lstatSync(root);
   if (!info.isDirectory() || info.mode & 0o077)
     throw new Error('Expected a private directory (0700)');
-  const lock = join(root, '.lock');
-  mkdirSync(lock, { mode: 0o700 });
+  // Status only reads; it must not fail while another process changes a workspace.
+  const release = action === 'status' ? undefined : acquireLock(join(root, '.lock'));
   try {
     const reserved = new Map();
     if (action === 'apply') {
@@ -554,7 +631,7 @@ export async function operate(
     }
     return results;
   } finally {
-    rmSync(lock, { recursive: true });
+    release?.();
   }
 }
 

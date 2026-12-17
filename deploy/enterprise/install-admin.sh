@@ -2,6 +2,8 @@
 set +x
 set -euo pipefail
 umask 077
+# Relative --cert paths are given from where the admin ran the script, not from the repository.
+invoked=$PWD
 repo=$(cd -- "$(dirname -- "$0")/../.." && pwd -P)
 cd "$repo"
 fail_install() { printf '%s\n' "$1" >&2; exit 1; }
@@ -107,6 +109,8 @@ if [[ -z $tls_mode ]]; then
   fi
 fi
 if [[ $tls_mode == manual ]]; then
+  [[ $cert == /* ]] || cert=$invoked/$cert
+  [[ $key == /* ]] || key=$invoked/$key
   [[ -s $cert && -s $key && -f $cert && -f $key ]] || fail_install '证书链或私钥不存在。'
   cert=$(realpath "$cert"); key=$(realpath "$key")
 elif [[ $tls_mode == acme ]]; then
@@ -138,10 +142,12 @@ locked=no interrupted=no publishing=no was_active=no was_enabled=no timer_enable
 backup='' tls_backup='' previous_image=''
 cleanup_build() {
   local status=$?
-  trap - EXIT INT TERM
+  # Ignore further Ctrl-C or TERM: an interrupted rollback leaves neither version running.
+  trap - EXIT
+  trap '' INT TERM
   set +e
   if [[ $status != 0 && $interrupted == yes ]]; then rollback_admin; fi
-  if [[ $locked == yes ]]; then rmdir "$data/team.json.edit-lock"; fi
+  if [[ $locked == yes ]]; then rm -rf -- "$data/team.json.edit-lock"; fi
   if [[ -n $container ]]; then docker rm "$container" >/dev/null || true; fi
   if [[ -n $stage && $(readlink "$app/current" || true) != "$stage" ]]; then rm -rf -- "$stage"; fi
   exit "$status"

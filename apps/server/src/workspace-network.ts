@@ -18,6 +18,9 @@ export const probeCommand = [
   'https://api.anthropic.com/',
 ];
 const proxyRejected = /^(?:407:\d{3}|(?:000:)?407)$/;
+// The proxy answered CONNECT with an error (403 by policy, 502 when its own upstream failed): curl exits
+// 56 and prints the CONNECT status. Not a fault of the workspace or of the destination.
+const tunnelRefused = /^[3-5]\d\d:000$/;
 export function probeHttp(output: string) {
   if (proxyRejected.test(output.trim()))
     throw Object.assign(new Error('Proxy authentication failed'), { stdout: output });
@@ -28,6 +31,7 @@ export function probeHttp(output: string) {
 export function probeFailure(error: unknown) {
   const { code, stdout } = (error ?? {}) as { code?: unknown; stdout?: unknown };
   if (typeof stdout === 'string' && proxyRejected.test(stdout.trim())) return 'proxy-auth';
+  if (typeof stdout === 'string' && tunnelRefused.test(stdout.trim())) return 'proxy-refused';
   const failures = {
     5: 'proxy-dns',
     6: 'dns',

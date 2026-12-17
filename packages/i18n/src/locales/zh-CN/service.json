@@ -218,6 +218,7 @@
     "signedOut": "登录已失效，请重新登录。",
     "certificateDesktopOnly": "请在桌面客户端管理证书。",
     "settingDesktopOnly": "此设置需要在桌面客户端修改。",
+    "managedSetting": "网页访问由企业管理员统一管理，不能在这里关闭或更改地址。",
     "proxyAddress": "请填写可信反向代理的 IP 地址。",
     "publicNeedsHttps": "公网 Web 访问需要 HTTPS。",
     "domainNeedsHttps": "域名访问需要 HTTPS。",

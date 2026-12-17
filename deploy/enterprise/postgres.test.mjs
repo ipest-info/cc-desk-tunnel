@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync, chmodSync, statSync, writeFileSync } from 'node:fs
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
-import { config, memoryDatabase, schema, checkLegacy } from './postgres.mjs';
+import { EventEmitter } from 'node:events';
+import { config, memoryDatabase, schema, checkLegacy, transaction } from './postgres.mjs';
 import { saveSettings, migrate } from './setup-db.mjs';
 
 function temp(t) {
@@ -72,4 +73,34 @@ test('existing PostgreSQL employee bindings migrate once and revoked grants stay
   await db.query('DELETE FROM ccdt_grants');
   await schema(db, 'ai.example.org');
   assert.deepEqual((await db.query('SELECT * FROM ccdt_grants')).rows, []);
+});
+
+test('a connection dropped mid-transaction rejects the call instead of crashing the process', async () => {
+  const released = [];
+  const client = Object.assign(new EventEmitter(), {
+    async query(sql) {
+      if (sql === 'SELECT 2') throw new Error('Client has encountered a connection error');
+      if (sql === 'ROLLBACK') throw new Error('not queryable');
+      return { rows: [] };
+    },
+    release: (error) => released.push(error),
+  });
+  const pool = { connect: async () => client };
+  await assert.rejects(
+    transaction(pool, async (tx) => {
+      await tx.query('SELECT 1');
+      client.emit('error', new Error('terminating connection due to administrator command'));
+      await tx.query('SELECT 2');
+    }),
+    /connection error/,
+  );
+  assert.equal(client.listenerCount('error'), 0);
+  assert.equal(released.length, 1);
+  assert.match(released[0].message, /administrator command/);
+  const healthy = Object.assign(new EventEmitter(), {
+    query: async () => ({ rows: [] }),
+    release: (error) => released.push(error),
+  });
+  assert.equal(await transaction({ connect: async () => healthy }, async () => 7), 7);
+  assert.equal(released[1], undefined);
 });

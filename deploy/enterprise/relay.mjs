@@ -52,16 +52,28 @@ export function authenticatedRelay(endpoint, auth) {
     });
   const server = http.createServer((req, res) => {
     if (!/^http:\/\/[^/\s]+/i.test(req.url)) return res.writeHead(400).end();
-    const outgoing = request(req.method, req.url, endToEnd(req.headers));
+    // TRACE with Max-Forwards: 0 makes the proxy answer itself and echo the request, including the
+    // Proxy-Authorization header this relay adds: the employee would read the proxy password.
+    if (req.method === 'TRACE') return res.writeHead(405).end();
+    const headers = endToEnd(req.headers);
+    delete headers['max-forwards'];
+    const outgoing = request(req.method, req.url, headers);
     outgoing.on('error', () => {
       if (!res.headersSent) res.writeHead(502).end();
       else res.destroy();
     });
     res.on('close', () => outgoing.destroy());
     outgoing.on('response', (upstreamResponse) => {
-      if (upstreamResponse.statusCode === 407) {
+      const status = upstreamResponse.statusCode;
+      if (status === 407) {
         upstreamResponse.destroy();
         return res.writeHead(407).end();
+      }
+      // writeHead throws on codes below 100, which would stop the relay; a 101 without an upgrade
+      // request would hang the client. Neither is a valid answer to a proxied request.
+      if (!(status >= 200 && status <= 599)) {
+        upstreamResponse.destroy();
+        return res.writeHead(502).end();
       }
       res.writeHead(upstreamResponse.statusCode, endToEnd(upstreamResponse.headers));
       upstreamResponse.on('error', () => res.destroy());

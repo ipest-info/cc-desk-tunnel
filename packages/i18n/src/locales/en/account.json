@@ -56,6 +56,7 @@
       "invalid": "Check the port and profile details."
     },
     "error": {
+      "proxy-refused": "The proxy refused the connection to Claude. Ask your administrator to check its access rules.",
       "proxy-dns": "Proxy lookup failed. Contact your administrator.",
       "dns": "DNS lookup failed. Contact your administrator.",
       "connect": "Connection failed. Check workspace networking.",

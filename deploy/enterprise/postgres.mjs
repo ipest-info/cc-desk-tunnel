@@ -47,21 +47,33 @@ export async function connectDatabase(root) {
   return {
     query: (...args) => pool.query(...args),
     close: () => pool.end(),
-    async transaction(fn) {
-      const client = await pool.connect();
-      try {
-        await client.query('BEGIN');
-        const result = await fn(client);
-        await client.query('COMMIT');
-        return result;
-      } catch (error) {
-        await client.query('ROLLBACK').catch(() => {});
-        throw error;
-      } finally {
-        client.release();
-      }
-    },
+    transaction: (fn) => transaction(pool, fn),
   };
+}
+// 事务期间连接被数据库重启或网络中断时，pg 会在已借出的 client 上触发 'error'。
+// 没有监听器时这是未捕获异常，会让整个后台进程退出；这里吞下事件并在归还时销毁该连接。
+export async function transaction(pool, fn) {
+  const client = await pool.connect();
+  let broken;
+  const onError = (error) => {
+    broken ??= error;
+    console.error('PostgreSQL 事务连接中断。');
+  };
+  client.on('error', onError);
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch((rollback) => {
+      broken ??= rollback;
+    });
+    throw error;
+  } finally {
+    client.off('error', onError);
+    client.release(broken ?? undefined);
+  }
 }
 
 export async function schema(db, domain) {

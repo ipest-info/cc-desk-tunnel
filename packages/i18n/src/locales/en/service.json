@@ -227,6 +227,7 @@
     "signedOut": "You were signed out. Sign in again.",
     "certificateDesktopOnly": "Manage certificates in the desktop client.",
     "settingDesktopOnly": "This setting can only be changed in the desktop client.",
+    "managedSetting": "Web access is managed by your administrator and cannot be turned off or moved here.",
     "proxyAddress": "Enter the IP address of the trusted reverse proxy.",
     "publicNeedsHttps": "Public web access needs HTTPS.",
     "domainNeedsHttps": "Access by domain needs HTTPS.",
