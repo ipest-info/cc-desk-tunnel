@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { once } from 'node:events';
-import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpServer, get as httpGet } from 'node:http';
 import { connect as connectTcp } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -14,6 +14,7 @@ import { PROTOCOL_VERSION, serverMessageSchema } from '@cc-desk-tunnel/protocol'
 import type { Project, ServerMessage, Session, SessionEvent } from '@cc-desk-tunnel/protocol';
 import { readIdleCompaction } from '../src/idle-compaction.ts';
 import { quotas } from '../src/claude.ts';
+import { clearServiceVariables, environmentConfig } from '../src/config.ts';
 import { createProxyServer, upgradeHeld } from '../src/server.ts';
 import { SessionStore } from '../src/store.ts';
 import { serviceVersion } from '../src/updates.ts';
@@ -2055,10 +2056,67 @@ test('withdrawing a message that already went out reports it gone', async (t) =>
   );
 });
 
+// main.ts clears the service's variables before it makes the server, so what the server needs of them is read with
+// the rest of the configuration: a workspace behind the gateway answered its page with an empty 404 before.
+test('a managed workspace started from its environment opens its Web entry at the gateway root', async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'ccdt-managed-web-'));
+  const web = join(dataDir, 'web');
+  mkdirSync(web);
+  writeFileSync(join(web, 'index.html'), '<!doctype html><title>CCDT</title>');
+  const env: NodeJS.ProcessEnv = {
+    PROXY_ADAPTER: 'claude-code',
+    PROXY_TOKEN: token,
+    PROXY_TLS_MODE: 'reverse-proxy',
+    PROXY_WORKSPACE_ID: 'alice',
+    PROXY_WORKSPACE_MODE: 'terminal',
+    PROXY_MANAGED_WEB: '1',
+    HTTPS_PROXY: 'http://proxy.invalid:8080',
+  };
+  const { options } = environmentConfig(env, dataDir);
+  clearServiceVariables(env);
+  const server = createProxyServer({
+    ...options,
+    dataDir,
+    webDirectory: web,
+    claude: { executable: join(dataDir, 'unused') },
+    tunnel: { probe: async () => {} },
+    workspaceProbe: async () => ({ status: 'reachable' as const, http: 404, checkedAt: 1234 }),
+    graceMs: 0,
+  });
+  const url = new URL(await server.listen(0));
+  // Closed first: Windows does not remove a directory whose files the server still holds.
+  t.after(async () => {
+    await server.close();
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const [response] = await once(
+    httpGet({
+      host: url.hostname,
+      port: url.port,
+      path: '/',
+      headers: { host: 'ai.example.com:28001', 'x-real-ip': '203.0.113.7' },
+    }),
+    'response',
+  );
+  const body = await new Promise<string>((resolve) => {
+    let text = '';
+    response.on('data', (chunk: Buffer) => (text += chunk));
+    response.on('end', () => resolve(text));
+  });
+  assert.equal(response.statusCode, 200);
+  assert.ok(response.headers['content-security-policy']);
+  assert.match(body, /<title>CCDT<\/title>/);
+});
+
 for (const mode of ['terminal', 'api-key'] as const) {
   test(`managed ${mode} workspace enforces its authorization boundary`, async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'ccdt-managed-'));
-    t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+    let close = async () => {};
+    // After hooks run in the order they were added: the server is closed before its directory is removed.
+    t.after(async () => {
+      await close();
+      rmSync(dataDir, { recursive: true, force: true });
+    });
     const workspace = { id: 'alice', mode, network: 'direct' as const };
     const options = {
       token,
@@ -2078,10 +2136,10 @@ for (const mode of ['terminal', 'api-key'] as const) {
     }
     const server = createProxyServer(options);
     const client = new Client(await server.listen(0));
-    t.after(async () => {
+    close = async () => {
       client.socket.terminate();
       await server.close();
-    });
+    };
     const ready = await client.open();
     assert.ok(ready.type === 'ready');
     assert.deepEqual(ready.workspace, workspace);

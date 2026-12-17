@@ -325,6 +325,8 @@ export type ServerOptions = {
   tunnel?: TunnelOptions;
   tls?: { cert: Buffer; key: Buffer };
   reverseProxy?: boolean;
+  // A managed workspace behind the administrator's gateway: its Web entry is always on, at the root.
+  managedWeb?: boolean;
   host?: string;
   // Where an administrator puts the Windows installer offered to clients; defaults to <dataDir>/client.
   clientDir?: string;
@@ -536,7 +538,7 @@ export function createProxyServer(options: ServerOptions) {
     withCredential({ ...options.claude!, executable: versions!.executable('chat') });
   const throttle = new Throttle();
   const web = new WebAccess({
-    managedWeb: !!workspace && !!options.reverseProxy && process.env.PROXY_MANAGED_WEB === '1',
+    managedWeb: !!workspace && !!options.reverseProxy && !!options.managedWeb,
     database: store.database,
     token: options.token,
     directory: options.webDirectory ?? fileURLToPath(new URL('../web/', import.meta.url)),
