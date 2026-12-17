@@ -4,24 +4,22 @@ import { isDeepStrictEqual } from 'node:util';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { workspaceIdSchema } from '../../packages/protocol/src/workspace.ts';
-import { employee, template, plan, preview, operate, lockManifest } from './runtime.mjs';
+import {
+  employee,
+  template,
+  plan,
+  preview,
+  operate,
+  lockManifest,
+  connectionToken,
+} from './runtime.mjs';
+import { serverRegistry } from './servers.mjs';
 
-const change = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('assign'),
-    id: workspaceIdSchema,
-    employees: z.array(workspaceIdSchema).min(1).max(500),
-  }),
-  z.strictObject({ kind: z.literal('toggle'), id: workspaceIdSchema, disabled: z.boolean() }),
-  z.strictObject({ kind: z.literal('add'), employee }),
-  z.strictObject({ kind: z.literal('edit'), employee }),
-  z.strictObject({
-    kind: z.literal('network'),
-    id: workspaceIdSchema,
-    create: z.boolean(),
-    network: template.omit({ disabled: true }).extend({ keepProxy: z.boolean().optional() }),
-  }),
-]);
+const change = z.strictObject({
+  kind: z.enum(['add', 'edit']),
+  employee: employee.omit({ network: true }),
+  network: template.omit({ disabled: true }).extend({ keepProxy: z.boolean().optional() }),
+});
 export class TeamError extends Error {}
 const fail = (code) => {
   throw new TeamError(code);
@@ -30,13 +28,19 @@ const revision = (raw) => createHash('sha256').update(raw).digest('hex');
 
 // The editable file is selected by the local administrator at launch, never by a request.
 // Demo edits live for the lifetime of the server and never touch Docker or the source file.
-export function createTeam({ file, root, demo = false, run = operate }) {
+export function createTeam({
+  file,
+  root,
+  demo = false,
+  run = operate,
+  servers = serverRegistry(root, demo),
+}) {
   const path = resolve(file);
   function read() {
     if (!lstatSync(path).isFile()) fail('file');
     const raw = readFileSync(path, 'utf8');
     const data = JSON.parse(raw);
-    const rows = plan(data);
+    const rows = plan(data, { legacy: true });
     return { data, rows, version: revision(raw) };
   }
   let current = read();
@@ -79,58 +83,46 @@ export function createTeam({ file, root, demo = false, run = operate }) {
     try {
       verify(version);
       const data = structuredClone(current.data);
-      let id;
-      if (edit.kind === 'assign' || edit.kind === 'toggle') {
-        id = edit.id;
-        if (!Object.hasOwn(data.networks, id)) fail('invalid');
-        const network = data.networks[id];
-        if (edit.kind === 'assign') {
-          const selected = new Set(edit.employees);
-          const members = data.employees.filter((person) => selected.has(person.id));
-          if (network.disabled || members.length !== edit.employees.length) fail('invalid');
-          for (const person of members) person.network = id;
-        } else if (edit.disabled) {
-          if (data.employees.some((person) => person.network === id)) fail('assigned');
-          if (!Object.entries(data.networks).some(([key, n]) => key !== id && !n.disabled))
-            fail('last-network');
-          network.disabled = true;
-        } else delete network.disabled;
-      } else if (edit.kind === 'network') {
-        id = edit.id;
-        const exists = Object.hasOwn(data.networks, id);
-        if (exists === edit.create) fail('duplicate');
-        const { keepProxy, ...network } = edit.network;
-        if (keepProxy) {
-          if (!exists || network.proxy || !data.networks[id].proxy) fail('invalid');
-          network.proxy = data.networks[id].proxy;
-        }
-        if (exists && data.networks[id].disabled) network.disabled = true;
-        data.networks[id] = network;
-      } else {
-        const person = edit.employee;
-        id = person.id;
-        const index = data.employees.findIndex((item) => item.id === id);
-        if (id === 'keys' || (edit.kind === 'add') !== (index === -1)) fail('duplicate');
-        if (data.employees.some((item) => item.id !== id && item.port === person.port))
-          fail('port');
-        if (index === -1) data.employees.push(person);
-        else {
-          const old = data.employees[index];
-          if (person.port !== old.port || person.mode !== old.mode) fail('immutable');
-          data.employees[index] = person;
-        }
+      const { id, port, mode, server } = edit.employee;
+      const index = data.employees.findIndex((e) => e.id === id);
+      const old = data.employees[index];
+      if (id === 'keys' || (edit.kind === 'add') !== !old) fail('duplicate');
+      if (old && (old.port !== port || old.mode !== mode || old.server !== server))
+        fail('immutable');
+      if (server && !servers.has(server)) fail('server');
+      if (data.employees.some((e) => e.id !== id && e.port === port)) fail('port');
+      const { keepProxy, ...network } = edit.network;
+      if (keepProxy) {
+        if (!old || network.proxy) fail('invalid');
+        network.proxy = data.networks[old.network]?.proxy;
       }
+      if (!network.proxy) fail('proxy-required');
+      const used = data.employees.filter((e) => e.id !== id);
+      if (
+        used.some((e) => {
+          const route = data.networks[e.network].proxy;
+          return route && new URL(route).origin === new URL(network.proxy).origin;
+        })
+      )
+        fail('proxy-used');
+      let key = old?.network ?? id;
+      if (used.some((e) => e.network === key)) {
+        key = id;
+        while (used.some((e) => e.network === key)) key = 'env-' + randomBytes(8).toString('hex');
+      }
+      const person = { ...edit.employee, network: key };
+      if (old) data.employees[index] = person;
+      else data.employees.push(person);
+      data.networks[key] = network;
+      for (const k of Object.keys(data.networks))
+        if (!data.employees.some((e) => e.network === k)) delete data.networks[k];
       let rows;
       try {
-        rows = plan(data);
+        rows = plan(data, { legacy: true });
       } catch {
         fail('invalid');
       }
-      await beforeSave?.(
-        edit.kind === 'toggle' ? (edit.disabled ? 'disableNetwork' : 'enableNetwork') : edit.kind,
-        id,
-        edit.employees,
-      );
+      await beforeSave?.(edit.kind, id);
       const raw = JSON.stringify(data, null, 2) + '\n';
       if (!demo) {
         const tmp = path + '.' + randomBytes(10).toString('hex') + '.tmp';
@@ -160,12 +152,15 @@ export function createTeam({ file, root, demo = false, run = operate }) {
     verify(version);
     const row = current.rows.find((item) => item.id === id);
     if (!row) fail('missing');
+    if (row.blocked && !['stop', 'status', 'revoke'].includes(op)) fail('proxy-required');
     let result;
     if (demo) {
       const active = deployments.get(id);
       const changed = !!active && !isDeepStrictEqual(row, active.row);
       if (op === 'apply' && !active) deployments.set(id, { row, paused: false });
-      else if (op === 'stop' && active) active.paused = true;
+      else if (op === 'revoke') {
+        if (active) active.paused = true;
+      } else if (op === 'stop' && active) active.paused = true;
       else if (op === 'enable' && active?.paused && !changed) active.paused = false;
       else if (op === 'sync' && active?.paused) active.row = row;
       else if (op === 'check' && active && !active.paused)
@@ -174,14 +169,41 @@ export function createTeam({ file, root, demo = false, run = operate }) {
       const after = deployments.get(id);
       result ??= { status: !after ? 'unprovisioned' : after.paused ? 'disabled' : 'healthy' };
       result.changed = changed && op !== 'sync';
+    } else if (row.server) {
+      try {
+        result = await servers.run(row, op);
+      } catch {
+        result = { status: 'failed', stage: 'server' };
+      }
     } else {
       [result] = await run(root, [row], op);
     }
+    if (row.blocked) result = { ...result, changed: true, stage: 'proxy-required' };
     return [result];
   }
   function demoState(id) {
     const entry = deployments.get(id);
     return !entry ? 'unprovisioned' : entry.paused ? 'disabled' : 'running';
   }
-  return { file: path, root, demo, demoState, list, update, execute };
+  async function credentials(id, version) {
+    const release = acquire();
+    try {
+      verify(version);
+      const row = current.rows.find((item) => item.id === id);
+      if (!row || row.blocked) fail('state');
+      if (!demo && row.server) {
+        try {
+          return await servers.run(row, 'credentials');
+        } catch {
+          fail('server');
+        }
+      }
+      const [state] = await perform(id, 'status', version);
+      if (state.status !== 'healthy' || state.changed) fail('state');
+      return { token: demo ? 'DEMO-ONLY' : connectionToken(root, id) };
+    } finally {
+      release?.();
+    }
+  }
+  return { file: path, root, demo, demoState, list, update, execute, credentials, servers };
 }

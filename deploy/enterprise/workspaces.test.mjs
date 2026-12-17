@@ -38,9 +38,11 @@ test('a plan rejects conflicting allocations, unknown templates and credentials 
   }
   assert.ok(!JSON.stringify(preview(rows)).includes('proxy.example.com'));
   const service = compose('/srv/one', rows[0]).services.proxy;
-  assert.deepEqual(service.ports, ['127.0.0.1:18001:8787']);
-  assert.equal(service.environment.HTTPS_PROXY, rows[0].proxy);
-  assert.equal(compose('/srv/one', rows[1]).services.proxy.environment.HTTPS_PROXY, '');
+  assert.deepEqual(compose('/srv/one', rows[0]).services.relay.ports, ['127.0.0.1:18001:8787']);
+  assert.deepEqual(service.networks, ['private']);
+  assert.equal(compose('/srv/one', rows[0]).networks.private.internal, true);
+  assert.equal(service.environment.HTTPS_PROXY, 'http://egress-only:3128');
+  assert.equal(compose('/srv/one', rows[1]).services.relay.environment.UPSTREAM, rows[1].proxy);
   assert.notEqual(compose('/srv/one', rows[0]).name, compose('/srv/two', rows[0]).name);
 });
 

@@ -75,7 +75,7 @@ export function renderUsage(report, { node, detail, button, edit, match, filter 
     const block = node(host ? 'article' : 'div', '', 'usage-row');
     const api = row.mode === 'api-key';
     const info = detail(
-      host ? row.id : `${report.month} 用量`,
+      host ? row.id : `${row.id} · ${report.month} 用量`,
       api ? '企业 API' : 'Claude Code 终端',
     );
     block.append(info);

@@ -23,7 +23,7 @@ function privatePath(path, directory) {
     throw new Error(`请检查目录或文件的属主及私有权限 ${path}`);
 }
 export function initialize(root, domain) {
-  const data = { domain, networks: { direct: {} }, employees: [] };
+  const data = { domain, networks: {}, employees: [] };
   plan(data);
   if (!existsSync(root)) mkdirSync(root, { mode: 0o700 });
   privatePath(root, true);
@@ -31,7 +31,7 @@ export function initialize(root, domain) {
   if (existsSync(file)) {
     privatePath(file, false);
     const old = JSON.parse(readFileSync(file, 'utf8'));
-    plan(old);
+    plan(old, { legacy: true });
     if (old.domain !== domain) throw new Error('已有清单使用其他域名，已停止安装并保留原数据。');
     if (old.employees.some((e) => e.port === 17890))
       throw new Error('员工端口与管理端口 17890 冲突。');

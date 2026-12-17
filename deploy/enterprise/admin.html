@@ -83,7 +83,7 @@
             <path
               d="M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4q6 3 0 6M17 13q5 1 5 7"
             /></svg
-          >员工管理
+          >环境管理
         </button>
         <button data-tab="workspaces">
           <svg
@@ -100,7 +100,7 @@
             <path d="M3 4h18v13H3zM8 21h8M12 17v4M6 8l3 2-3 2M12 12h4" /></svg
           >工作空间
         </button>
-        <button data-tab="networks">
+        <button data-tab="servers">
           <svg
             width="18"
             height="18"
@@ -113,7 +113,7 @@
             stroke-linecap="round"
           >
             <path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4" /></svg
-          >网络代理管理
+          >服务器管理
         </button>
         <button data-tab="browser">
           <svg
@@ -188,7 +188,7 @@
             stroke-linecap="round"
           >
             <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg
-          >账号权限
+          >用户管理
         </button>
       </nav>
       <div class="content">
@@ -197,7 +197,7 @@
             <h1>员工工作空间</h1>
             <p id="notice" role="status">正在读取开通清单…</p>
           </div>
-          <button id="add" class="primary" hidden>新增员工</button>
+          <button id="add" class="primary" hidden>新增环境</button>
         </div>
         <section aria-label="资源分配" id="summary"></section>
         <section id="capacity" hidden aria-label="资源与费用概览"></section>
@@ -208,8 +208,8 @@
             <option value="missing">数据待核实</option></select
           ><input
             type="search"
-            placeholder="搜索员工或网络模板"
-            aria-label="搜索员工或网络模板"
+            placeholder="搜索环境或服务器"
+            aria-label="搜索环境或服务器"
           /><select id="filter" aria-label="筛选状态">
             <option value="all">全部状态</option>
             <option value="healthy">服务健康</option>
@@ -217,12 +217,6 @@
             <option value="disabled">已停用</option>
             <option value="changed">待应用</option>
             <option value="problem">需关注</option></select
-          ><select id="network-filter" aria-label="代理状态" hidden>
-            <option value="all">全部状态</option>
-            <option value="ok">正常</option>
-            <option value="error">异常</option>
-            <option value="pending">待检查</option>
-            <option value="disabled">已停用</option></select
           ><button id="refresh" disabled>刷新状态</button>
         </div>
         <p id="message" role="status"></p>
@@ -230,18 +224,18 @@
         <footer>服务健康仅代表 CCDT 实例运行正常。请在员工端验证账号与模型可用性。</footer>
       </div>
     </main>
-    <dialog id="assignment" aria-labelledby="assign-title">
-      <form id="assign-form">
-        <h2 id="assign-title">批量分配</h2>
-        <p>选择需要切换网络的员工。保存后，在工作空间逐人停用、应用配置并恢复。</p>
-        <div id="members"></div>
-        <p id="assign-error" class="error" role="alert"></p>
-        <div class="buttons">
-          <button type="button" id="assign-close">取消</button
-          ><button class="primary" id="assign-save" disabled>确认分配</button>
-        </div>
-      </form>
+    <dialog id="server-dialog">
+      <form id="server-form" autocomplete="off"><h2>添加 SSH 服务器</h2>
+      <p>将部署公钥追加到目标用户的 ~/.ssh/authorized_keys。目标机需安装 Docker 和 Compose v2，使用 root 或免交互 sudo。</p>
+      <textarea id="public-key" aria-label="部署公钥" rows="3" readonly></textarea>
+      <button type="button" id="copy-key">复制部署公钥</button>
+      <fieldset><label>服务器编号<input name="id" required placeholder="例如 node-01" pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"/></label>
+      <label>主机名或 IPv4<input name="host" required placeholder="node.example.com"/></label>
+      <label>SSH 用户<input name="user" required value="root"/></label><label>SSH 端口<input type="number" name="port" required min="1" max="65535" value="22"/></label>
+      <label class="wide">目标机 Ed25519 主机公钥<input name="hostKey" required placeholder="ssh-ed25519 AAAA…"/><small>通过可信终端读取 /etc/ssh/ssh_host_ed25519_key.pub，勿填写私钥。</small></label></fieldset>
+      <p id="server-error" class="error" role="alert"></p><div class="buttons"><button type="button" id="server-close">取消</button><button class="primary">保存服务器</button></div></form>
     </dialog>
+    <dialog id="client-dialog"><div class="client-details"><h2 id="client-title">客户端参数</h2><p>桌面端与命令行共用 WSS 地址。运行 ccdt login 后按提示输入地址和连接凭据。网页端首次登录还需输入凭据和已启用的动态码。</p><div id="client-fields"></div><p id="secret-note" role="status"></p><div class="buttons"><button id="client-close">关闭</button></div></div></dialog>
     <dialog id="budget-dialog" aria-labelledby="budget-title">
       <form id="budget-form">
         <h2 id="budget-title">设置月度预算</h2>
@@ -276,21 +270,21 @@
         </div>
         <fieldset id="person">
           <label
-            >员工编号<input
+            >环境编号<input
               name="id"
               required
               minlength="2"
               maxlength="32"
               placeholder="例如 carol"
           /></label>
-          <label>本机端口<input name="port" required type="number" min="1024" max="65535" /></label>
+          <label>节点端口<input name="port" required type="number" min="1024" max="65535" /></label>
           <label
             >授权方式<select name="mode">
               <option value="terminal">Claude Code 终端</option>
               <option value="api-key">企业 API</option>
             </select></label
           >
-          <label>网络模板<select name="network" required></select></label>
+          <label>部署服务器<select name="server"></select></label>
           <label
             >CPU 核数<input name="cpus" type="number" required min="0.25" max="32" step="any"
           /></label>
@@ -302,22 +296,7 @@
           /></label>
           <p id="mode-note"></p>
         </fieldset>
-        <fieldset id="network-fields">
-          <label
-            >模板编号<input
-              name="networkId"
-              required
-              minlength="2"
-              maxlength="32"
-              placeholder="例如 office"
-          /></label>
-          <label
-            >运行端连接<select name="route">
-              <option value="direct">直连</option>
-              <option value="proxy">指定代理</option>
-              <option value="keep">保留现有代理</option>
-            </select></label
-          >
+        <fieldset id="network-fields"><label class="wide">专属代理<select name="route"><option value="proxy">填写 HTTP / HTTPS 代理</option><option value="keep">保留已绑定代理</option></select></label>
           <label class="wide" id="proxy-field"
             >HTTP / HTTPS 代理地址<input
               type="url"
@@ -330,7 +309,7 @@
           <label class="wide"
             >RoxyBrowser 已有代理名称<input
               name="browserProxy"
-              placeholder="留空表示浏览器直连"
+              placeholder="如 Office A，登录时选择同一代理"
               maxlength="64"
             /><small>该名称将显示在员工的登录向导中。请确保员工可使用对应代理。</small></label
           >
@@ -339,7 +318,7 @@
         <p role="alert" id="error"></p>
         <div class="buttons">
           <button id="cancel" type="button">取消</button
-          ><button class="primary" type="submit">保存清单</button>
+          ><button class="primary" type="submit">保存环境</button>
         </div>
       </form>
     </dialog>
@@ -348,7 +327,7 @@
         <h2 id="handoff-title">交付指引</h2>
         <button type="button" id="dismiss" aria-label="关闭">×</button>
       </div>
-      <p>发送前确认网关和域名已配置。请通过公司私密渠道单独交付该员工的连接凭据。</p>
+      <p>发送前确认网关和域名已配置。员工可在「我的环境 → 客户端参数」获取连接凭据。</p>
       <textarea id="instructions" aria-label="员工连接与授权步骤" readonly rows="10"></textarea>
       <div class="buttons">
         <span id="copied" role="status"></span><button class="primary" id="copy">复制指引</button>
@@ -374,9 +353,7 @@
               <option value="admin">管理员</option>
             </select></label
           >
-          <label class="wide" id="workspace-choice"
-            >绑定工作空间<select id="workspace" required></select
-          ></label>
+<div class="wide" id="workspace-choice">环境权限（可多选）<div id="grants"></div></div>
         </fieldset>
         <p id="role-note"></p>
         <p role="alert" id="account-error" class="error"></p>

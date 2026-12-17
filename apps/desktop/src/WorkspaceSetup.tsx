@@ -280,7 +280,9 @@ export function WorkspaceSetup({
             <p>
               {workspace.browserProxy
                 ? t('account:setup.alias', { alias: workspace.browserProxy })
-                : t('account:setup.browserDirect')}
+                : workspace.network === 'proxy'
+                  ? t('account:setup.proxy')
+                  : t('account:setup.browserDirect')}
             </p>
             {launch && (
               <button

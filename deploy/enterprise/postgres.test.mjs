@@ -57,3 +57,19 @@ test(
     await assert.rejects(schema(db, 'wrong.example.org'), /域名/);
   },
 );
+
+test('existing PostgreSQL employee bindings migrate once and revoked grants stay revoked', async (t) => {
+  const db = await memoryDatabase();
+  t.after(() => db.close());
+  await db.query(
+    `CREATE TABLE ccdt_accounts(name TEXT PRIMARY KEY,role TEXT NOT NULL,workspace TEXT UNIQUE,CHECK((role='employee') = (workspace IS NOT NULL)))`,
+  );
+  await db.query("INSERT INTO ccdt_accounts VALUES('staff','employee','alice')");
+  await schema(db, 'ai.example.org');
+  assert.deepEqual((await db.query('SELECT * FROM ccdt_grants')).rows, [
+    { name: 'staff', workspace: 'alice' },
+  ]);
+  await db.query('DELETE FROM ccdt_grants');
+  await schema(db, 'ai.example.org');
+  assert.deepEqual((await db.query('SELECT * FROM ccdt_grants')).rows, []);
+});

@@ -51,6 +51,7 @@ COPY --from=build --chown=root:root /home/ccdesktunnel/runtime /opt/runtime
 COPY --from=build --chown=root:root /app /app
 COPY --from=web-build --chown=root:root /app/apps/server/web /app/apps/server/web
 COPY --from=web-build --chown=root:root /app/apps/server/help /app/apps/server/help
+COPY deploy/enterprise/runtime.mjs deploy/enterprise/relay.mjs deploy/enterprise/worker.mjs /app/deploy/enterprise/
 COPY deploy/docker/entrypoint.sh /usr/local/bin/proxy-entrypoint
 COPY deploy/docker/healthcheck.mjs /app/healthcheck.mjs
 # What a release needs from this image; a program installed from the client must not ask for more.

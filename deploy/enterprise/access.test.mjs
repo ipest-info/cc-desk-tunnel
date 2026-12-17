@@ -55,9 +55,8 @@ test('one-time setup persists accounts and audit across console restarts but nev
     role: 'auditor',
   });
   await api('/edit', token, {
-    kind: 'network',
-    create: true,
-    id: 'new-net',
+    kind: 'add',
+    employee: { id: 'new-env', port: 18222, mode: 'terminal' },
     network: { proxy: 'https://example.invalid:8001' },
   });
   await api('/apply/alice', token);
@@ -74,7 +73,7 @@ test('one-time setup persists accounts and audit across console restarts but nev
   );
   assert.deepEqual(
     result.events.map((e) => e.action),
-    ['login', 'login', 'apply', 'network', 'invite', 'setup', 'setup'],
+    ['login', 'login', 'apply', 'add', 'invite', 'setup', 'setup'],
   );
   assert.equal(result.events[2].actor, 'manager');
   assert.equal(result.events[2].role, 'admin');
@@ -191,4 +190,36 @@ test('budget controls are admin-only and employees cannot read team or host usag
   assert.equal((await api('/monitor', employee)).items[0].alert, 'over');
   await api('/accounts', admin, { kind: 'disable', name: 'bob-user' });
   await api('/monitor', employee, undefined, 401);
+});
+
+test('employee activation before grants, multiple environments, secret access and revocation', async (t) => {
+  const team = fixture(t, true);
+  const { fragment: admin, api } = await serve(t, team);
+  const { code } = await api('/accounts', admin, {
+    kind: 'invite',
+    name: 'staff',
+    role: 'employee',
+  });
+  const { token } = await api('/activate', code, credentials('staff'));
+  assert.deepEqual((await api('/list', token)).rows, []);
+  await api('/credentials/alice', token, undefined, 403);
+  await api('/servers', token, { kind: 'publicKey' }, 403);
+  const grant = (workspaces) =>
+    api('/accounts', admin, { kind: 'grant', name: 'staff', workspaces });
+  await grant(['alice', 'bob']);
+  await api('/list', token, undefined, 401);
+  const login = async () => (await api('/login', '', credentials('staff'))).token;
+  const next = await login();
+  assert.equal((await api('/list', next)).rows.length, 2);
+  assert.equal((await api('/credentials/alice', next)).token, 'DEMO-ONLY');
+  await grant(['bob']);
+  await api('/credentials/alice', next, undefined, 401);
+  const current = await login();
+  await api('/credentials/alice', current, undefined, 403);
+  assert.deepEqual(
+    (await api('/monitor', current)).items.map((r) => r.id),
+    ['bob'],
+  );
+  assert.equal((await api('/status/alice', admin)).status, 'disabled');
+  assert.ok(!JSON.stringify(await api('/list', admin)).includes('DEMO-ONLY'));
 });

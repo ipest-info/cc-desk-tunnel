@@ -1,4 +1,4 @@
-import { networkPanel } from './network-panel.js';
+import { portal } from './portal.js';
 import { renderUsage } from './usage.js';
 const expired = location.search === '?expired';
 const fragment = location.hash.slice(1);
@@ -15,6 +15,9 @@ const form = $('#editor-form'),
   field = (name) => form.elements.namedItem(name),
   dialog = $('#editor');
 const labels = {
+  grant: '分配环境',
+  server: '服务器管理',
+  credentials: '获取连接凭据',
   budget: '设置月度预算',
   clearBudget: '取消月度预算',
   setup: '初始化管理员',
@@ -33,9 +36,9 @@ const labels = {
   stop: '停用',
   enable: '恢复',
   sync: '应用配置',
-  edit: '编辑员工',
-  add: '新增员工',
-  network: '保存网络模板',
+  edit: '编辑环境',
+  add: '新增环境',
+  network: '保存专属代理',
   assign: '分配网络',
   disableNetwork: '停用网络',
   enableNetwork: '启用网络',
@@ -62,13 +65,18 @@ const states = {
   unknown: '待检查',
 };
 const errors = {
+  revoke:
+    '撤权未完成，账号权限未变。部分环境可能已停用。请核对节点连接与容器状态，必要时先关闭网关。',
+  'proxy-required': '请绑定专属代理后再应用配置。',
+  'proxy-used': '该代理已绑定其他环境，请更换代理地址。',
+  server: '请核对 SSH 登录信息、主机公钥和权限，确认目标机已同步镜像。',
   credentials: '登录名、密码或激活链接无效，请核对后重试。',
   limited: '请求过于频繁，请稍后再试。',
   self: '不能修改当前登录账号。',
-  assigned: '该配置仍有员工使用，请先重新分配。',
+  assigned: '该服务器仍有环境使用，无法移除。',
   'last-network': '至少保留一个可用的网络配置。',
   stale: '清单已被修改，请关闭表单并刷新后再试。',
-  port: '该端口已分配给其他员工。',
+  port: '该端口已分配给其他环境。',
   duplicate: '编号已存在或不可用。',
   immutable: '不能更改已分配的端口、域名或授权方式。',
   invalid:
@@ -96,7 +104,7 @@ const errors = {
 };
 let data,
   report,
-  tab = location.pathname === '/networks' ? 'networks' : 'employees',
+  tab = 'employees',
   editing,
   busy = false;
 const statuses = new Map();
@@ -153,14 +161,14 @@ async function locked(task) {
   } catch (e) {
     const reason =
       e instanceof ConsoleError ? e.message : '无法完成请求，请确认管理服务仍在运行并刷新状态。';
-    if ($('#assignment').open) $('#assign-error').textContent = reason;
+    if ($('#server-dialog').open) $('#server-error').textContent = reason;
     else if ($('#budget-dialog').open) $('#budget-error').textContent = reason;
     else if ($('#account-dialog').open) $('#account-error').textContent = reason;
     else if (dialog.open) $('#error').textContent = reason;
     else message(reason, true);
     if (!data) {
       $('#mode').textContent = '未连接';
-      $('#notice').textContent = '未能读取员工清单。';
+      $('#notice').textContent = '未能读取环境清单。';
     }
   } finally {
     busy = false;
@@ -169,18 +177,7 @@ async function locked(task) {
     form.querySelector('[type=submit]').disabled = false;
   }
 }
-const panel = networkPanel({
-  node,
-  button,
-  detail,
-  request,
-  locked,
-  refresh,
-  draw,
-  message,
-  edit,
-  errors,
-});
+const panel = portal({ node, button, detail, request, locked, draw, message, get: () => data });
 function overview() {
   const { rows, demo, preview, networks } = data;
   $('main').hidden = false;
@@ -191,14 +188,13 @@ function overview() {
   if (!networks) tab = 'employees';
   $('main').dataset.tab = tab;
   $('main h1').textContent = personal()
-    ? '我的工作空间'
+    ? '我的环境'
     : networks
       ? $(`nav [data-tab="${tab}"]`).textContent
-      : '员工工作空间';
+      : '环境';
   $('nav').hidden = personal() || !networks;
-  $('#network-filter').hidden = tab !== 'networks';
-  $('#summary').hidden =
-    personal() || !['employees', 'workspaces', 'networks', 'home'].includes(tab);
+
+  $('#summary').hidden = personal() || !['employees', 'workspaces', 'home'].includes(tab);
   $('#usage-filter').hidden = tab !== 'monitor';
   $('input[type=search]').hidden = personal();
   $('input[type=search]').placeholder =
@@ -208,8 +204,8 @@ function overview() {
         ? '搜索登录名或工作空间'
         : tab === 'events'
           ? '搜索操作人、操作或目标'
-          : '搜索员工或网络模板';
-  if (tab === 'networks') $('input[type=search]').placeholder = '搜索配置、协议或员工';
+          : '搜索环境或服务器';
+  if (tab === 'servers') $('input[type=search]').placeholder = '搜索服务器编号、地址或用户';
   if (demo) sessionStorage.setItem('demo', token);
   $('#mode').textContent = demo ? '交互演示' : preview ? '只读预览' : '企业管理';
   $('#notice').textContent = demo
@@ -219,22 +215,23 @@ function overview() {
       : '保存清单后，可逐个停用实例、应用配置并恢复。';
   if (personal())
     $('#notice').textContent =
-      `${demo ? '模拟环境。' : ''}服务健康后，打开交付指引查看连接地址与授权步骤。`;
-  else if (!canEdit()) $('#notice').textContent = '只读访问，可查看工作空间、网络模板与操作记录。';
+      `${demo ? '模拟环境。' : ''}选择已授权的环境，打开网页版或获取客户端连接参数。`;
+  else if (!canEdit()) $('#notice').textContent = '只读访问，可查看工作空间、专属代理与操作记录。';
   const notes = {
-    home: '查看员工工作空间的开通进度和待处理配置。',
+    home: '查看环境的开通进度和待处理配置。',
     workspaces: '查看资源和实例状态，逐人开通、停用或应用变更。',
-    networks: '统一维护企业网络配置，为员工分配工作空间和浏览器使用的网络。',
+    servers: '先安装部署公钥，验证 SSH 连接，再同步镜像。创建环境时可选择目标服务器。',
+    employees: '每个环境绑定专属代理和部署服务器。开通后，在用户管理中分配环境。',
     browser: '查看终端用户的 RoxyBrowser 设置，浏览器环境由员工在本人设备上确认。',
     models: '查看授权方式和交付步骤，实际授权状态由员工在客户端确认。',
     events: '查看后台操作和执行结果。',
     accounts: '为员工、审计员和管理员分配后台访问权限。',
     monitor: '查看资源分配、用量与预算提醒。',
   };
-  if (notes[tab]) $('#notice').textContent = notes[tab];
+  if (!personal() && networks && notes[tab]) $('#notice').textContent = notes[tab];
   const sum = (key) => Number(rows.reduce((a, r) => a + r[key], 0).toFixed(2));
   const stats = [
-    ['员工总数', rows.length, '人'],
+    ['环境总数', rows.length, '个'],
     ['CPU 总配额', sum('cpus'), '核'],
     ['内存总上限', sum('memoryMiB') / 1024, 'GiB'],
     ['并发总上限', sum('maxRuns'), '个'],
@@ -249,14 +246,14 @@ function overview() {
     }),
   );
   for (const b of document.querySelectorAll('nav button')) {
-    b.hidden =
-      b.dataset.tab === 'accounts' ? !data.accounts : !networks && b.dataset.tab !== 'employees';
+    b.hidden = ['accounts', 'servers'].includes(b.dataset.tab)
+      ? !data.accounts
+      : !networks && b.dataset.tab !== 'employees';
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
   }
-  $('#add').hidden =
-    !['employees', 'networks', 'accounts'].includes(tab) || !canEdit() || !networks;
+  $('#add').hidden = !['employees', 'servers', 'accounts'].includes(tab) || !canEdit() || !networks;
   $('#add').textContent =
-    tab === 'accounts' ? '邀请成员' : tab === 'employees' ? '新增员工' : '新增代理';
+    tab === 'accounts' ? '邀请成员' : tab === 'employees' ? '新增环境' : '添加服务器';
   $('#add').setAttribute('aria-label', $('#add').textContent);
   $('input[type=search]').setAttribute('aria-label', $('input[type=search]').placeholder);
   $('#filter').hidden = personal() || preview || !['employees', 'workspaces'].includes(tab);
@@ -268,7 +265,7 @@ function overview() {
         : '刷新状态';
   draw();
 }
-const watchers = (id) => data.rows.filter((row) => row.network === id).map((row) => row.id);
+
 function draw() {
   if (!data) return;
   const list = $('#rows');
@@ -329,12 +326,12 @@ function draw() {
       block.append(
         detail(row.id, row.host),
         tab === 'browser'
-          ? detail(row.browserProxy || '直连', 'RoxyBrowser 代理名称')
+          ? detail(row.browserProxy || '请配置代理', 'RoxyBrowser 代理名称')
           : detail(
               terminal ? 'Claude Code 终端' : '企业 API',
               terminal ? '员工本人授权' : '管理员预配密钥',
             ),
-        detail(row.network, row.proxied ? '企业代理' : '直连'),
+        detail(row.network, row.proxied ? '企业代理' : '请配置代理'),
       );
       const status = statuses.get(row.id);
       if (canEdit() && status?.status === 'healthy' && !status.changed)
@@ -350,7 +347,7 @@ function draw() {
       const { id, host, mode, port, network, browserProxy } = row;
       const info = statuses.get(id) || { status: 'unknown' };
       const { status, changed } = info;
-      if (!match(id, network, host, browserProxy)) continue;
+      if (!match(id, network, host, browserProxy, row.server)) continue;
       if (
         filter !== 'all' &&
         !(filter === 'changed'
@@ -391,11 +388,14 @@ function draw() {
         person,
         detail(
           mode === 'terminal' ? 'Claude Code 终端' : '企业 API',
-          mode === 'terminal' ? `浏览器 · ${browserProxy || '直连'}` : '管理员预配密钥',
+          mode === 'terminal' ? `浏览器 · ${browserProxy || '请配置代理'}` : '管理员预配密钥',
         ),
         personal()
-          ? detail('运行端网络', row.proxied ? '企业代理' : '直连')
-          : detail(`${network} · ${row.proxied ? '代理' : '直连'}`, `本机端口 ${port}`),
+          ? detail('运行端网络', row.proxied ? '企业代理' : '请配置代理')
+          : detail(
+              row.blocked ? '需重新绑定代理' : '专属代理',
+              `${row.server || '本机'} · ${port}`,
+            ),
         detail(`${row.cpus} 核 · ${row.memoryMiB / 1024} GiB`, `并发 ${row.maxRuns}`),
       );
       if (!data.preview) {
@@ -406,8 +406,10 @@ function draw() {
         if (info.http) state.append(node('small', `端点响应 HTTP ${info.http}`));
         const actions = node('div', '', 'actions');
         if (canEdit() && data.networks) actions.append(button('编辑', () => edit(row)));
-        if ((personal() || (canEdit() && data.networks)) && status === 'healthy' && !changed)
+        if ((personal() || (canEdit() && data.networks)) && status === 'healthy' && !changed) {
+          panel.links(actions, row);
           actions.append(button('交付指引', () => handoff(row)));
+        }
         const ops = ['status'];
         if (status === 'disabled') ops.push(changed ? 'sync' : 'enable');
         else if (status === 'unprovisioned' || (status === 'absent' && !changed)) ops.push('apply');
@@ -416,7 +418,9 @@ function draw() {
             ops.push('apply');
           ops.push('check', 'stop');
         }
-        for (const op of canEdit() ? ops : [])
+        for (const op of canEdit()
+          ? ops.filter((op) => !row.blocked || ['status', 'stop'].includes(op))
+          : [])
           actions.append(
             button(
               labels[op],
@@ -428,15 +432,17 @@ function draw() {
       }
       list.append(item);
     }
-  if (tab === 'networks') panel.render(data, statuses, canEdit(), match);
+  if (tab === 'servers') panel.servers(list, match);
   if (tab === 'accounts') {
     for (const account of data.accounts) {
-      const { name, role, workspace, status } = account;
+      const { name, role, status } = account;
+      const workspace =
+        role === 'employee' ? account.workspaces.join('、') || '未分配' : '团队范围';
       if (!match(name, workspace, roles[role])) continue;
       const item = node('article', '', 'account');
       item.append(
         detail(name, roles[role]),
-        detail(workspace || '团队范围', workspace ? '绑定工作空间' : '访问范围'),
+        detail(workspace, '环境权限'),
         node(
           'span',
           states[status],
@@ -447,6 +453,7 @@ function draw() {
       if (name === data.actor.name) item.append(node('small', '当前账号'));
       else {
         const actions = node('div', '', 'buttons');
+        if (role === 'employee') actions.append(button('分配环境', () => invite(account)));
         if (['invited', 'expired'].includes(status))
           actions.append(button('重发邀请', () => changeAccount('reissue', name)));
         actions.append(
@@ -476,11 +483,13 @@ function draw() {
     list.append(
       node(
         'p',
-        tab === 'events' && !q
-          ? '尚无操作记录。'
-          : tab === 'employees' && !data.rows.length && data.networks
-            ? '还没有员工。点击「新增员工」分配第一个工作空间。'
-            : '没有匹配的结果。',
+        personal() && !data.rows.length
+          ? '暂未分配环境，请联系管理员授权。'
+          : tab === 'events' && !q
+            ? '尚无操作记录。'
+            : tab === 'employees' && !data.rows.length && data.networks
+              ? '还没有环境。点击「新增环境」分配第一个工作空间。'
+              : '没有匹配的结果。',
         'empty',
       ),
     );
@@ -488,9 +497,9 @@ function draw() {
     tab === 'events'
       ? `按时间倒序展示最近 100 条记录。${data.demo ? '演示结束后清空。' : '审计记录保存在本机数据库。'}`
       : tab === 'accounts'
-        ? '停用账号将撤销后台访问。离职时还需停用工作空间、撤销网关和企业授权。'
-        : tab === 'networks'
-          ? '检查连接会通过一名已应用配置的健康员工工作空间访问固定服务端点。结果仅代表该次连接，修改配置后请逐人应用。'
+        ? '停用员工账号会停止对应环境并轮换凭据。离职时还需撤销网关和企业授权。'
+        : tab === 'servers'
+          ? '同步镜像通过 SSH 传输，可能需要几分钟。移除记录不会删除远端数据。'
           : '服务健康仅代表 CCDT 实例运行正常。请在员工端验证账号与模型可用性。';
 }
 function handoff({ id, host, mode, browserProxy }) {
@@ -502,7 +511,7 @@ function handoff({ id, host, mode, browserProxy }) {
   ];
   if (mode === 'terminal') {
     steps.push(
-      `2. 在 RoxyBrowser 打开本人窗口，${browserProxy ? `选择代理「${browserProxy}」` : '选择直连'}并测试网络。`,
+      `2. 在 RoxyBrowser 打开本人窗口，${browserProxy ? `选择代理「${browserProxy}」` : '选择环境对应的专属代理'}并测试网络。`,
       '3. 从向导打开官方 Claude Code 终端，按提示或输入 /login，在本人窗口完成授权。验证码只填入发起授权的原终端。',
       '4. 回到向导点击「重新检查」，核对登录账号或组织。',
     );
@@ -538,13 +547,14 @@ async function refreshUsage() {
 }
 async function refresh() {
   data = await request('/list');
-  panel.clear();
+
   report = undefined;
   statuses.clear();
   overview();
   if (tab === 'monitor') return refreshUsage();
+  if (tab === 'servers') return message('');
   if (tab === 'events' || tab === 'accounts') {
-    message('已更新' + (tab === 'events' ? '操作记录' : '账号权限'));
+    message('已更新' + (tab === 'events' ? '操作记录' : '用户管理'));
     return;
   }
   if (data.preview || (!data.networks && !personal())) {
@@ -596,80 +606,62 @@ const modeChange = () => {
       : '员工在本人终端完成授权。';
 };
 function edit(row) {
-  editing = row;
+  editing = !!row;
   form.reset();
   $('#error').textContent = '';
-  const network = tab === 'networks';
-  $('#person').hidden = $('#person').disabled = network;
-  $('#network-fields').hidden = $('#network-fields').disabled = !network;
-  $('#dialog-title').textContent = (row ? '编辑' : '新增') + (network ? '网络代理' : '员工');
-  if (network) {
-    field('networkId').value = row?.id || '';
-    field('networkId').readOnly = !!row;
-    field('route').querySelector('[value=keep]').disabled = !row?.proxied;
-    field('route').value = !row ? 'proxy' : row.proxied ? 'keep' : 'direct';
-    field('browserProxy').value = row?.browserProxy || '';
-    routeChange();
-    const ids = row ? watchers(row.id) : [];
-    $('#hint').textContent = ids.length
-      ? `影响 ${ids.length} 名员工，包括 ${ids.slice(0, 6).join('、')}。保存后需逐个应用。`
-      : '保存后可以为员工分配此模板。';
-  } else {
-    field('network').replaceChildren(
-      ...data.networks.filter((n) => !n.disabled).map((n) => new Option(n.id, n.id)),
-    );
-    const ports = new Set(data.rows.map((r) => r.port));
-    let port = 18001;
-    while (ports.has(port)) port++;
-    const values = row || {
-      id: '',
-      port,
-      cpus: 1,
-      maxRuns: 1,
-      memoryMiB: 2048,
-      network: data.networks.find((n) => !n.disabled).id,
-      mode: 'terminal',
-    };
-    for (const key of ['id', 'port', 'cpus', 'memoryMiB', 'maxRuns', 'mode', 'network'])
-      field(key).value = values[key];
-    field('id').readOnly = field('port').readOnly = field('mode').disabled = !!row;
-    modeChange();
-    $('#hint').textContent = row
-      ? '保存后，已开通的实例需先停用，再应用配置并恢复。'
-      : '使用 2 至 32 位小写字母、数字和连字符，以字母开头。保存后请在清单中点击开通。';
-  }
+  $('#dialog-title').textContent = row ? '编辑环境' : '新增环境';
+  field('server').replaceChildren(
+    new Option('本机', ''),
+    ...data.servers.map((s) => new Option(`${s.id} · ${s.host}`, s.id)),
+  );
+  let port = 18001;
+  while (data.rows.some((r) => r.port === port)) port++;
+  const values = row ?? { port, mode: 'terminal', cpus: 1, memoryMiB: 2048, maxRuns: 1 };
+  for (const key of [
+    'id',
+    'port',
+    'cpus',
+    'memoryMiB',
+    'maxRuns',
+    'mode',
+    'server',
+    'browserProxy',
+  ])
+    field(key).value = values[key] ?? '';
+  field('port').readOnly =
+    field('id').readOnly =
+    field('mode').disabled =
+    field('server').disabled =
+      !!row;
+  field('route').options[1].disabled = !row?.proxied || row.blocked;
+  field('route').value = field('route').options[1].disabled ? 'proxy' : 'keep';
+  routeChange();
+  modeChange();
+  $('#hint').textContent = row
+    ? '修改后请停用、应用配置并恢复。'
+    : '每个环境必须使用独立的代理地址。保存后点击开通。';
   dialog.showModal();
 }
 form.onsubmit = (e) => {
   e.preventDefault();
   const value = (name) => field(name).value.trim();
-  let change;
-  if (tab === 'networks') {
-    const route = value('route');
-    change = {
-      kind: 'network',
-      id: value('networkId'),
-      create: !editing,
-      network: {
-        browserProxy: value('browserProxy') || undefined,
-        keepProxy: route === 'keep',
-        proxy: route === 'proxy' ? value('proxy') : undefined,
-      },
-    };
-  } else {
-    change = {
-      kind: editing ? 'edit' : 'add',
-      employee: {
-        id: value('id'),
-        port: Number(value('port')),
-        cpus: Number(value('cpus')),
-        memoryMiB: Number(value('memoryMiB')),
-        maxRuns: Number(value('maxRuns')),
-        mode: value('mode'),
-        network: value('network'),
-      },
-    };
-  }
+  const change = {
+    kind: editing ? 'edit' : 'add',
+    employee: {
+      id: value('id'),
+      port: Number(value('port')),
+      cpus: Number(value('cpus')),
+      memoryMiB: Number(value('memoryMiB')),
+      maxRuns: Number(value('maxRuns')),
+      mode: value('mode'),
+      server: value('server') || undefined,
+    },
+    network: {
+      browserProxy: value('browserProxy') || undefined,
+      keepProxy: value('route') === 'keep',
+      proxy: value('route') === 'proxy' ? value('proxy') : undefined,
+    },
+  };
   void locked(async () => {
     data = await request('/edit', change);
     field('proxy').value = '';
@@ -683,18 +675,16 @@ form.onsubmit = (e) => {
 $('#close').onclick = $('#cancel').onclick = () => dialog.close();
 field('route').onchange = routeChange;
 field('mode').onchange = modeChange;
-$('#add').onclick = () => (tab === 'accounts' ? invite() : edit());
+$('#add').onclick = () =>
+  tab === 'servers' ? panel.add() : tab === 'accounts' ? invite() : edit();
 $('#refresh').onclick = () => locked(refresh);
-$('#network-filter').onchange =
-  $('#usage-filter').onchange =
-  $('input[type=search]').oninput =
-  $('#filter').onchange =
-    draw;
+
+$('#usage-filter').onchange = $('input[type=search]').oninput = $('#filter').onchange = draw;
 for (const b of document.querySelectorAll('nav button'))
   b.onclick = () => {
     if (!data) return;
     tab = b.dataset.tab;
-    $('#network-filter').value = 'all';
+
     $('#usage-filter').value = 'all';
     $('#filter').value = 'all';
     $('input[type=search]').value = '';
@@ -702,47 +692,66 @@ for (const b of document.querySelectorAll('nav button'))
     overview();
     if (tab === 'monitor' && !busy) void locked(refresh);
     if (
-      !['monitor', 'events', 'accounts'].includes(tab) &&
+      !['monitor', 'events', 'accounts', 'servers'].includes(tab) &&
       !busy &&
       !statuses.size &&
       data.networks
     )
       void locked(refresh);
   };
-function invite() {
+let granting = false;
+function invite(account) {
+  granting = !!account;
   $('#account-form').reset();
   $('#account-error').textContent = '';
-  const available = data.rows.filter((row) => !data.accounts.some((a) => a.workspace === row.id));
-  $('#workspace').replaceChildren(...available.map((row) => new Option(row.id, row.id)));
+  $('#account-title').textContent = granting ? '分配环境' : '邀请成员';
+  $('#account-form [type=submit]').textContent = granting ? '保存权限' : '生成邀请';
+  $('#account-name').readOnly = $('#role').disabled = granting;
+  $('#account-name').value = account?.name || '';
+  const available = data.rows.filter(
+    (r) => !data.accounts.some((a) => a.name !== account?.name && a.workspaces.includes(r.id)),
+  );
+  $('#grants').replaceChildren(
+    ...available.map((row) => {
+      const label = node('label', row.id + (row.blocked ? '（待修复）' : ''));
+      const box = node('input', '');
+      box.type = 'checkbox';
+      box.value = row.id;
+      box.checked = !!account?.workspaces.includes(row.id);
+      box.disabled = !!row.blocked && !box.checked;
+      label.prepend(box);
+      return label;
+    }),
+  );
   $('#role').onchange();
   $('#account-dialog').showModal();
 }
 $('#role').onchange = () => {
-  const role = $('#role').value;
-  $('#workspace-choice').hidden = $('#workspace').disabled = role !== 'employee';
-  $('#role-note').textContent =
-    role === 'employee'
-      ? $('#workspace').length
-        ? '员工仅可查看所选工作空间及其交付指引。'
-        : '暂无可绑定的工作空间，请先新增员工。'
-      : role === 'admin'
-        ? '管理员可修改账号、网络模板和所有工作空间，请确认授权范围。'
-        : '审计员仅可查看团队清单、网络模板和操作记录。';
+  const employee = $('#role').value === 'employee';
+  $('#workspace-choice').hidden = !employee;
+  $('#role-note').textContent = employee
+    ? '可先开通账号，之后再授权。每个环境只分配给一位员工。'
+    : $('#role').value === 'admin'
+      ? '管理员可以管理所有环境、服务器与用户。'
+      : '审计员只读，无法获取连接凭据。';
 };
 $('#account-cancel').onclick = () => $('#account-dialog').close();
 $('#account-form').onsubmit = (e) => {
   e.preventDefault();
   const role = $('#role').value;
-  changeAccount('invite', $('#account-name').value, {
-    role,
-    workspace: role === 'employee' ? $('#workspace').value : undefined,
+  changeAccount(granting ? 'grant' : 'invite', $('#account-name').value, {
+    role: granting ? undefined : role,
+    workspaces:
+      role === 'employee'
+        ? [...document.querySelectorAll('#grants input:checked')].map((x) => x.value)
+        : undefined,
   });
 };
 function changeAccount(kind, name, details = {}) {
   if (
     kind !== 'invite' &&
     !confirm(
-      `确认对 ${name} 执行「${labels[kind]}」？${kind === 'disable' ? '该账号的所有后台会话将失效，工作空间仍需单独停用。' : kind === 'reissue' ? '原邀请将失效。' : ''}`,
+      `确认对 ${name} 执行「${labels[kind]}」？${['disable', 'grant'].includes(kind) ? '后台会话将失效。停用账号或移除授权会停止相应环境、中断任务并轮换连接凭据。请在核对数据后手动恢复环境。' : kind === 'reissue' ? '原邀请将失效。' : ''}`,
     )
   )
     return;
@@ -756,7 +765,7 @@ function changeAccount(kind, name, details = {}) {
     if (result.code) {
       const account = data.accounts.find((a) => a.name === name);
       $('#invite-note').textContent =
-        `${name} · ${roles[account.role]} · ${account.workspace || '团队范围'}`;
+        `${name} · ${roles[account.role]} · ${account.role === 'employee' ? account.workspaces.join('、') || '未分配' : '团队范围'}`;
       $('#invite-link').value = `${location.origin}/#activate=${result.code}&name=${name}`;
       $('#invite-copy').textContent = '复制邀请链接';
       $('#invitation').showModal();
@@ -832,16 +841,6 @@ window.addEventListener('hashchange', () => {
   if (location.hash) location.reload();
 });
 void locked(start);
-setInterval(() => {
-  if (
-    !busy &&
-    data &&
-    tab === 'networks' &&
-    !document.hidden &&
-    !document.querySelector('dialog[open]')
-  )
-    draw();
-}, 60000);
 setInterval(() => {
   if (data?.actor && !busy) void request('/session').catch(() => {});
 }, 10000);

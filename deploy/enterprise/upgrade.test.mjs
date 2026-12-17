@@ -47,8 +47,12 @@ test('rollout skips disabled, stopped and absent workspaces and rolls back the o
   manifest.employees.push(
     ...['carol', 'dana'].map((id, i) => ({ ...manifest.employees[0], id, port: 18200 + i })),
   );
+  for (const row of manifest.employees.slice(2)) {
+    row.network = row.id;
+    manifest.networks[row.id] = { proxy: `http://${row.id}.example.com:8888` };
+  }
   const saved = plan(manifest);
-  manifest.employees[0].network = 'direct';
+  manifest.networks.office.proxy = 'https://changed.example.com:8443';
   json(join(root, 'team.json'), manifest);
   for (const row of saved.slice(0, 3)) {
     const dir = join(root, row.id);

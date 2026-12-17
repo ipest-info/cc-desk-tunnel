@@ -1,3 +1,4 @@
+import { memoryDatabase } from '../../../deploy/enterprise/postgres.mjs';
 import { test, expect } from '@playwright/test';
 import { readFileSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,7 +31,7 @@ test('administrator can filter the local list and target one employee', async ({
   }
 });
 
-test('demo edits, applies and restores a single employee, including shared network changes', async ({
+test('demo edits, applies and restores a single employee, including its dedicated route', async ({
   page,
 }) => {
   const team = createTeam({ file: 'deploy/enterprise/workspaces.example.json', demo: true });
@@ -43,7 +44,7 @@ test('demo edits, applies and restores a single employee, including shared netwo
   const person = card('carol');
   const form = page.getByRole('dialog');
   const save = async () => {
-    await click('保存清单', form);
+    await click('保存环境', form);
     await expect(form).toBeHidden();
     await expect(page.locator('#message')).toContainText('清单已保存');
   };
@@ -62,10 +63,10 @@ test('demo edits, applies and restores a single employee, including shared netwo
     await expect(instructions).toHaveValue(/企业 API/);
     await expect(instructions).not.toHaveValue(/RoxyBrowser|alice|Office A/);
     await click('关闭', form);
-    await click('新增员工');
-    await expect(form.getByLabel('本机端口')).toHaveValue('18003');
-    await form.getByLabel('员工编号').fill('carol');
-    await form.getByLabel('网络模板').selectOption('office');
+    await click('新增环境');
+    await expect(form.getByLabel('节点端口')).toHaveValue('18003');
+    await form.getByLabel('环境编号').fill('carol');
+    await form.locator('[name=proxy]').fill('https://carol.example.com:3128');
     await save();
     await expect(person).toContainText('未开通');
     await click('开通', person);
@@ -85,26 +86,18 @@ test('demo edits, applies and restores a single employee, including shared netwo
     await page.getByLabel('筛选状态').selectOption('disabled');
     await click('恢复', person);
     await expect(page.getByRole('article')).toHaveCount(0);
-    await click('网络代理管理');
-    await click('管理', card('office'));
-    await expect(form).toContainText('影响 2 名员工');
-    await expect(form.getByLabel('运行端连接')).toHaveValue('keep');
+    await page.getByLabel('筛选状态').selectOption('all');
+    await click('编辑', person);
+    await expect(form.locator('[name=route]')).toHaveValue('keep');
     await expect(form.locator('[name=proxy]')).toHaveValue('');
     await form.getByLabel('RoxyBrowser').fill('Office B');
     await save();
     await page.setViewportSize({ width: 390, height: 800 });
-    await click('新增代理');
-    await form.getByLabel('模板编号').fill('remote');
-    await form.getByLabel('运行端连接').selectOption('proxy');
-    await form.locator('[name=proxy]').fill('https://gateway.example.com:8443');
-    expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await save();
-    await expect(card('remote')).toContainText('企业代理');
     await click('审计日志');
     await expect(card('carol').filter({ hasText: '恢复' })).toHaveCount(1);
     await page.reload();
     await expect(page.locator('.healthy')).toHaveCount(3);
-    await expect(page.locator('.pending')).toHaveCount(2);
+    await expect(page.locator('.pending')).toHaveCount(1);
     await expect(person).toContainText('Office B');
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]);
@@ -142,7 +135,7 @@ test('console invitations, personal workspace, read-only auditor and session rev
     await button(page, '邀请成员').click();
     await page.locator('#account-name').fill(name);
     await page.locator('#role').selectOption(role);
-    if (role === 'employee') await page.locator('#workspace').selectOption('alice');
+    if (role === 'employee') await page.locator('#grants input[value=alice]').check();
     await button(page, '生成邀请').click();
     const dialog = page.getByRole('dialog', { name: '一次性邀请' });
     const link = await dialog.getByLabel('激活链接').inputValue();
@@ -158,14 +151,21 @@ test('console invitations, personal workspace, read-only auditor and session rev
   }
   try {
     await page.goto(url);
-    await button(page, '账号权限').click();
+    await button(page, '用户管理').click();
     await invite('alice-user', 'employee');
     await expect(colleague.getByRole('article')).toHaveCount(1);
     await expect(colleague.locator('#capacity')).toContainText('126 次请求');
     await expect(colleague.locator('#capacity')).not.toContainText(/主机|84.65/);
-    await expect(colleague.locator('main')).not.toContainText(/bob|本机端口/);
+    await expect(colleague.locator('main')).not.toContainText(/bob|节点端口/);
     await expect(colleague.getByRole('navigation')).toHaveCount(0);
     await expect(button(colleague, '停用')).toHaveCount(0);
+    await button(colleague, '客户端参数').click();
+    await expect(colleague.locator('#client-dialog input').first()).toHaveValue(
+      'wss://alice.ai.example.com/ws',
+    );
+    await button(colleague, '获取连接凭据').click();
+    await expect(colleague.locator('#client-dialog input[type=password]')).toHaveValue('DEMO-ONLY');
+    await button(colleague, '关闭').click();
     await button(colleague, '交付指引').click();
     await expect(colleague.locator('#instructions')).toHaveValue(/alice.ai.example.com/);
     await button(colleague, '关闭').click();
@@ -180,17 +180,17 @@ test('console invitations, personal workspace, read-only auditor and session rev
     await colleague.getByRole('textbox', { name: '登录名' }).fill('alice-user');
     await colleague.getByLabel('后台密码').fill(password);
     await button(colleague, '登录').click();
-    await expect(colleague.locator('main h1')).toHaveText('我的工作空间');
+    await expect(colleague.locator('main h1')).toHaveText('我的环境');
     await button(colleague, '退出登录').click();
     await expect(colleague.locator('#signin')).toBeVisible();
     await invite('reviewer', 'auditor');
     await expect(colleague.getByRole('article')).toHaveCount(2);
-    for (const name of ['编辑', '账号权限', '新增员工', '停用', '测试出网'])
+    for (const name of ['编辑', '用户管理', '新增环境', '停用', '测试出网'])
       await expect(button(colleague, name)).toHaveCount(0);
     await button(colleague, '用量统计').click();
     await expect(colleague.locator('#capacity')).toContainText('$84.65');
     await expect(button(colleague, '调整预算')).toHaveCount(0);
-    await button(colleague, '网络代理管理').click();
+    await expect(button(colleague, '服务器管理')).toHaveCount(0);
     await expect(button(colleague, '管理')).toHaveCount(0);
     await button(colleague, '审计日志').click();
     await expect(colleague.locator('#rows')).toContainText('停用账号');
@@ -210,7 +210,8 @@ test('first administrator sets a password once and signs in after a reload', asy
   const file = join(root, 'team.json');
   copyFileSync('deploy/enterprise/workspaces.example.json', file);
   const team = createTeam({ file, root, run: async () => [{ status: 'healthy' }] });
-  const { server, url } = await startAdmin(team.list().rows, team.execute, team);
+  const database = await memoryDatabase();
+  const { server, url } = await startAdmin(team.list().rows, team.execute, team, { database });
   const submit = async (label) => {
     await page.getByRole('textbox', { name: '登录名' }).fill('manager');
     await page.getByLabel('后台密码').fill('example-test-password');
@@ -229,6 +230,7 @@ test('first administrator sets a password once and signs in after a reload', asy
     await expect(page.locator('#rows')).toContainText('初始化管理员');
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await database.close();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -264,7 +266,7 @@ test('monthly budget alerts, filters, audit and mobile capacity dashboard', asyn
     await expect(button('设置预算')).toHaveCount(1);
     await button('审计日志').click();
     await expect(page.locator('#rows')).toContainText('取消月度预算');
-    await button('员工管理').click();
+    await button('环境管理').click();
     await expect(page.locator('.healthy')).toHaveCount(2);
     expect(errors).toEqual([]);
   } finally {
@@ -272,46 +274,32 @@ test('monthly budget alerts, filters, audit and mobile capacity dashboard', asyn
   }
 });
 
-test('network console checks applied routes, assigns employees and retires unused routes', async ({
-  page,
-}) => {
+test('register a node and bind an environment to its dedicated route', async ({ page }) => {
   const team = createTeam({ file: 'deploy/enterprise/workspaces.example.json', demo: true });
   const { server, url } = await startAdmin(team.list().rows, team.execute, team);
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('dialog', (d) => d.accept());
-  const row = (id) => page.locator('.proxy-row').filter({ hasText: id });
-  const click = (name, scope = page) => scope.getByRole('button', { name, exact: true }).click();
+  const click = (name) => page.getByRole('button', { name, exact: true }).click();
   try {
-    await page.goto(url.replace('/#', '/networks#'));
-    await expect(page.locator('h1').last()).toHaveText('网络代理管理');
-    await expect(page.locator('#refresh')).toBeEnabled();
-    await expect(row('office')).toContainText('HTTPS');
-    await click('检查连接', row('office'));
-    await expect(row('office')).toContainText('HTTP 200');
-    await page.screenshot({ path: '.local/screenshots/enterprise-network.png', fullPage: true });
-    await click('停用', row('office'));
-    await expect(page.locator('#message')).toContainText('先将');
-    await click('批量分配', row('office'));
-    await page.getByRole('checkbox', { name: /bob/ }).check();
-    await click('确认分配');
-    await expect(row('office')).toContainText('2 名员工');
-    await click('停用', row('direct'));
-    await expect(row('direct')).toContainText('已停用');
-    await click('启用', row('direct'));
-    await expect(row('direct')).toContainText('待检查');
-    await click('工作空间');
-    await expect(page.locator('#rows')).toContainText('待应用');
-    await click('浏览器环境');
-    await expect(page.locator('#rows')).toContainText('Office A');
-    await click('模型授权');
-    await expect(page.locator('#rows')).toContainText('企业 API');
-    await click('审计日志');
-    await expect(page.locator('#rows')).toContainText('bob → office');
-    await page.setViewportSize({ width: 390, height: 850 });
-    await click('网络代理管理');
-    expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
-    expect(errors).toEqual([]);
+    await page.goto(url);
+    await click('服务器管理');
+    await click('添加服务器');
+    const form = page.locator('#server-form');
+    await form.locator('[name=id]').fill('node-01');
+    await form.locator('[name=host]').fill('node.example.org');
+    await form
+      .locator('[name=hostKey]')
+      .fill('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI' + 'A'.repeat(43));
+    await click('保存服务器');
+    await click('测试 SSH');
+    await expect(page.locator('#message')).toContainText('连接正常');
+    await click('环境管理');
+    await click('新增环境');
+    await page.locator('[name=server]').selectOption('node-01');
+    await page.locator('#person [name=id]').fill('east');
+    await page.locator('[name=proxy]').fill('http://east.example.org:8080');
+    await click('保存环境');
+    await expect(page.locator('#rows')).toContainText('node-01');
+    await click('服务器管理');
+    await expect(page.getByRole('button', { name: '移除' })).toBeDisabled();
   } finally {
     server.close();
   }

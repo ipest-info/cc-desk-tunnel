@@ -62,7 +62,7 @@ backup_admin() {
   locked=yes
   interrupted=yes
   systemctl stop ccdt-admin.service
-  for item in team.json team.json.console.sqlite{,-wal,-shm,-journal} postgres.json .postgres-password .admin-tls .admin-acme keys; do
+  for item in team.json team.json.console.sqlite{,-wal,-shm,-journal} postgres.json .postgres-password .admin-tls .admin-acme .ssh-nodes keys; do
     if [[ -e $data/$item ]]; then cp -a "$data/$item" "$backup/config/"; fi
   done
   if [[ -f $data/postgres.json ]]; then

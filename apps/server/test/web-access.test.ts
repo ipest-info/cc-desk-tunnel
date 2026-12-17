@@ -795,3 +795,23 @@ test('strict protocol and stored settings reject unknown or incomplete fields', 
   f.database.prepare('UPDATE web_settings SET settings = ? WHERE id = 1').run('{}');
   assert.throws(() => f.restart());
 });
+
+test('managed web access opens at the gateway root and still requires authentication', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'cc-managed-web-'));
+  const database = new DatabaseSync(':memory:');
+  const web = new WebAccess({
+    database,
+    token: password,
+    directory,
+    dataDir: directory,
+    reverseProxy: true,
+    managedWeb: true,
+  });
+  t.after(() => {
+    web.close();
+    database.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  assert.equal(web.enabled, true);
+  assert.equal(database.prepare('SELECT count(*) AS n FROM web_sessions').get()?.n, 0);
+});

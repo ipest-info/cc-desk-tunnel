@@ -19,7 +19,14 @@ const budgetChange = z.strictObject({
 });
 const invitation = z.union([
   z.strictObject({ kind: z.literal('invite'), name, role: z.enum(['admin', 'auditor']) }),
-  z.strictObject({ kind: z.literal('invite'), name, role: z.literal('employee'), workspace: name }),
+  z.strictObject({
+    kind: z.literal('invite'),
+    name,
+    role: z.literal('employee'),
+    workspace: name.optional(),
+    workspaces: z.array(name).max(500).optional(),
+  }),
+  z.strictObject({ kind: z.literal('grant'), name, workspaces: z.array(name).max(500) }),
   z.strictObject({ kind: z.enum(['disable', 'restore', 'reissue']), name }),
 ]);
 const fail = (code) => {
@@ -103,12 +110,17 @@ async function openAccess(team, now, db, close) {
       return budget(id, tx);
     });
   }
+  async function grants(name, tx = db) {
+    return (
+      await tx.query('SELECT workspace FROM ccdt_grants WHERE name=$1 ORDER BY workspace', [name])
+    ).rows.map((row) => row.workspace);
+  }
   async function accounts() {
     return (
       await db.query(
-        `SELECT name,role,workspace,CASE WHEN disabled=1 THEN 'disabled'
+        `SELECT name,role,ARRAY(SELECT workspace FROM ccdt_grants g WHERE g.name=a.name ORDER BY workspace) AS workspaces,CASE WHEN disabled=1 THEN 'disabled'
     WHEN hash IS NOT NULL THEN 'active' WHEN expires>$1 THEN 'invited' ELSE 'expired' END AS status
-    FROM ccdt_accounts ORDER BY name`,
+    FROM ccdt_accounts a ORDER BY name`,
         [now()],
       )
     ).rows;
@@ -138,13 +150,22 @@ async function openAccess(team, now, db, close) {
       sessions.delete(key);
       return;
     }
-    return { name: user.name, role: user.role, workspace: user.workspace };
+    return { name: user.name, role: user.role, workspaces: await grants(user.name) };
   }
   function logout(actor, token) {
     sessions.delete(digest(token));
     return record(actor, 'logout', actor.name, 'ok');
   }
+  async function revoke(ids) {
+    for (const id of ids) {
+      const { version, rows } = team.list();
+      if (!rows.some((row) => row.id === id)) fail('missing');
+      const [state] = await team.execute(id, 'revoke', version);
+      if (!['disabled', 'unprovisioned'].includes(state.status)) fail('revoke');
+    }
+  }
   function manage(actor, input) {
+    if (actor.role !== 'admin') fail('invalid');
     const parsed = invitation.safeParse(input);
     if (!parsed.success) fail('invalid');
     const { kind, name, role, workspace } = parsed.data;
@@ -152,23 +173,35 @@ async function openAccess(team, now, db, close) {
     return transaction(async (tx) => {
       const user = await get(name, tx);
       if (kind === 'invite') {
-        if (
-          user ||
-          (workspace &&
-            (await tx.query('SELECT 1 FROM ccdt_accounts WHERE workspace=$1', [workspace])).rows
-              .length)
-        )
-          fail('duplicate');
-        if (workspace && !team.list().rows.some((row) => row.id === workspace)) fail('missing');
-        await tx.query('INSERT INTO ccdt_accounts(name,role,workspace) VALUES($1,$2,$3)', [
-          name,
-          role,
-          workspace ?? null,
-        ]);
+        if (user) fail('duplicate');
+        await tx.query('INSERT INTO ccdt_accounts(name,role) VALUES($1,$2)', [name, role]);
       } else if (!user) fail('missing');
+      if (kind === 'grant' || (kind === 'invite' && role === 'employee')) {
+        if (kind === 'grant' && user.role !== 'employee') fail('invalid');
+        if (workspace && parsed.data.workspaces) fail('invalid');
+        const ids = parsed.data.workspaces ?? (workspace ? [workspace] : []);
+        const rows = team.list().rows;
+        if (ids.some((id) => !rows.some((r) => r.id === id && !r.blocked))) fail('missing');
+        const old = await grants(name, tx);
+        await tx.query('DELETE FROM ccdt_grants WHERE name=$1', [name]);
+        for (const id of ids) {
+          const added = await tx.query(
+            'INSERT INTO ccdt_grants(name,workspace) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING workspace',
+            [name, id],
+          );
+          if (!added.rows.length) fail('duplicate');
+        }
+        if (kind === 'grant') {
+          await revoke(old.filter((id) => !ids.includes(id)));
+          await tx.query('UPDATE ccdt_accounts SET generation=generation+1 WHERE name=$1', [name]);
+          await record(actor, kind, `${name} · ${old.join(',')} → ${ids.join(',')}`, 'ok', tx);
+          return {};
+        }
+      }
       let code;
       if (kind === 'disable') {
         if (user.disabled) fail('state');
+        if (user.role === 'employee') await revoke(await grants(name, tx));
         await tx.query(
           'UPDATE ccdt_accounts SET disabled=1,generation=generation+1,invite=NULL,expires=NULL WHERE name=$1',
           [name],

@@ -1,7 +1,7 @@
 {
   "domain": "ai.example.com",
   "networks": {
-    "direct": {},
+    "west": { "proxy": "http://west.example.com:8080" },
     "office": {
       "proxy": "https://proxy.example.com:8443",
       "browserProxy": "Office A"
@@ -12,7 +12,7 @@
     {
       "id": "bob",
       "port": 18002,
-      "network": "direct",
+      "network": "west",
       "mode": "api-key",
       "memoryMiB": 4096,
       "maxRuns": 2

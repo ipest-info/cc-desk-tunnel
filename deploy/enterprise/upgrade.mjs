@@ -24,7 +24,8 @@ const restart = ['up', '-d', '--no-build', '--wait', '--wait-timeout', '120', 'p
 export function rollout(root, backup, run = docker) {
   const log = join(backup, 'rollout.json');
   const changed = [];
-  for (const { id } of plan(read(join(root, 'team.json')))) {
+  for (const { id, server, blocked } of plan(read(join(root, 'team.json')), { legacy: true })) {
+    if (server || blocked) continue;
     const directory = join(root, id);
     if (!existsSync(directory) || existsSync(join(directory, '.disabled'))) continue;
     const saved = read(join(directory, 'workspace.json'));
@@ -51,7 +52,9 @@ export function rollback(root, backup, run = docker) {
   const failures = [];
   for (const { id, image } of read(join(backup, 'rollout.json')).reverse()) {
     const override = join(backup, `restore-${id}.json`);
-    writeFileSync(override, JSON.stringify({ services: { proxy: { image } } }), { mode: 0o600 });
+    writeFileSync(override, JSON.stringify({ services: { proxy: { image }, relay: { image } } }), {
+      mode: 0o600,
+    });
     try {
       run([...composeArgs(root, { id }), '-f', override, ...restart]);
     } catch {

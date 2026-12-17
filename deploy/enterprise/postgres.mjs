@@ -79,7 +79,14 @@ export async function schema(db, domain) {
       name TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('employee','admin','auditor')),
       workspace TEXT UNIQUE, salt TEXT, hash BYTEA, invite TEXT, expires BIGINT,
       disabled INTEGER NOT NULL DEFAULT 0, generation INTEGER NOT NULL DEFAULT 0,
-      CHECK((role='employee') = (workspace IS NOT NULL)))`);
+      CHECK(workspace IS NULL OR role='employee'))`);
+    await tx.query('ALTER TABLE ccdt_accounts DROP CONSTRAINT IF EXISTS ccdt_accounts_check');
+    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_grants (
+      workspace TEXT PRIMARY KEY, name TEXT NOT NULL REFERENCES ccdt_accounts(name))`);
+    await tx.query(
+      `INSERT INTO ccdt_grants(workspace,name) SELECT workspace,name FROM ccdt_accounts WHERE workspace IS NOT NULL AND role='employee' ON CONFLICT DO NOTHING`,
+    );
+    await tx.query('UPDATE ccdt_accounts SET workspace=NULL WHERE workspace IS NOT NULL');
     await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_budgets (
       id TEXT PRIMARY KEY, cents INTEGER, revision INTEGER NOT NULL)`);
     await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_audit (

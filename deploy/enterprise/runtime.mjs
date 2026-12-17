@@ -44,6 +44,7 @@ export const employee = z.strictObject({
   id: workspaceIdSchema,
   port: z.int().min(1024).max(65535),
   network: workspaceIdSchema,
+  server: workspaceIdSchema.optional(),
   mode: workspaceSchema.shape.mode,
   memoryMiB: z.int().min(1024).max(65536).default(2048),
   cpus: z.number().min(0.25).max(32).default(1),
@@ -53,9 +54,7 @@ const manifest = z.strictObject({
   domain: hostname,
   networks: z
     .record(workspaceIdSchema, template)
-    .refine(
-      (value) => Object.keys(value).length <= 500 && Object.values(value).some((n) => !n.disabled),
-    ),
+    .refine((value) => Object.keys(value).length <= 500),
   employees: z.array(employee).max(500),
 });
 function parseManifest(input) {
@@ -66,11 +65,13 @@ function parseManifest(input) {
     );
   return result.data;
 }
-export function plan(input) {
+export function plan(input, { legacy = false } = {}) {
   const { domain, networks, employees } = parseManifest(input);
   const ports = new Set(),
     ids = new Set();
-  return employees.map((person) => {
+  const routes = employees.map(({ network }) => networks[network]?.proxy);
+  const endpoints = routes.map((route) => route && new URL(route).origin);
+  return employees.map((person, index) => {
     const { id, port, network } = person;
     if (id === 'keys') throw new Error('Reserved employee id: keys');
     if (ids.has(id) || ports.has(port)) throw new Error(`Duplicate employee or port at ${id}`);
@@ -79,25 +80,45 @@ export function plan(input) {
     ids.add(id);
     ports.add(port);
     const { disabled, ...route } = networks[network];
-    return { ...person, host: `${id}.${domain}`, ...route };
+    const endpoint = endpoints[index];
+    const blocked = !endpoint || endpoints.indexOf(endpoint) !== endpoints.lastIndexOf(endpoint);
+    if (blocked && !legacy) throw new Error(`Expected a dedicated proxy for ${id}`);
+    return { ...person, ...(blocked ? { blocked: true } : {}), host: `${id}.${domain}`, ...route };
   });
 }
 
 // Each Compose project gets its own network. The node's proxy defaults must not bleed into
 // employee workspaces, including Docker's auto-injected lowercase client settings.
 export function compose(root, row) {
-  const { id, port, mode, proxy, browserProxy, maxRuns, cpus, memoryMiB } = row;
+  const { id, port, mode, browserProxy, maxRuns, cpus, memoryMiB } = row;
+  const route = 'http://egress-only:3128';
   const directory = join(root, id);
   const noProxy = 'localhost,127.0.0.1,::1';
   return {
     name: `ccdt-${createHash('sha256').update(root).digest('hex').slice(0, 10)}-${id}`,
+    networks: { private: { internal: true }, uplink: {} },
     services: {
+      relay: {
+        image: 'cc-desk-tunnel:enterprise',
+        pull_policy: 'never',
+        restart: 'unless-stopped',
+        entrypoint: ['/opt/runtime/node/bin/node', '/app/deploy/enterprise/relay.mjs'],
+        healthcheck: { disable: true },
+        read_only: true,
+        cap_drop: ['ALL'],
+        security_opt: ['no-new-privileges:true'],
+        networks: { private: { aliases: ['egress-only'] }, uplink: {} },
+        environment: { UPSTREAM: row.proxy },
+        ports: [`127.0.0.1:${port}:8787`],
+      },
       proxy: {
+        depends_on: ['relay'],
+        networks: ['private'],
         image: 'cc-desk-tunnel:enterprise',
         pull_policy: 'never',
         restart: 'unless-stopped',
         stop_grace_period: '30s',
-        ports: [`127.0.0.1:${port}:8787`],
+
         volumes: [`${directory}/data:/data:Z`, `${directory}/config:/data/config:ro,Z`],
         cpus,
         mem_limit: `${memoryMiB}m`,
@@ -106,13 +127,14 @@ export function compose(root, row) {
         security_opt: ['no-new-privileges:true'],
         environment: {
           PROXY_WORKSPACE_ID: id,
+          PROXY_MANAGED_WEB: '1',
           PROXY_WORKSPACE_MODE: mode,
           PROXY_MAX_RUNS: String(maxRuns),
           PROXY_BROWSER_ALIAS: mode === 'terminal' ? (browserProxy ?? '') : '',
-          HTTP_PROXY: proxy ?? '',
-          HTTPS_PROXY: proxy ?? '',
-          http_proxy: proxy ?? '',
-          https_proxy: proxy ?? '',
+          HTTP_PROXY: route,
+          HTTPS_PROXY: route,
+          http_proxy: route,
+          https_proxy: route,
           NO_PROXY: noProxy,
           no_proxy: noProxy,
           ALL_PROXY: '',
@@ -188,7 +210,22 @@ export function provision(root, row, owner = process.getuid()) {
 
 export function preview(rows) {
   return rows.map(
-    ({ id, port, host, mode, network, browserProxy, proxy, memoryMiB, cpus, maxRuns }) => ({
+    ({
+      id,
+      port,
+      host,
+      mode,
+      network,
+      browserProxy,
+      proxy,
+      memoryMiB,
+      cpus,
+      maxRuns,
+      server,
+      blocked,
+    }) => ({
+      server,
+      blocked,
       id,
       port,
       host,
@@ -231,14 +268,19 @@ function isStopped(stdout) {
 }
 
 export async function operate(root, rows, action, run = docker, owner = 1000) {
-  if (!['apply', 'status', 'stop', 'enable', 'check', 'sync'].includes(action))
+  if (!['apply', 'status', 'stop', 'enable', 'check', 'sync', 'revoke'].includes(action))
     throw new Error('Expected apply, status, stop, enable, sync or check');
   if (['stop', 'enable', 'sync'].includes(action) && rows.length !== 1)
     throw new Error('Supply one employee id');
   if (!/^\/[a-zA-Z0-9_./-]+$/.test(root) || root !== resolve(root) || root === '/')
     throw new Error('Choose a dedicated absolute workspace root');
+  if (
+    !['status', 'stop', 'revoke'].includes(action) &&
+    rows.some((row) => row.blocked || !proxy.safeParse(row.proxy).success)
+  )
+    throw new Error('Dedicated proxy required');
   if (action === 'apply') mkdirSync(root, { recursive: true, mode: 0o700 });
-  if (action === 'status' && !existsSync(root))
+  if (['status', 'revoke'].includes(action) && !existsSync(root))
     return rows.map(({ id }) => ({ id, status: 'unprovisioned' }));
   const info = lstatSync(root);
   if (!info.isDirectory() || info.mode & 0o077)
@@ -274,7 +316,7 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
           result.provision = existsSync(directory) ? 'existing' : provision(root, row, owner);
         }
         stage = 'check workspace';
-        if (!existsSync(directory) && action === 'status') {
+        if (!existsSync(directory) && ['status', 'revoke'].includes(action)) {
           results.push({ ...result, status: 'unprovisioned' });
           continue;
         }
@@ -327,12 +369,14 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
           results.push({ ...result, network: row.network, changed: false, status: 'disabled' });
           continue;
         }
-        if (action === 'stop') writeFileSync(disabled, 'disabled\n', { mode: 0o600 });
+        if (changed && action === 'check') throw new Error();
+        if (['stop', 'revoke'].includes(action))
+          writeFileSync(disabled, 'disabled\n', { mode: 0o600 });
         // Do not use the employee's curlrc or follow redirects. Only the HTTP status returns to the host.
         const args =
           action === 'check'
             ? ['exec', '-T', 'proxy', ...probeCommand]
-            : action === 'stop'
+            : ['stop', 'revoke'].includes(action)
               ? ['stop']
               : action === 'status'
                 ? ['ps', '--all', '--format', 'json']
@@ -350,11 +394,36 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
           ],
           { encoding: 'utf8', timeout: 150_000 },
         );
-        if (action === 'check') {
+        if (action === 'revoke') {
+          const previous = connectionToken(root, row.id);
+          const file = join(directory, 'config', 'service.env');
+          const next = file + '.' + randomBytes(8).toString('hex');
+          const info = lstatSync(file);
+          try {
+            writeFileSync(
+              next,
+              readFileSync(file, 'utf8').replace(
+                `PROXY_TOKEN=${previous}`,
+                `PROXY_TOKEN=${randomBytes(32).toString('hex')}`,
+              ),
+              { flag: 'wx', mode: 0o600, flush: true },
+            );
+            if (info.uid !== process.getuid()) chownSync(next, info.uid, info.gid);
+            renameSync(next, file);
+          } finally {
+            rmSync(next, { force: true });
+          }
+          results.push({ ...result, status: 'disabled' });
+        } else if (action === 'check') {
           results.push({ ...result, status: 'reachable', http: probeHttp(stdout) });
         } else if (action === 'status') {
-          const [item] = containers(stdout);
-          const status = item?.Health || item?.State || 'absent';
+          const items = containers(stdout);
+          const item = items.find((c) => !c.Service || c.Service === 'proxy');
+          const relay = items.find((c) => c.Service === 'relay');
+          const status =
+            item?.Service && relay?.State !== 'running'
+              ? 'unhealthy'
+              : item?.Health || item?.State || 'absent';
           results.push({
             ...result,
             status: paused ? (isStopped(stdout) ? 'disabled' : 'stop-pending') : status,
@@ -372,4 +441,20 @@ export async function operate(root, rows, action, run = docker, owner = 1000) {
   } finally {
     rmSync(lock, { recursive: true });
   }
+}
+
+export function connectionToken(root, id) {
+  workspaceIdSchema.parse(id);
+  let path = root;
+  for (const part of [id, 'config']) {
+    path = join(path, part);
+    if (!lstatSync(path).isDirectory()) throw new Error('Invalid environment');
+  }
+  const file = join(path, 'service.env');
+  const info = lstatSync(file);
+  if (!info.isFile() || info.nlink !== 1 || info.mode & 0o077 || info.size > 8192)
+    throw new Error('Invalid configuration');
+  const token = /^PROXY_TOKEN=([a-f0-9]{64})$/m.exec(readFileSync(file, 'utf8'))?.[1];
+  if (!token) throw new Error('Missing credential');
+  return token;
 }

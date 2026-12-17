@@ -13,8 +13,8 @@ import { compose, operate, plan } from './workspaces.mjs';
 
 const example = new URL('workspaces.example.json', import.meta.url);
 const read = (file) => readFileSync(file, 'utf8');
-const carol = { id: 'carol', port: 18003, network: 'office', mode: 'terminal' };
-const add = { kind: 'add', employee: carol };
+const carol = { id: 'carol', port: 18003, mode: 'terminal' };
+const add = { kind: 'add', employee: carol, network: { proxy: 'http://carol.example.com:3128' } };
 const problem = (code) => (e) => e instanceof TeamError && e.message === code;
 function setup(t) {
   const root = mkdtempSync(join(tmpdir(), 'ccdt-team-'));
@@ -38,7 +38,7 @@ test('editable manifest persists validated public changes and rejects stale edit
   const invalid = async (change, code) =>
     await assert.rejects(() => team.update(saved.version, change), problem(code));
   await invalid(add, 'duplicate');
-  await invalid({ kind: 'add', employee: { ...carol, id: 'dana' } }, 'port');
+  await invalid({ ...add, employee: { ...carol, id: 'dana' } }, 'port');
   for (const [patch, code] of [
     [{ mode: 'api-key' }, 'immutable'],
     [{ port: 20000 }, 'immutable'],
@@ -46,29 +46,22 @@ test('editable manifest persists validated public changes and rejects stale edit
     [{ cpus: 99 }, 'invalid'],
     [{ token: 'secret' }, 'invalid'],
   ]) {
-    await invalid({ kind: 'edit', employee: { ...carol, ...patch } }, code);
+    await invalid({ ...add, kind: 'edit', employee: { ...carol, ...patch } }, code);
   }
-  const network = { kind: 'network', id: 'office', create: false };
-  for (const proxy of ['http://name:secret@office:80', 'socks://host:80', 'http://office:0']) {
-    await invalid({ ...network, network: { proxy } }, 'invalid');
-  }
-  await invalid({ ...network, network: { proxy: 'http://host:80', keepProxy: true } }, 'invalid');
-  const updated = await team.update(saved.version, {
-    ...network,
+  const edit = { kind: 'edit', employee: carol };
+  for (const proxy of ['http://name:secret@office:80', 'socks://host:80', 'http://office:0'])
+    await invalid({ ...edit, network: { proxy } }, 'invalid');
+  await invalid({ ...edit, network: {} }, 'proxy-required');
+  await invalid({ ...edit, network: { proxy: 'https://PROXY.example.com:8443' } }, 'proxy-used');
+  const changed = await team.update(saved.version, {
+    ...edit,
+    employee: { ...carol, memoryMiB: 4096 },
     network: { keepProxy: true, browserProxy: 'Office B' },
   });
-  assert.equal(updated.rows[2].browserProxy, 'Office B');
-  assert.equal(
-    JSON.parse(read(config.file)).networks.office.proxy,
-    'https://proxy.example.com:8443',
-  );
-  assert.ok(!JSON.stringify(updated).includes('proxy.example.com'));
-  assert.deepEqual(createTeam(config).list().rows, updated.rows);
-  const changed = await team.update(updated.version, {
-    kind: 'edit',
-    employee: { ...carol, network: 'direct', memoryMiB: 4096 },
-  });
-  assert.equal(changed.rows[2].proxied, false);
+  assert.equal(changed.rows[2].browserProxy, 'Office B');
+  assert.equal(JSON.parse(read(config.file)).networks.carol.proxy, add.network.proxy);
+  assert.ok(!JSON.stringify(changed).includes('carol.example.com'));
+  assert.deepEqual(createTeam(config).list().rows, changed.rows);
   assert.equal(changed.rows[2].memoryMiB, 4096);
 });
 
@@ -99,27 +92,18 @@ test('demo models staged configuration, without touching the file or deployment 
   await edit(add);
   assert.equal((await run('status', 'carol')).status, 'unprovisioned');
   await run('apply', 'carol');
-  await edit({
-    kind: 'network',
-    id: 'office',
-    create: false,
-    network: { keepProxy: true, browserProxy: 'Office A' },
-  });
+  const employee = { id: 'alice', port: 18001, mode: 'terminal' };
+  await edit({ kind: 'edit', employee, network: { keepProxy: true, browserProxy: 'Office A' } });
   assert.equal((await run('status')).changed, false);
-  await edit({
-    kind: 'network',
-    id: 'office',
-    create: false,
-    network: { proxy: 'http://new.example.com:3128' },
-  });
-  for (const id of ['alice', 'carol']) assert.equal((await run('status', id)).changed, true);
+  await edit({ kind: 'edit', employee, network: { proxy: 'http://new.example.com:3128' } });
+  assert.equal((await run('status')).changed, true);
   assert.equal((await run('status', 'bob')).changed, false);
   await assert.rejects(run('sync'), problem('state'));
   await run('stop');
   await assert.rejects(run('enable'), problem('state'));
   assert.deepEqual(await run('sync'), { status: 'disabled', changed: false });
   assert.equal((await run('enable')).status, 'healthy');
-  assert.equal((await run('status', 'carol')).changed, true);
+  assert.equal((await run('status', 'carol')).changed, false);
   assert.equal(read(config.file), read(example));
 });
 
@@ -247,49 +231,25 @@ test(
   },
 );
 
-test('network assignment is atomic and disabled networks cannot receive employees', async (t) => {
+test('legacy shared and direct routes are blocked until individually repaired', async (t) => {
   const config = setup(t);
-  const team = createTeam(config);
-  const original = team.list();
-  const version = original.version;
-  const assign = { kind: 'assign', id: 'office', employees: ['alice', 'bob'] };
-  assert.equal(original.networks.find((n) => n.id === 'office').protocol, 'HTTPS');
+  const manifest = JSON.parse(read(config.file));
+  delete manifest.networks.office.proxy;
+  manifest.employees[1].network = 'office';
+  assert.throws(() => plan(manifest));
+  writeFileSync(config.file, JSON.stringify(manifest));
+  const team = createTeam({ ...config, demo: true });
+  const { version } = team.list();
+  await assert.rejects(team.execute('alice', 'apply', version), problem('proxy-required'));
   await assert.rejects(
-    () => team.update(version, { kind: 'toggle', id: 'direct', disabled: true }),
-    problem('assigned'),
-  );
-  for (const employees of [[], ['bob', 'missing'], ['bob', 'bob']])
-    await assert.rejects(() => team.update(version, { ...assign, employees }), problem('invalid'));
-  assert.equal(team.list().version, version);
-  const assigned = await team.update(version, assign);
-  assert.deepEqual(
-    assigned.rows.map((r) => r.network),
-    ['office', 'office'],
-  );
-  await assert.rejects(() => team.update(version, assign), problem('stale'));
-  const retired = await team.update(assigned.version, {
-    kind: 'toggle',
-    id: 'direct',
-    disabled: true,
-  });
-  assert.equal(
-    createTeam(config)
-      .list()
-      .networks.find((n) => n.id === 'direct').disabled,
-    true,
-  );
-  await assert.rejects(
-    () => team.update(retired.version, { ...assign, id: 'direct' }),
+    team.update(version, { kind: 'assign', employees: ['alice'], id: 'office' }),
     problem('invalid'),
   );
-  await assert.rejects(
-    () => team.update(retired.version, { kind: 'add', employee: { ...carol, network: 'direct' } }),
-    problem('invalid'),
-  );
-  const active = await team.update(retired.version, {
-    kind: 'toggle',
-    id: 'direct',
-    disabled: false,
+  const saved = await team.update(version, {
+    kind: 'edit',
+    employee: { id: 'alice', port: 18001, mode: 'terminal' },
+    network: add.network,
   });
-  assert.equal(active.version, assigned.version);
+  assert.equal(saved.rows[1].blocked, true);
+  assert.ok(!saved.rows[0].blocked);
 });

@@ -16,28 +16,35 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
     if (!access) return { rows, preview: !operate };
     const data = team.list();
     if (actor.role === 'employee') {
-      const row = data.rows.find((item) => item.id === actor.workspace);
-      if (!row) throw new TeamError('missing');
-      const { id, host, mode, browserProxy, proxied, cpus, memoryMiB, maxRuns } = row;
-      return {
-        actor,
-        demo: data.demo,
-        rows: [{ id, host, mode, browserProxy, proxied, cpus, memoryMiB, maxRuns }],
-      };
+      const rows = data.rows
+        .filter((row) => actor.workspaces.includes(row.id))
+        .map(({ id, host, mode, browserProxy, proxied, cpus, memoryMiB, maxRuns, blocked }) => ({
+          id,
+          host,
+          mode,
+          browserProxy,
+          proxied,
+          cpus,
+          memoryMiB,
+          maxRuns,
+          blocked,
+        }));
+      return { actor, demo: data.demo, rows };
     }
     return {
       ...data,
       actor,
       events: await access.events(),
+      servers: actor.role === 'admin' ? team.servers.list() : undefined,
       accounts: actor.role === 'admin' ? await access.accounts() : undefined,
     };
   }
   const assets = new Map(
     [
       ['/', ['admin.html', 'text/html']],
-      ['/networks', ['admin.html', 'text/html']],
+
       ['/console.css', ['console.css', 'text/css']],
-      ['/network-panel.js', ['network-panel.js', 'text/javascript']],
+      ['/portal.js', ['portal.js', 'text/javascript']],
       ['/admin.js', ['admin.js', 'text/javascript']],
       ['/usage.js', ['usage.js', 'text/javascript']],
       ['/admin.css', ['admin.css', 'text/css']],
@@ -76,18 +83,21 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
     try {
       const auth = access && post && /^\/(setup|activate|login)$/.exec(req.url);
       let body;
-      if (auth || (post && access && ['/edit', '/accounts', '/budget'].includes(req.url))) {
+      if (
+        auth ||
+        (post && access && ['/edit', '/accounts', '/budget', '/servers'].includes(req.url))
+      ) {
         if (req.headers['content-type'] !== 'application/json') return reply(415);
         const chunks = [];
         let size = 0;
         for await (const chunk of req) {
           size += chunk.length;
-          if (size > (req.url === '/edit' ? 24576 : 8192)) return reply(413);
+          if (size > (req.url === '/accounts' ? 24576 : 8192)) return reply(413);
           chunks.push(chunk);
         }
         try {
           body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-          if (size > 8192 && body?.kind !== 'assign') return reply(413);
+          if (size > 8192 && !['grant', 'invite'].includes(body?.kind)) return reply(413);
         } catch {
           return reply(400, { error: 'invalid' });
         }
@@ -113,9 +123,30 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       }
       const match = /^\/(apply|status|stop|enable|check|sync)\/([a-z0-9-]+)$/.exec(req.url);
       const employee = actor.role === 'employee';
+      const secret = access && /^\/credentials\/([a-z0-9-]+)$/.exec(req.url);
+      if (
+        secret &&
+        (actor.role === 'admin' || (employee && actor.workspaces.includes(secret[1])))
+      ) {
+        if (busy) return reply(409, { error: 'busy' });
+        locked = busy = true;
+        const finish = await access.begin(actor, 'credentials', secret[1]);
+        try {
+          const connection = await team.credentials(secret[1], team.list().version);
+          if (!(await access.identify(token))) {
+            await finish('denied');
+            return reply(401);
+          }
+          await finish('ok');
+          return reply(200, connection);
+        } catch (error) {
+          await finish('failed');
+          throw error;
+        }
+      }
       if (
         actor.role !== 'admin' &&
-        (match?.[1] !== 'status' || (employee && match[2] !== actor.workspace))
+        (match?.[1] !== 'status' || (employee && !actor.workspaces.includes(match[2])))
       ) {
         await access.record(actor, 'permission', '—', 'denied');
         return reply(403);
@@ -123,6 +154,33 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       if (access && req.url === '/budget') {
         const budget = await access.setBudget(actor, body, req.headers['if-match']);
         return reply(200, { budget, events: await access.events() });
+      }
+      if (busy) return reply(409, { error: 'busy' });
+      locked = busy = true;
+      if (access && req.url === '/servers') {
+        const id = body?.id ?? body?.server?.id;
+        const kind = ['register', 'test', 'prepare', 'remove', 'publicKey'].includes(body?.kind)
+          ? body.kind
+          : 'unknown';
+        const finish = await access.begin(
+          actor,
+          'server',
+          typeof id === 'string' && /^[a-z][a-z0-9-]{1,31}$/.test(id) ? `${kind} · ${id}` : kind,
+        );
+        try {
+          const result = await team.servers.manage(body, team.list().rows);
+          await finish('ok');
+          return reply(200, {
+            ...result,
+            servers: team.servers.list(),
+            events: await access.events(),
+          });
+        } catch (error) {
+          await finish('failed');
+          throw new TeamError(
+            ['duplicate', 'assigned'].includes(error.message) ? error.message : 'server',
+          );
+        }
       }
       if (access && req.url === '/accounts') {
         const { code } = await access.manage(actor, body);
@@ -132,8 +190,7 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
           events: await access.events(),
         });
       }
-      if (busy) return reply(409, { error: 'busy' });
-      locked = busy = true;
+
       const version = employee ? team.list().version : req.headers['if-match'];
       if (access && req.url === '/edit') {
         let finish;

@@ -171,14 +171,17 @@ export function createMonitor(team, access, collect = collectStats) {
   return async (actor) => {
     const { rows, version } = team.list();
     const own = actor.role === 'employee';
-    const selected = own ? rows.filter((r) => r.id === actor.workspace) : rows;
+    const selected = own
+      ? rows.filter((r) => (actor.workspaces ?? [actor.workspace]).includes(r.id))
+      : rows;
+    const local = rows.filter((r) => !r.server);
     const metrics =
-      team.demo || own || !rows.length ? undefined : await stats(rows, version, Date.now());
+      team.demo || own || !local.length ? undefined : await stats(local, version, Date.now());
     const at = Date.now();
     const host = own
       ? undefined
       : overview(
-          rows,
+          local,
           team.demo
             ? { cores: 8, totalMiB: 16384, freeMiB: 9130 }
             : {
@@ -192,7 +195,9 @@ export function createMonitor(team, access, collect = collectStats) {
       const { id, mode } = row;
       const { usage, live } = team.demo
         ? sample(team, row, at)
-        : { usage: readUsage(team.root, id, at), live: metrics?.get(id) };
+        : row.server
+          ? {}
+          : { usage: readUsage(team.root, id, at), live: metrics?.get(id) };
       const budget = mode === 'api-key' ? (budgets.get(id) ?? { cents: null, revision: 0 }) : null;
       const cost = mode === 'api-key' && usage?.priced ? usage.cost : null;
       const stale = !!usage && at - usage.at > 180000;
@@ -211,7 +216,11 @@ export function createMonitor(team, access, collect = collectStats) {
         updated: usage?.at ?? null,
         budget,
         alert,
-        state: own ? undefined : sampleState(team, id, live, metrics === null),
+        state: own
+          ? undefined
+          : row.server && !team.demo
+            ? 'unavailable'
+            : sampleState(team, id, live, metrics === null),
         live: own ? undefined : (live ?? null),
       };
     });

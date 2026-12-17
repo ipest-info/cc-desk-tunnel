@@ -536,6 +536,7 @@ export function createProxyServer(options: ServerOptions) {
     withCredential({ ...options.claude!, executable: versions!.executable('chat') });
   const throttle = new Throttle();
   const web = new WebAccess({
+    managedWeb: !!workspace && !!options.reverseProxy && process.env.PROXY_MANAGED_WEB === '1',
     database: store.database,
     token: options.token,
     directory: options.webDirectory ?? fileURLToPath(new URL('../web/', import.meta.url)),

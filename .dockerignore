@@ -39,3 +39,7 @@
 !deploy/docker/entrypoint.sh
 !deploy/docker/healthcheck.mjs
 !deploy/docker/runtime-level
+!deploy/enterprise/
+!deploy/enterprise/runtime.mjs
+!deploy/enterprise/relay.mjs
+!deploy/enterprise/worker.mjs

@@ -103,5 +103,6 @@ test('workspace configuration requires native mode and only publishes network la
   });
   assert.equal(options.updates, undefined);
   assert.throws(() => environmentConfig({ ...env, PROXY_ADAPTER: 'simulation' }, '/state'));
+  assert.throws(() => environmentConfig({ ...env, HTTPS_PROXY: undefined }, '/state'));
   assert.throws(() => environmentConfig({ ...env, PROXY_WORKSPACE_MODE: undefined }, '/state'));
 });

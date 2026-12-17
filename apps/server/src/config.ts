@@ -43,11 +43,13 @@ export function environmentConfig(env: NodeJS.ProcessEnv, defaultDataDir: string
     throw new Error('Direct mode requires PROXY_TLS_CERT and PROXY_TLS_KEY.');
   const managed = env.PROXY_WORKSPACE_ID !== undefined || env.PROXY_WORKSPACE_MODE !== undefined;
   if (managed && !native) throw new Error('Managed workspaces require the claude-code adapter.');
+  if (managed && !(env.HTTPS_PROXY || env.https_proxy))
+    throw new Error('Managed workspaces require an outbound proxy.');
   const workspace = managed
     ? workspaceSchema.parse({
         id: env.PROXY_WORKSPACE_ID,
         mode: env.PROXY_WORKSPACE_MODE,
-        network: env.HTTPS_PROXY || env.https_proxy ? 'proxy' : 'direct',
+        network: 'proxy',
         browserProxy: env.PROXY_BROWSER_ALIAS || undefined,
       })
     : undefined;

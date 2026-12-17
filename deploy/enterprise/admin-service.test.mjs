@@ -40,6 +40,7 @@ test(
     assert.equal(statSync(join(root, 'keys')).mode & 0o777, 0o700);
     const manifest = JSON.parse(read(file));
     assert.deepEqual(manifest.employees, []);
+    manifest.networks.direct = {};
     manifest.employees.push({ id: 'test-user', port: 18001, network: 'direct', mode: 'terminal' });
     const expected = JSON.stringify(manifest);
     writeFileSync(file, expected);

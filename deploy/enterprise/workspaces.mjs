@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { plan, preview, operate, lockManifest } from './runtime.mjs';
 import { startAdmin } from './admin.mjs';
+import { serverRegistry } from './servers.mjs';
 import { createTeam } from './team.mjs';
 
 export { plan, preview, operate, compose, provision } from './runtime.mjs';
@@ -13,8 +14,25 @@ if (import.meta.main) {
       throw new Error(
         'Usage: npm run workspaces -- plan|preview|demo|admin|apply|status|stop|enable|sync|check manifest.json [employee-id]',
       );
+    if (
+      ![
+        'plan',
+        'preview',
+        'demo',
+        'admin',
+        'apply',
+        'status',
+        'stop',
+        'enable',
+        'sync',
+        'check',
+      ].includes(action)
+    )
+      throw new Error('Unknown operation');
     const readRows = () =>
-      plan(JSON.parse(readFileSync(file, 'utf8'))).filter((row) => !id || row.id === id);
+      plan(JSON.parse(readFileSync(file, 'utf8')), {
+        legacy: ['admin', 'status', 'stop'].includes(action),
+      }).filter((row) => !id || row.id === id);
     const rows = readRows();
     if (!rows.length && (id || !['admin', 'plan', 'preview', 'demo'].includes(action)))
       throw new Error('Unknown employee');
@@ -30,9 +48,7 @@ if (import.meta.main) {
       const team =
         action === 'preview' ? null : createTeam({ file, root, demo: action === 'demo' });
       const { url } = await startAdmin(preview(rows), team?.execute, team);
-      console.log(
-        `Open privately on the local machine: ${action === 'demo' ? url.replace('/#', '/networks#') : url}`,
-      );
+      console.log(`Open privately on the local machine: ${url}`);
     } else {
       if (['stop', 'enable', 'sync'].includes(action) && !id)
         throw new Error('Supply one employee id');
@@ -43,7 +59,14 @@ if (import.meta.main) {
       try {
         if (release && !isDeepStrictEqual(readRows(), rows))
           throw new Error('Manifest changed, retry');
-        results = await operate(root, rows, action);
+        const servers = serverRegistry(root);
+        results = [];
+        for (const row of rows)
+          results.push(
+            row.server
+              ? { id: row.id, ...(await servers.run(row, action)) }
+              : (await operate(root, [row], action))[0],
+          );
       } finally {
         release?.();
       }
