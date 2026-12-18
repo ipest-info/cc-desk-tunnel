@@ -11,8 +11,8 @@ export function saveSettings(root, mode, input) {
           mode,
           host: '127.0.0.1',
           port: 15432,
-          database: 'ccdt',
-          user: 'ccdt',
+          database: 'cctun',
+          user: 'cctun',
           password: randomBytes(32).toString('hex'),
           ssl: false,
         }
@@ -34,10 +34,10 @@ export async function migrate(db, path) {
   try {
     await db.transaction(async (tx) => {
       await tx.query('SELECT pg_advisory_xact_lock(17890, 1)');
-      if ((await tx.query('SELECT migrated FROM ccdt_console')).rows[0].migrated)
+      if ((await tx.query('SELECT migrated FROM cctun_console')).rows[0].migrated)
         throw new Error('此数据库已完成迁移。');
       for (const table of ['accounts', 'budgets', 'audit']) {
-        if ((await tx.query(`SELECT 1 FROM ccdt_${table} LIMIT 1`)).rows.length)
+        if ((await tx.query(`SELECT 1 FROM cctun_${table} LIMIT 1`)).rows.length)
           throw new Error('请使用空的 PostgreSQL 目标库。');
       }
       old.exec('BEGIN');
@@ -47,7 +47,7 @@ export async function migrate(db, path) {
         ['audit', 'time,actor,role,action,id,status'],
       ]) {
         const names = columns.split(',');
-        const statement = `INSERT INTO ccdt_${table} (${columns}) VALUES (${names.map((_, i) => '$' + (i + 1)).join(',')})`;
+        const statement = `INSERT INTO cctun_${table} (${columns}) VALUES (${names.map((_, i) => '$' + (i + 1)).join(',')})`;
         for (const row of old
           .prepare(`SELECT ${columns} FROM ${table}${table === 'audit' ? ' ORDER BY seq' : ''}`)
           .iterate())
@@ -56,7 +56,7 @@ export async function migrate(db, path) {
             names.map((k) => row[k]),
           );
       }
-      await tx.query('UPDATE ccdt_console SET migrated=true');
+      await tx.query('UPDATE cctun_console SET migrated=true');
     });
   } finally {
     old.close();
@@ -92,7 +92,7 @@ if (import.meta.main) {
           action === 'migrate' ||
           (action === 'upgrade' &&
             existsSync(file + '.console.sqlite') &&
-            !(await db.query('SELECT migrated FROM ccdt_console')).rows[0].migrated)
+            !(await db.query('SELECT migrated FROM cctun_console')).rows[0].migrated)
         ) {
           await migrate(db, file + '.console.sqlite');
           console.log('已导入旧后台数据库。');

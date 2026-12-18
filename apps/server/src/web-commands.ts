@@ -1,4 +1,4 @@
-import type { Command } from '@cc-desk-tunnel/protocol';
+import type { Command } from '@cc-tunnel/protocol';
 
 // New protocol commands stay desktop-only until explicitly admitted here.
 export const browserCommands = new Set<Command['type']>([

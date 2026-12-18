@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { wordsText } from '@cc-desk-tunnel/i18n';
+import { wordsText } from '@cc-tunnel/i18n';
 import {
   Bell,
   BellOff,
@@ -52,7 +52,7 @@ import type {
   Project,
   Session,
   SessionEvent,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import {
   FORCED_UPGRADE_SINCE,
   accountReady,
@@ -61,7 +61,7 @@ import {
   projectOf,
   runWorking,
   tasksOf,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { browserSession, browserSocket, watchActivity } from './browser-api.ts';
 import { CertificateWarning } from './WebGate.tsx';
 import { hostCapabilities } from './host-capabilities.ts';
@@ -131,7 +131,7 @@ import Sidebar from './Sidebar.tsx';
 import TitleBar from './TitleBar.tsx';
 import type { BarMenu } from './TitleBar.tsx';
 import IdleReminder from './IdleReminder.tsx';
-import { CcdtDialog } from './CcdtDialog.tsx';
+import { CctunDialog } from './CctunDialog.tsx';
 import { SetupTokenDialog } from './SetupTokenDialog.tsx';
 import { ForwardRequestDialog } from './ForwardSettings.tsx';
 import { IconButton, Menu, Modal } from './ui.tsx';
@@ -320,8 +320,8 @@ export function App({
   useEffect(() => {
     void window.desktop?.version().then(setVersion);
   }, []);
-  // Opening a session in ccdt found it not installed (`{}`), or of another release (`installed`).
-  const [ccdtNeeded, setCcdtNeeded] = useState<{ installed?: string } | null>(null);
+  // Opening a session in cctun found it not installed (`{}`), or of another release (`installed`).
+  const [cctunNeeded, setCctunNeeded] = useState<{ installed?: string } | null>(null);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   // For each session, the sessions of other connections that the note about them was closed on.
   const [besideClosed, setBesideClosed] = useState<Record<string, string[]>>({});
@@ -756,7 +756,7 @@ export function App({
   // A run is that of the computer its session is on, whichever window of whichever computer started it; any
   // of them answers and stops it while that computer can be reached.
   const ownsRun = !!selected?.activeRun && (!away || remote);
-  // A native run accepts follow-up messages from wherever it can be worked on. A terminal of ccdt holding the session
+  // A native run accepts follow-up messages from wherever it can be worked on. A terminal of cctun holding the session
   // takes them as typed at it, except while it waits on a choice there, which they would answer.
   const terminalRun = selected?.activeRun?.surface === 'terminal' ? selected.activeRun : undefined;
   const terminalOnly = state.workspace?.mode === 'terminal';
@@ -1366,10 +1366,10 @@ export function App({
       section = 'general';
     visit({ page, section, sessionId: client.state.selectedId });
   };
-  // The session in ccdt, signed in as this window is; the window says how to install ccdt where it is missing.
-  async function openInCcdt(session: Session) {
+  // The session in cctun, signed in as this window is; the window says how to install cctun where it is missing.
+  async function openInCctun(session: Session) {
     await act(async () => {
-      const opened = await window.desktop!.openInCcdt({
+      const opened = await window.desktop!.openInCctun({
         url: form.url,
         fingerprint: form.fingerprint,
         token: form.token,
@@ -1377,7 +1377,7 @@ export function App({
         projectPath: onThis(session) ? session.projectPath : undefined,
       });
       if (opened.status !== 'opened')
-        setCcdtNeeded(opened.status === 'outdated' ? { installed: opened.installed } : {});
+        setCctunNeeded(opened.status === 'outdated' ? { installed: opened.installed } : {});
     });
   }
   // `quota`: asked for on the account page, which reads the plan quota anew.
@@ -1493,7 +1493,7 @@ export function App({
     return made;
   }
   // A due task is an ordinary message: to its session once that is idle, or to a session made for it. It is
-  // never queued into a run. A session open in a terminal of ccdt takes it as if typed there, once the CLI is at
+  // never queued into a run. A session open in a terminal of cctun takes it as if typed there, once the CLI is at
   // rest at its prompt; with the terminal's model and effort, which only the terminal changes.
   const notifications = useNotifications(client, () =>
     place.page === 'chat' ? client.state.selectedId : null,
@@ -1861,12 +1861,12 @@ export function App({
       ...(nativeMode && host.terminalClient
         ? [
             {
-              label: t('session:action.ccdt'),
+              label: t('session:action.cctun'),
               icon: <SquareTerminal />,
-              // ccdt takes over a terminal of its own left on the session; a chat run has to end first.
+              // cctun takes over a terminal of its own left on the session; a chat run has to end first.
               disabled: !idle || (!!session.activeRun && session.activeRun.surface !== 'terminal'),
               run: () => {
-                void openInCcdt(session);
+                void openInCctun(session);
               },
             },
           ]
@@ -2632,7 +2632,7 @@ export function App({
       <TitleBar
         title={
           place.page === 'chat'
-            ? (selected?.title ?? 'CC Desk Tunnel')
+            ? (selected?.title ?? 'CC Tunnel')
             : place.page === 'schedules'
               ? t('nav:page.schedules')
               : place.page === 'help'
@@ -2726,7 +2726,7 @@ export function App({
               client={client}
               usageOnly={!!browser}
               openTerminal={
-                window.desktop?.openInCcdt
+                window.desktop?.openInCctun
                   ? async () => {
                       const setupTitle = t('account:setup.session');
                       let session = client.state.sessions.find(
@@ -2745,7 +2745,7 @@ export function App({
                         );
                       }
                       if (!session) throw new Error(t('account:setup.terminalFailed'));
-                      await openInCcdt(session);
+                      await openInCctun(session);
                     }
                   : undefined
               }
@@ -3112,12 +3112,12 @@ export function App({
                     {t('account:setup.title')}
                   </button>
                 )}
-                {selected && window.desktop?.openInCcdt && (
+                {selected && window.desktop?.openInCctun && (
                   <button
                     type="button"
                     className="button primary"
                     disabled={!connected || busy}
-                    onClick={() => void openInCcdt(selected)}
+                    onClick={() => void openInCctun(selected)}
                   >
                     {t('account:setup.openTerminal')}
                   </button>
@@ -3447,11 +3447,11 @@ export function App({
           close={() => setExporting(null)}
         />
       )}
-      {ccdtNeeded && (
-        <CcdtDialog
-          installed={ccdtNeeded.installed}
+      {cctunNeeded && (
+        <CctunDialog
+          installed={cctunNeeded.installed}
           version={version}
-          close={() => setCcdtNeeded(null)}
+          close={() => setCctunNeeded(null)}
         />
       )}
       {notesDialog}

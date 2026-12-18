@@ -1,4 +1,4 @@
-import type { T } from '@cc-desk-tunnel/i18n';
+import type { T } from '@cc-tunnel/i18n';
 // The notes are written for the repository, where a link to another of its files is a path. Shown in the
 // program, such a link points at that file on GitHub as the version has it.
 export function absoluteLinks(text: string, repository: string, version: string) {

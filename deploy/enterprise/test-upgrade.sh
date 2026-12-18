@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Exercise the real installer in a disposable Linux container without a Docker socket.
 set -euo pipefail
-[[ -f /.dockerenv && ${CCDT_DISPOSABLE_TEST:-} == 1 && ! -e /var/run/docker.sock && ! -e /opt/ccdt-admin && ! -e /srv/ccdt-workspaces ]] || exit 2
+[[ -f /.dockerenv && ${CCTUN_DISPOSABLE_TEST:-} == 1 && ! -e /var/run/docker.sock && ! -e /opt/cctun-admin && ! -e /srv/cctun-workspaces ]] || exit 2
 cd /src
-app=/opt/ccdt-admin
-data=/srv/ccdt-workspaces
+app=/opt/cctun-admin
+data=/srv/cctun-workspaces
 old=$app/release.old
-mkdir -p /tmp/fake "$old"/{runtime/bin,deploy/enterprise} "$data/.admin-tls" /run/{systemd/system,ccdt-admin} /etc/systemd/system
+mkdir -p /tmp/fake "$old"/{runtime/bin,deploy/enterprise} "$data/.admin-tls" /run/{systemd/system,cctun-admin} /etc/systemd/system
 chmod 700 "$app" "$data"
 ln -s "$old" "$app/current"
 touch "$old/deploy/enterprise/"{admin-service,postgres}.mjs
 printf '%s\n' '{"domain":"ai.example.org"}' > "$data/team.json"
 printf 'unchanged\n' > "$data/postgres.json"
 touch "$data/.admin-tls/"{fullchain,privkey}.pem
-cp deploy/enterprise/ccdt-admin.service /etc/systemd/system/
-printf 'link\n' > /run/ccdt-admin/admin-url
+cp deploy/enterprise/cctun-admin.service /etc/systemd/system/
+printf 'link\n' > /run/cctun-admin/admin-url
 export PATH=/tmp/fake:$PATH
 cat >/tmp/fake/mock <<'MOCK'
 #!/usr/bin/env bash
@@ -36,7 +36,7 @@ case $cmd in
     esac ;;
   systemctl)
     if [[ $1 == restart && $FAULT == restart ]]; then exit 1; fi
-    if [[ $1 == start && $2 == ccdt-admin.service ]]; then touch /tmp/recovered; fi ;;
+    if [[ $1 == start && $2 == cctun-admin.service ]]; then touch /tmp/recovered; fi ;;
   curl) if [[ $FAULT == health ]]; then exit 1; fi; echo '{"console":true}' ;;
 esac
 MOCK
@@ -52,7 +52,7 @@ for fault in backup restart health success; do
     [[ ! -e /tmp/recovered ]]
   else
     [[ $fault != success && $(readlink "$app/current") == "$old" && -e /tmp/recovered ]]
-    if [[ $fault != backup ]]; then grep -q 'docker tag old-image cc-desk-tunnel:enterprise' /tmp/trace; fi
+    if [[ $fault != backup ]]; then grep -q 'docker tag old-image cc-tunnel:enterprise' /tmp/trace; fi
   fi
   [[ ! -e $data/team.json.edit-lock && $(cat "$data/postgres.json") == unchanged ]]
   printf 'PASS %s\n' "$fault"

@@ -1,4 +1,4 @@
-import type { TurnStats } from '@cc-desk-tunnel/protocol';
+import type { TurnStats } from '@cc-tunnel/protocol';
 import { localeOf, type T } from './i18n.ts';
 import { cacheHitRate, percent } from './UsageCharts.tsx';
 import { seconds, tokens } from './UsagePanel.tsx';

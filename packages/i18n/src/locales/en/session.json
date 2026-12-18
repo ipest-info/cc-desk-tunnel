@@ -381,15 +381,15 @@
     "title": "Rename session",
     "name": "Name"
   },
-  "ccdt": {
-    "update": "Update ccdt",
-    "install": "Install ccdt",
-    "needed": "Opening in ccdt needs the terminal client ccdt: use the original Claude Code in your own terminal, sharing sessions with this window.",
+  "cctun": {
+    "update": "Update cctun",
+    "install": "Install cctun",
+    "needed": "Opening in cctun needs the terminal client cctun: use the original Claude Code in your own terminal, sharing sessions with this window.",
     "copy": "Copy command",
     "guide": "Install guide",
-    "outdated": "This computer has ccdt {{installed}}; it must be {{version}}, like the server, to connect.",
-    "runPowerShell": "Run this line in PowerShell, then choose “Open in ccdt” again:",
-    "runTerminal": "Run this line in a terminal, then choose “Open in ccdt” again:"
+    "outdated": "This computer has cctun {{installed}}; it must be {{version}}, like the server, to connect.",
+    "runPowerShell": "Run this line in PowerShell, then choose “Open in cctun” again:",
+    "runTerminal": "Run this line in a terminal, then choose “Open in cctun” again:"
   },
   "stats": {
     "session": "Session stats",
@@ -536,7 +536,7 @@
     "export": "Export Markdown",
     "resync": "Sync again",
     "move": "Move to project…",
-    "ccdt": "Open in ccdt",
+    "cctun": "Open in cctun",
     "refresh": "Refresh status",
     "delete": "Delete",
     "sync": "Sync project instructions and skills…"

@@ -22,7 +22,7 @@ Node.js、Claude Code、Agent SDK 均为固定版本（见 `scripts/install-linu
 | Windows sshd / UI bridge | Windows `127.0.0.1:<随机>` | SSH / 本机 nonce + Origin WS | 不开放 |
 | 运维 SSH | 遵循 VPS 原有端口，常见 22 | SSH / SFTP 管理 | 管理者可访问 |
 
-`--control-port` 可改，nginx 公网端口由既有服务决定。无需 UDP、Windows 入站规则或公开随机 SSH 端口；暂不支持 IPv6 配置。业务双向控制、`ccdt` 的终端均走 WSS，没有 REST 业务会话 / 配置 / 上传接口。无认证的 `GET /health` 只返回状态、协议版本和适配器类型；`GET /client/installer` 凭服务凭据下载客户端安装包。这两个入口和桌面 `/ws` 不受 Web 开关、域名或子路径设置影响。
+`--control-port` 可改，nginx 公网端口由既有服务决定。无需 UDP、Windows 入站规则或公开随机 SSH 端口；暂不支持 IPv6 配置。业务双向控制、`cctun` 的终端均走 WSS，没有 REST 业务会话 / 配置 / 上传接口。无认证的 `GET /health` 只返回状态、协议版本和适配器类型；`GET /client/installer` 凭服务凭据下载客户端安装包。这两个入口和桌面 `/ws` 不受 Web 开关、域名或子路径设置影响。
 
 Web 首次默认关闭，由桌面设置启用，选择保存在服务端，重启后保持。启用后，在同一端口增加页面、静态资源、登录 / 退出 / 登录状态 HTTP 接口，以及单独的浏览器 WebSocket；未启用或不匹配的 Web 路径返回 404。不新增 Docker 端口映射，也不提供公网明文 HTTP 开关，详见[浏览器访问](server-web.md)。服务端自身只向外访问 GitHub 的发布接口（查询版本、下载程序包与安装包）和升级时的 npm 仓库，可用 `PROXY_RELEASE_REPO='none'` 关闭。
 
@@ -45,7 +45,7 @@ Web 首次默认关闭，由桌面设置启用，选择保存在服务端，重�
 
 Compose `unless-stopped`、`tini -g`、30 秒正常停止、日志上限 3 × 10MB；强杀由 Docker 回收容器全部进程。正常代理退出 / 断连仍负责临时隧道与终端回收，服务启动删除失效连接目录。健康检查不调用模型，不代表提供方 / Windows 在线；unhealthy 不自动触发 Docker 重启。
 
-`--data` 默认 root 初始化为 `/srv/cc-desk-tunnel`，持久化原生 home、代理 state / SQLite / WAL、workspace、配置和证书。目录 0700、秘密文件 0600；容器 uid 1000 可写数据，程序与官方运行时由 root 拥有。备份停止服务保持一致，排除临时 SSH identity，结束恢复原运行状态。还原先确认、先把现有数据另存，再整体替换，保留本机的入口与证书；卸载保留数据与镜像，不卸宿主 Docker，不自动删除上下文。升级先取得新镜像再替换容器，失败时旧容器照常运行；数据迁移在新程序启动时执行，回退要用升级前的备份，换回旧镜像不能保证读得了迁移后的数据。
+`--data` 默认 root 初始化为 `/srv/cc-tunnel`，持久化原生 home、代理 state / SQLite / WAL、workspace、配置和证书。目录 0700、秘密文件 0600；容器 uid 1000 可写数据，程序与官方运行时由 root 拥有。备份停止服务保持一致，排除临时 SSH identity，结束恢复原运行状态。还原先确认、先把现有数据另存，再整体替换，保留本机的入口与证书；卸载保留数据与镜像，不卸宿主 Docker，不自动删除上下文。升级先取得新镜像再替换容器，失败时旧容器照常运行；数据迁移在新程序启动时执行，回退要用升级前的备份，换回旧镜像不能保证读得了迁移后的数据。
 
 Web 设置、稳定的服务端设备标识、浏览器会话和 TOTP 密钥存在同一 SQLite 数据库；浏览器会话秘密只存哈希，TOTP 密钥和备份仍应按秘密保存。更换服务凭据并重启服务后，已有浏览器登录失效。
 

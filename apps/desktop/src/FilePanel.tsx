@@ -47,7 +47,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 import './file-panel.css';
 import { BgTasksPane } from './BgTasksPane.tsx';
 import type { BgServiceTarget } from './bgTasks.ts';

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { ProxyClient, RequestInterruptedError } from '../src/client.ts';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { conversation, transcript } from '../src/transcript.ts';
 import { t } from '../src/i18n.ts';
-import { createI18n } from '@cc-desk-tunnel/i18n';
+import { createI18n } from '@cc-tunnel/i18n';
 import { describe, duration, summarize } from '../src/activity.ts';
 import {
   describeSchedule,

@@ -56,7 +56,7 @@ test('provider can filter simulated nodes by customer and status, including mobi
 test('scoped provider page refreshes imported data and clears the report after revocation', async ({
   page,
 }) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-fleet-view-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-fleet-view-'));
   const store = openFleet();
   const dir = join(root, 'east');
   store.register('cedar', 'east-01', initNode(dir, 'cedar', 'east-01'));
@@ -183,7 +183,7 @@ test('provider manages customer seats, expiry, registration and revocation with 
 test('local management rejects outdated forms and registers a verified test node', async ({
   page,
 }) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-fleet-management-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-fleet-management-'));
   const store = openFleet(join(root, 'operator'));
   const nodeDir = join(root, 'node');
   const key = initNode(nodeDir, 'example', 'east-01');

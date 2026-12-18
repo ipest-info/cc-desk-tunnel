@@ -1,6 +1,6 @@
 import type { SDKUserMessage, SDKMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { EventPayload } from '@cc-desk-tunnel/protocol';
-import { phrase } from '@cc-desk-tunnel/i18n';
+import type { EventPayload } from '@cc-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
 import { DomainError } from './errors.ts';
 
 // This is only the SDK's input transport. Claude Code owns scheduling and merging turns.

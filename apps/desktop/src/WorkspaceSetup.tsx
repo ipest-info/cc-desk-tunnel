@@ -8,7 +8,7 @@ import {
   Circle,
   AlertCircle,
 } from 'lucide-react';
-import type { AccountState, Workspace, WorkspaceNetwork } from '@cc-desk-tunnel/protocol';
+import type { AccountState, Workspace, WorkspaceNetwork } from '@cc-tunnel/protocol';
 import { localeOf, useT } from './i18n.ts';
 
 type LocalRoxy = NonNullable<Window['desktop']>['roxyLocal'];

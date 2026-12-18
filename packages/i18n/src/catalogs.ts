@@ -30,7 +30,7 @@ import enSettings from './locales/en/settings.json' with { type: 'json' };
 // common: words used all over the window
 // account: the Claude account, its quota and usage, the call log and the run stats
 // browser: the built-in browser: its panel, its sites and data, and its pages' own menu
-// cli: ccdt, the terminal client: its commands, help, prompts and the agent and ACP modes
+// cli: cctun, the terminal client: its commands, help, prompts and the agent and ACP modes
 // connection: connecting and signing in, requests and their failures
 // desktop: the desktop program outside its page: menus, tray, dialogs, and what the main process and the connection bridge say
 // files: the file panel
@@ -39,7 +39,7 @@ import enSettings from './locales/en/settings.json' with { type: 'json' };
 // schedules: scheduled tasks: their file, editor and runs
 // service: what the service says, sent as phrases (see src/phrase.ts)
 // session: a session: the conversation, its runs, tools and controls
-// settings: the settings pages, and the setting fields shared with ccdt
+// settings: the settings pages, and the setting fields shared with cctun
 export const namespaces = [
   'common',
   'account',

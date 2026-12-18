@@ -1,4 +1,4 @@
-import type { ServerMessage } from '@cc-desk-tunnel/protocol';
+import type { ServerMessage } from '@cc-tunnel/protocol';
 import { localeOf, type T } from './i18n.ts';
 import { cacheHitRate, percent } from './UsageCharts.tsx';
 import { dollars, seconds, tokens } from './UsagePanel.tsx';

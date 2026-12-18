@@ -21,10 +21,10 @@ import { once } from 'node:events';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, WebSocketServer } from 'ws';
-import { deviceHost } from '@cc-desk-tunnel/protocol';
+import { deviceHost } from '@cc-tunnel/protocol';
 import http2 from 'node:http2';
 import { until } from './fixtures/wait.ts';
-import { TUNNEL_TARGETS, forwardTarget } from '@cc-desk-tunnel/protocol';
+import { TUNNEL_TARGETS, forwardTarget } from '@cc-tunnel/protocol';
 import { accept, playDevice } from './fixtures/carrier.ts';
 import type { TestContext } from 'node:test';
 import { sshPath } from '../src/claude.ts';
@@ -81,7 +81,7 @@ test('SSH config pins loopback target and host key, disallows interactive/agent 
   // The name that takes a script: the same computer with the command fixed, its variable kept from `ssh`.
   assert.match(
     files.config,
-    /^Host device-pwsh\n  RemoteCommand "%%CC_DESK_TUNNEL_PWSH%%" .*\n  RequestTTY no$/m,
+    /^Host device-pwsh\n  RemoteCommand "%%CC_TUNNEL_PWSH%%" .*\n  RequestTTY no$/m,
   );
   assert.doesNotMatch(files.config, /device-script|windows|device-bash/);
   assert.match(files.config, /HostName 127\.0\.0\.1/);
@@ -109,7 +109,7 @@ test('context names the hosts of the device as plain SSH aliases without inventi
   // Scripts travel on standard input to a host of the configuration: nothing of the device's command line,
   // and no encoding, is for the model to write; nor a file of this service to give `ssh`.
   assert.match(prompt, /ssh device-pwsh <<'PS'/);
-  assert.doesNotMatch(prompt, /EncodedCommand|CC_DESK_TUNNEL_PWSH|ReadToEnd|ssh -F|ssh_config/);
+  assert.doesNotMatch(prompt, /EncodedCommand|CC_TUNNEL_PWSH|ReadToEnd|ssh -F|ssh_config/);
   assert.doesNotMatch(prompt, /device-bash|Git Bash|device-script/);
   assert.match(prompt, /The host device runs a command line as it is/);
   // The user's other computers are found by a command when they are asked about; none is named here.
@@ -127,16 +127,16 @@ test('context names the hosts of the device as plain SSH aliases without inventi
     sessionPrompt('\\\\nas\\share\\x', 'session', windows),
     /the project directory is "device:\/\/nas\/share\/x"/,
   );
-  assert.match(prompt, /CC_DESK_TUNNEL_SCHEDULES/);
+  assert.match(prompt, /CC_TUNNEL_SCHEDULES/);
   // A file elsewhere is named after its host, as scp writes it, for the user's client to open it there.
   assert.match(
     prompt,
     /by its host and a colon before the path, as scp writes it \(device-<name>:<path>, server:<path>\)/,
   );
-  // ccdt's device has no file of scheduled prompts, and the same words hold for it.
+  // cctun's device has no file of scheduled prompts, and the same words hold for it.
   assert.match(
     prompt,
-    /Where that variable is empty the computer is connected by ccdt, which sends none/,
+    /Where that variable is empty the computer is connected by cctun, which sends none/,
   );
   // Nothing of the device's own layout: where its programs and the client's files are is the device's to know.
   assert.doesNotMatch(prompt, /pwsh\.exe|APPDATA/);
@@ -159,7 +159,7 @@ test('a Windows device with Git Bash has a host for it, which Claude picks by th
   assert.match(files.config, /^Host device device-pwsh device-bash$/m);
   assert.match(
     files.config,
-    /^Host device-bash\n  RemoteCommand chcp\.com 65001 >nul & "%%CC_DESK_TUNNEL_BASH%%" -s\n  RequestTTY no$/m,
+    /^Host device-bash\n  RemoteCommand chcp\.com 65001 >nul & "%%CC_TUNNEL_BASH%%" -s\n  RequestTTY no$/m,
   );
   const prompt = sessionPrompt("D:\\中文 空格\\it's", 'session', gitBash);
   assert.match(
@@ -369,10 +369,7 @@ test("the user's computers online are hosts of every session, each by a name of 
     execFileSync(join(ssh.bin!, 'ssh'), ['-G', host], { encoding: 'utf8' });
   assert.match(resolved('device-macbook-pro-zsh'), /^port 32002$/m);
   assert.match(resolved('device-a10000-bash'), /^port 32001$/m);
-  assert.match(
-    resolved('device-macbook-pro-zsh'),
-    /^remotecommand exec "\$CC_DESK_TUNNEL_SHELL" -s$/m,
-  );
+  assert.match(resolved('device-macbook-pro-zsh'), /^remotecommand exec "\$CC_TUNNEL_SHELL" -s$/m);
   assert.equal(
     execFileSync(join(ssh.bin!, 'devices'), { encoding: 'utf8' }),
     'Windows "工作站", this session\'s own computer, also reached as device\n' +
@@ -709,13 +706,13 @@ test('the prompt lets the model look at a picture of the device by copying that 
   );
 });
 
-test('every session knows what else CC Desk Tunnel lets it do, and its help where the build put it', () => {
+test('every session knows what else CC Tunnel lets it do, and its help where the build put it', () => {
   const pointed = sessionPrompt('D:\\work', 'session', windows, '/app/apps/server/help');
   const bare = sessionPrompt('/data/workspace/notes', 'session');
   for (const prompt of [pointed, bare]) {
     assert.match(prompt, /^## What else you can do here$/m);
-    // Another session is reached through ccdt, which a session once told the user it could not do.
-    assert.match(prompt, /reach the user's other sessions and start new ones, through ccdt/);
+    // Another session is reached through cctun, which a session once told the user it could not do.
+    assert.match(prompt, /reach the user's other sessions and start new ones, through cctun/);
     assert.match(
       prompt,
       /forward asks the user for a new one, which they approve on that computer/,
@@ -725,7 +722,7 @@ test('every session knows what else CC Desk Tunnel lets it do, and its help wher
       prompt,
       /Start anything that needs to stay running on a computer.*with the services command, run here as it is and not over ssh \(services --help tells how; --on picks the computer\).*run services wait <name> as a background Bash task/,
     );
-    assert.match(prompt, /local MCP servers configured on this session's computer.*ccdt mcp/);
+    assert.match(prompt, /local MCP servers configured on this session's computer.*cctun mcp/);
     // The server is a place to work as well, not only somewhere the project is not; a change to a project on a
     // computer is still done only there.
     assert.match(
@@ -748,14 +745,14 @@ test('every session knows what else CC Desk Tunnel lets it do, and its help wher
   assert.doesNotMatch(bare, /index\.md/);
 });
 
-test('every session is told what CC Desk Tunnel links, and one the service owns works here', () => {
+test('every session is told what CC Tunnel links, and one the service owns works here', () => {
   const own = sessionPrompt('D:\\work', 'session', windows);
   const here = sessionPrompt('/data/workspace/notes', 'session');
   // The same account of the service opens both, in sections as Claude Code writes its own prompt.
   for (const prompt of [own, here]) {
     assert.match(
       prompt,
-      /^# CC Desk Tunnel\nThis session runs in CC Desk Tunnel, which links the user's computers and every way they reach Claude through one service/,
+      /^# CC Tunnel\nThis session runs in CC Tunnel, which links the user's computers and every way they reach Claude through one service/,
     );
     assert.match(prompt, /^## This session's project$/m);
     assert.match(prompt, /^## The user's computers$/m);
@@ -791,12 +788,9 @@ test('a device with a POSIX shell gets a script command and a prompt of its own'
     'darwin',
     ['zsh'],
   );
-  assert.match(
-    files.config,
-    /^Host device-zsh\n {2}RemoteCommand exec "\$CC_DESK_TUNNEL_SHELL" -s\n/m,
-  );
+  assert.match(files.config, /^Host device-zsh\n {2}RemoteCommand exec "\$CC_TUNNEL_SHELL" -s\n/m);
   assert.match(files.config, /^Host device device-zsh$/m);
-  assert.doesNotMatch(files.config, /CC_DESK_TUNNEL_PWSH/);
+  assert.doesNotMatch(files.config, /CC_TUNNEL_PWSH/);
   const mac: Execution = { platform: 'darwin', shells: ['zsh'] };
   const prompt = sessionPrompt("/Users/me/my project/it's", 'session', mac);
   assert.match(prompt, /Device: macOS\. Project directory: "\/Users\/me\/my project\/it's"\./);

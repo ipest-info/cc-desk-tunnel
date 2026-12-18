@@ -2,9 +2,9 @@ import { createPrivateKey, X509Certificate } from 'node:crypto';
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { createSecureContext, type SecureContext } from 'node:tls';
-import { webDomainSchema } from '@cc-desk-tunnel/protocol';
-import type { WebCertificateState } from '@cc-desk-tunnel/protocol';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
+import { webDomainSchema } from '@cc-tunnel/protocol';
+import type { WebCertificateState } from '@cc-tunnel/protocol';
+import { phrase, type Words } from '@cc-tunnel/i18n';
 import { DomainError } from './errors.ts';
 
 type Material = { cert: string; key: string };

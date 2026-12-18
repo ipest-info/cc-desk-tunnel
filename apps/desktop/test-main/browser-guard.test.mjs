@@ -41,7 +41,7 @@ test('a command sent without parameters is given an object, which what checks it
 });
 
 const tempFile = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ccdt-guard-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cctun-guard-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return join(dir, 'sites.json');
 };
@@ -176,7 +176,7 @@ function fakeElectron() {
   };
 }
 const makeHost = (t, fake) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ccdt-host-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cctun-host-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return createBrowserHost({
     electron: fake.electron,

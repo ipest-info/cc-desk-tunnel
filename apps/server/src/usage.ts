@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
-import type { ServerMessage } from '@cc-desk-tunnel/protocol';
+import type { ServerMessage } from '@cc-tunnel/protocol';
 
 type Summary = Omit<Extract<ServerMessage, { type: 'usage.summary' }>, 'type' | 'requestId'>;
 type Page = Omit<Extract<ServerMessage, { type: 'usage.page' }>, 'type' | 'requestId'>;

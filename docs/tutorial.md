@@ -1,10 +1,10 @@
-# CC Desk Tunnel 完整操作教程
+# CC Tunnel 完整操作教程
 
 从部署服务端到日常使用、多台电脑接力、浏览器与手机、运维和排查，按顺序走一遍。各部分的完整说明见文中链接的文档。
 
 ## 先搞懂：三样东西和两种凭据
 
-CC Desk Tunnel 让官方 Claude Code 常驻在你自己的 Linux 服务器上；你的电脑主动连上它，Claude 就在你的电脑上读写代码、执行命令。代码一直留在你的电脑上，会话、记忆和 Claude 账号集中在服务器上。
+CC Tunnel 让官方 Claude Code 常驻在你自己的 Linux 服务器上；你的电脑主动连上它，Claude 就在你的电脑上读写代码、执行命令。代码一直留在你的电脑上，会话、记忆和 Claude 账号集中在服务器上。
 
 文中的 `<服务器IP>` 换成你服务器的公网地址，`8787` 是默认端口，装的时候改过就换成你的。
 
@@ -12,7 +12,7 @@ CC Desk Tunnel 让官方 Claude Code 常驻在你自己的 Linux 服务器上；
 | --- | --- | --- |
 | 服务端 | 一台 Linux 服务器（Docker） | 运行官方 Claude Code，保存会话、上下文、记忆和 Claude 账号 |
 | 桌面客户端 | 你的每台电脑（Windows 最成熟，macOS、Linux 为实验性） | 图形界面；让这台电脑成为 Claude 的执行端 |
-| `ccdt` | 你电脑上的终端 | 在终端里用原版 Claude Code，和桌面客户端共用会话；`ccdt online` 让没有图形界面的机器保持在线 |
+| `cctun` | 你电脑上的终端 | 在终端里用原版 Claude Code，和桌面客户端共用会话；`cctun online` 让没有图形界面的机器保持在线 |
 | 浏览器 / 手机 | 任何浏览器 | 可选；离开电脑时看进度、审批、追加指示 |
 
 连接要用到两种凭据，管的是两道不同的门：
@@ -46,23 +46,23 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
    - 公网地址：默认自动探测。
    - 入口方式：没有域名选 `1`（自签证书 + 指纹）；有域名证书选 `2`；服务器上已有 nginx 选 `3`。
    - 端口：默认 `8787`。
-   - 数据目录：默认 `/srv/cc-desk-tunnel`。
+   - 数据目录：默认 `/srv/cc-tunnel`。
    - 服务凭据：留空自动生成，不要改成短口令。
 3. 等它在服务器上构建镜像，第一次要几分钟。
 4. 记下结尾「部署汇总」里「客户端填写」的三项：**服务地址、证书指纹、服务凭据**。凭据是秘密，不要截图，也不要贴到聊天里。
 5. 在云服务器的安全组里放行 **TCP 8787**，只需要这一个端口。可以只允许你自己的出口 IP 访问。Docker 发布的端口可能绕过 UFW，所以请用云厂商的安全组来限制。
 
-脚本把本仓库的 `main` 分支克隆到 `/opt/cc-desk-tunnel`，用这份源码在服务器上构建镜像，并添加一个管理命令 `cc-desk-tunnel`。它不修改防火墙、nginx 或 SSH 配置。这样装的服务端不跟随发布页升级，要升级时运行 `sudo cc-desk-tunnel upgrade`。
+脚本把本仓库的 `main` 分支克隆到 `/opt/cc-tunnel`，用这份源码在服务器上构建镜像，并添加一个管理命令 `cc-tunnel`。它不修改防火墙、nginx 或 SSH 配置。这样装的服务端不跟随发布页升级，要升级时运行 `sudo cc-tunnel upgrade`。
 
 **日常管理命令**（在任何目录下都能运行）：
 
 | 命令 | 作用 |
 | --- | --- |
-| `sudo cc-desk-tunnel status` | 查看运行状态 |
-| `sudo cc-desk-tunnel logs` | 查看日志，Ctrl+C 退出 |
-| `sudo cc-desk-tunnel summary` | 重看安装汇总 |
-| `sudo cc-desk-tunnel restart` | 重启服务 |
-| `sudo cc-desk-tunnel help` | 查看全部命令 |
+| `sudo cc-tunnel status` | 查看运行状态 |
+| `sudo cc-tunnel logs` | 查看日志，Ctrl+C 退出 |
+| `sudo cc-tunnel summary` | 重看安装汇总 |
+| `sudo cc-tunnel restart` | 重启服务 |
+| `sudo cc-tunnel help` | 查看全部命令 |
 
 ## 第二步：安装客户端并连接
 
@@ -70,16 +70,16 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
 
 **从哪下载：**
 
-- 本仓库发布正式版本后，从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载。
-- 在那之前，用 GitHub 打包：在本仓库的页面打开 **Actions → package → Run workflow**，分支选 `main`，`release` 一栏留空，运行。运行完后，在这次运行页面底部的 Artifacts 里下载要用的包。这些文件只保留 3 天，下载后自己存好。
+- 从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载。本仓库从 0.3.31 起自己发布。
+- 要用比最新发布版更新的代码时，用 GitHub 打包：在本仓库的页面打开 **Actions → package → Run workflow**，分支选 `main`，`release` 一栏留空，运行。运行完后，在这次运行页面底部的 Artifacts 里下载要用的包。这些文件只保留 3 天，下载后自己存好。
 - 服务端由安装脚本从 `main` 构建。打包和装服务端（或升级服务端）用 `main` 的同一个提交最稳妥。
-- 以前从原项目发布页装的 0.3.30 客户端，连不上用现在的 `main` 构建的服务端：协议已经从 36 升到 37，要换成上面打出的包。
+- 以前从原项目发布页装的 0.3.30 客户端，连不上用现在的 `main` 构建的服务端：协议已经从 36 升到 37，要换成本仓库发布的 0.3.31 或更新的包。
 
 | 客户端 | 适合 | Artifacts 里的包 |
 | --- | --- | --- |
-| 图形客户端（Windows） | 日常使用，按项目管理会话 | `windows-x64`：`.exe` 安装包，自带 PowerShell 7、OpenSSH 和 `ccdt` |
+| 图形客户端（Windows） | 日常使用，按项目管理会话 | `windows-x64`：`.exe` 安装包，自带 PowerShell 7、OpenSSH 和 `cctun` |
 | 图形客户端（macOS / Linux，实验性） | 同上 | `macos-arm64` / `macos-x64` 里的 `.dmg`，`linux-x64` 里的 `.deb` |
-| 只装 `ccdt` | 只想用终端，或没有图形界面的机器 | `cli-windows-x64`、`cli-macos-arm64`、`cli-macos-x64`、`cli-linux-x64`、`cli-linux-arm64` |
+| 只装 `cctun` | 只想用终端，或没有图形界面的机器 | `cli-windows-x64`、`cli-macos-arm64`、`cli-macos-x64`、`cli-linux-x64`、`cli-linux-arm64` |
 
 **图形客户端：**
 
@@ -90,36 +90,36 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
    - 服务凭据：安装汇总里的那一长串
 3. 点连接。可以勾选记住凭据和自动登录，下次打开就直接连上。
 
-**只装 `ccdt`**（只为当前用户安装，不需要管理员权限）：解压下载的包，在里面的 `ccdt` 文件夹里运行安装脚本，然后打开一个新的终端窗口。
+**只装 `cctun`**（只为当前用户安装，不需要管理员权限）：解压下载的包，在里面的 `cctun` 文件夹里运行安装脚本，然后打开一个新的终端窗口。
 
 ```powershell
-# Windows：装到 %LOCALAPPDATA%\Programs\ccdt，并加入当前用户的 PATH
+# Windows：装到 %LOCALAPPDATA%\Programs\cctun，并加入当前用户的 PATH
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
 ```bash
-# macOS、Linux：装到 ~/.local/share/ccdt，命令为 ~/.local/bin/ccdt
+# macOS、Linux：装到 ~/.local/share/cctun，命令为 ~/.local/bin/cctun
 ./install.sh
 ```
 
-本仓库有了正式发布后，也可以一行命令安装：Windows 用 `irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.ps1 | iex`，macOS、Linux 用 `curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh`。装了 Windows 图形客户端就已经有 `ccdt`，不用另装。
+本仓库有了正式发布后，也可以一行命令安装：Windows 用 `irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex`，macOS、Linux 用 `curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | sh`。装了 Windows 图形客户端就已经有 `cctun`，不用另装。
 
-**`ccdt` 登录服务端：**
+**`cctun` 登录服务端：**
 
-- 图形客户端已经连上过：运行 `ccdt login`，从列表里选那个服务端，地址和指纹自动带过来，只需输入服务凭据。
+- 图形客户端已经连上过：运行 `cctun login`，从列表里选那个服务端，地址和指纹自动带过来，只需输入服务凭据。
 - 手动输入地址：
 
 ```bash
-ccdt login wss://<服务器IP>:8787/ws --fingerprint <证书指纹>
+cctun login wss://<服务器IP>:8787/ws --fingerprint <证书指纹>
 ```
 
-指纹带不带冒号、大写小写都可以。不写指纹时，`ccdt` 会在终端里问你要；在脚本里用时要加 `--fingerprint`。
+指纹带不带冒号、大写小写都可以。不写指纹时，`cctun` 会在终端里问你要；在脚本里用时要加 `--fingerprint`。
 
 **指纹要自己登录服务器去查**，不要用别人转发的。它保证你连上的确实是你自己的服务器。
 
 ## 第三步：在服务端登录 Claude 账号
 
-Claude 账号只需在服务端登录一次，所有电脑、`ccdt` 和浏览器共用；凭据只存在服务器上。在桌面客户端打开 **设置 → 账号与额度**，三种方式选一种：
+Claude 账号只需在服务端登录一次，所有电脑、`cctun` 和浏览器共用；凭据只存在服务器上。在桌面客户端打开 **设置 → 账号与额度**，三种方式选一种：
 
 | 方式 | 怎么做 | 说明 |
 | --- | --- | --- |
@@ -128,10 +128,10 @@ Claude 账号只需在服务端登录一次，所有电脑、`ccdt` 和浏览器
 | API key | 粘贴 Claude Console 的 API key | 按用量计费，订阅额度不适用 |
 
 - **订阅和 API key 可以同时保存**：在同一页的「当前使用」里切换，不用退出任何一方，切换对之后开始的对话生效。
-- **在终端里登录也行**：在 `ccdt` 打开的 Claude Code 里输入 `/login`；`ccdt account` 可以查看、添加和切换 API key。
-- **退出要从账号页退**：用 Setup token 时，在 `ccdt` 里输入 `/logout` 删不掉它。
+- **在终端里登录也行**：在 `cctun` 打开的 Claude Code 里输入 `/login`；`cctun account` 可以查看、添加和切换 API key。
+- **退出要从账号页退**：用 Setup token 时，在 `cctun` 里输入 `/logout` 删不掉它。
 
-登录前请读一遍项目的[账号须知](account.md)：一个账号只给自己用；用订阅登录是否符合条款由你自己确认，拿不准时改用 API key。同样的用量，经图形客户端运行时计入 5 小时额度的比例约为 `ccdt` 的两倍（社区实测），额度紧张时长任务放在 `ccdt` 里做。
+登录前请读一遍项目的[账号须知](account.md)：一个账号只给自己用；用订阅登录是否符合条款由你自己确认，拿不准时改用 API key。同样的用量，经图形客户端运行时计入 5 小时额度的比例约为 `cctun` 的两倍（社区实测），额度紧张时长任务放在 `cctun` 里做。
 
 ## 第四步：日常使用
 
@@ -139,14 +139,14 @@ Claude 账号只需在服务端登录一次，所有电脑、`ccdt` 和浏览器
 
 **项目与会话：**
 
-1. 左栏「项目」旁点 **+**，选电脑上的一个文件夹。项目由服务端登记，每台电脑、浏览器和 `ccdt` 看到的一样。
+1. 左栏「项目」旁点 **+**，选电脑上的一个文件夹。项目由服务端登记，每台电脑、浏览器和 `cctun` 看到的一样。
 2. 悬停项目点 **+** 新建会话，输入任务。左栏的「新建会话」开的是不属于项目的普通会话，列在「最近」。
 3. Claude 在做的时候也能直接发消息，会加进正在进行的这一轮，用来纠偏或补充；想等它做完再发，就用排队发送。
 4. 输入框右下角可以停止这一轮；停止或断线后点「继续」接着做。
 5. 输入 `/` 打开命令菜单：压缩上下文，以及 Claude Code 的命令和 skills。
 6. 给它文件或截图：点 +，或拖入、粘贴。消息里放的是文件在你电脑上的路径，Claude 去那里读，不上传。
 
-会话的右键菜单（或 ⋯）里有置顶、重命名、导出 Markdown、用 `ccdt` 打开。鼠标移到自己的消息上点「编辑重发」，会从那条消息之前分叉出新会话，原会话保留。
+会话的右键菜单（或 ⋯）里有置顶、重命名、导出 Markdown、用 `cctun` 打开。鼠标移到自己的消息上点「编辑重发」，会从那条消息之前分叉出新会话，原会话保留。
 
 **审批模式**（输入框左下角切换）：
 
@@ -194,7 +194,7 @@ Claude 账号只需在服务端登录一次，所有电脑、`ccdt` 和浏览器
 - 没有 push 的改动不会跟过来。两台电脑上的项目指向同一个 Git 远端时，自动共用一份记忆。
 - 正在运行的会话不能移到另一台电脑，等这一轮做完再移。
 - 办法一要求公司网络允许连出到服务器的 8787 端口。让一台服务器能在公司电脑上执行命令前，先确认公司的 IT 规定允许。
-- 没有图形界面的机器（NAS、测试机、树莓派）运行 `ccdt online` 保持在线，Claude 就能按名字去操作它。
+- 没有图形界面的机器（NAS、测试机、树莓派）运行 `cctun online` 保持在线，Claude 就能按名字去操作它。
 
 ## 浏览器与手机
 
@@ -212,58 +212,58 @@ Claude 账号只需在服务端登录一次，所有电脑、`ccdt` 和浏览器
 2. 输入服务凭据，开了两步验证再输入 6 位动态码。
 3. 2 小时没有操作会自动退出（桌面设置里可以调成 15 分钟到 24 小时），不管用不用，30 天后都要重新登录。
 
-**装到手机上：** 在手机浏览器的菜单里选「添加到主屏幕」，之后像 App 一样打开。自签证书在手机上可能比较麻烦，有的浏览器每次都要重新确认。经常用手机的话，最稳的是准备一个域名指向服务器，在桌面 **浏览器访问 → HTTPS 证书** 里导入这个域名的证书，或者用 nginx 反向代理。用 IP 连接的桌面客户端和 `ccdt` 不受影响，指纹不用改。
+**装到手机上：** 在手机浏览器的菜单里选「添加到主屏幕」，之后像 App 一样打开。自签证书在手机上可能比较麻烦，有的浏览器每次都要重新确认。经常用手机的话，最稳的是准备一个域名指向服务器，在桌面 **浏览器访问 → HTTPS 证书** 里导入这个域名的证书，或者用 nginx 反向代理。用 IP 连接的桌面客户端和 `cctun` 不受影响，指纹不用改。
 
 | 网页版能做 | 网页版不能做 |
 | --- | --- |
-| 操作在线电脑上的会话：发消息、审批、回答提问、停止 | 打开终端（用 `ccdt`） |
+| 操作在线电脑上的会话：发消息、审批、回答提问、停止 | 打开终端（用 `cctun`） |
 | 在在线电脑已有的项目里新建会话 | 添加或移动项目、分叉会话 |
 | 新建在服务端执行的普通会话 | 上传附件 |
 | 查看 5 小时额度和每周额度 | 定时任务、升级客户端 |
 
 浏览器本身不执行命令，命令仍在会话所在的那台电脑或服务器上跑。桌面的「已登录浏览器」里可以单独撤销某个浏览器，手机丢了就在这里踢掉它。不用时关掉浏览器访问。
 
-## 终端客户端 ccdt
+## 终端客户端 cctun
 
-`ccdt` 在你自己的终端里打开服务器上的原版 Claude Code：界面、快捷键和斜杠命令都和本地的 `claude` 一样，命令同样在这台电脑上执行。它和桌面客户端用的是同一批会话，可以在两边交替接着聊。
+`cctun` 在你自己的终端里打开服务器上的原版 Claude Code：界面、快捷键和斜杠命令都和本地的 `claude` 一样，命令同样在这台电脑上执行。它和桌面客户端用的是同一批会话，可以在两边交替接着聊。
 
 在项目目录里运行（先 `cd` 到项目文件夹）：
 
 | 命令 | 作用 |
 | --- | --- |
-| `ccdt` | 接着这个项目最近的会话，没有就新建（像 `claude -c`） |
-| `ccdt -r` | 从这个项目的会话里选一个接着用；加 `--all` 从全部会话里选 |
-| `ccdt new [标题]` | 新建会话 |
-| `ccdt sessions [--all]` | 列出这个项目的会话，或全部会话 |
-| `ccdt online` | 不开终端，只让这台电脑保持在线，手机和浏览器发的命令就能在这台电脑上执行 |
-| `ccdt usage` | 订阅额度用了多少、什么时候重置 |
-| `ccdt account` | 切换订阅或 API key，添加、更换、删除 |
-| `ccdt config` | 查看和修改设置 |
-| `ccdt forward` · `ccdt mcp` · `ccdt memory` | 端口转发 · 本机 MCP 服务 · 项目记忆 |
-| `ccdt server` · `ccdt -s` | 登录了多个服务端时，选默认连接哪一个 |
-| `ccdt logout` | 退出一个服务端 |
-| `ccdt upgrade` | 升级服务端，再把 `ccdt` 换成同一版本 |
-| `ccdt --help` · `ccdt --version` | 全部命令 · 版本 |
+| `cctun` | 接着这个项目最近的会话，没有就新建（像 `claude -c`） |
+| `cctun -r` | 从这个项目的会话里选一个接着用；加 `--all` 从全部会话里选 |
+| `cctun new [标题]` | 新建会话 |
+| `cctun sessions [--all]` | 列出这个项目的会话，或全部会话 |
+| `cctun online` | 不开终端，只让这台电脑保持在线，手机和浏览器发的命令就能在这台电脑上执行 |
+| `cctun usage` | 订阅额度用了多少、什么时候重置 |
+| `cctun account` | 切换订阅或 API key，添加、更换、删除 |
+| `cctun config` | 查看和修改设置 |
+| `cctun forward` · `cctun mcp` · `cctun memory` | 端口转发 · 本机 MCP 服务 · 项目记忆 |
+| `cctun server` · `cctun -s` | 登录了多个服务端时，选默认连接哪一个 |
+| `cctun logout` | 退出一个服务端 |
+| `cctun upgrade` | 升级服务端，再把 `cctun` 换成同一版本 |
+| `cctun --help` · `cctun --version` | 全部命令 · 版本 |
 
 几个实用的点：
 
 - **中文输入不顺时**按 `Ctrl+]` 打开本地输入框：字在本机编辑，不逐键等网络，输入法候选窗也正常；回车整条发出，再按 `Ctrl+]` 收起。
-- **断网不会结束会话**：`ccdt` 自动重连，服务器在 5 分钟内保留终端，连回来接着用。但关掉终端窗口就结束了；要让电脑一直在线，用 `ccdt online`。
-- **在桌面客户端里**，会话菜单的「用 ccdt 打开」会直接在系统终端里打开这个会话，不用再登录。
-- **连不上又看不出原因**：设置环境变量 `CCDT_LOG=日志文件路径` 再试一次，日志里有每一步。
+- **断网不会结束会话**：`cctun` 自动重连，服务器在 5 分钟内保留终端，连回来接着用。但关掉终端窗口就结束了；要让电脑一直在线，用 `cctun online`。
+- **在桌面客户端里**，会话菜单的「用 cctun 打开」会直接在系统终端里打开这个会话，不用再登录。
+- **连不上又看不出原因**：设置环境变量 `CCTUN_LOG=日志文件路径` 再试一次，日志里有每一步。
 
-**给脚本和其他 agent 用。** 用 `ccdt -p "任务"` 派发任务，它会等到 Claude 这一轮做完再输出结果。遇到需要批准或提问时，它会停下（退出码 2），由调用方处理：
+**给脚本和其他 agent 用。** 用 `cctun -p "任务"` 派发任务，它会等到 Claude 这一轮做完再输出结果。遇到需要批准或提问时，它会停下（退出码 2），由调用方处理：
 
 | 命令 | 作用 |
 | --- | --- |
-| `ccdt status <会话>` | 在做什么、在等什么 |
-| `ccdt wait <会话>` | 等到这一轮结束或需要人处理 |
-| `ccdt tell <会话> "补充"` | 中途追加指示；加 `--queue` 改成排队 |
-| `ccdt approve <会话>` · `ccdt deny <会话> ["意见"]` | 批准或拒绝 |
-| `ccdt answer <会话> "答案"` | 回答 Claude 的提问 |
-| `ccdt logs <会话>` · `ccdt stop <会话>` | 最近的记录 · 停止这一轮 |
+| `cctun status <会话>` | 在做什么、在等什么 |
+| `cctun wait <会话>` | 等到这一轮结束或需要人处理 |
+| `cctun tell <会话> "补充"` | 中途追加指示；加 `--queue` 改成排队 |
+| `cctun approve <会话>` · `cctun deny <会话> ["意见"]` | 批准或拒绝 |
+| `cctun answer <会话> "答案"` | 回答 Claude 的提问 |
+| `cctun logs <会话>` · `cctun stop <会话>` | 最近的记录 · 停止这一轮 |
 
-`ccdt acp` 可以把它接进支持 ACP 的编辑器（如 Zed、JetBrains）。完整说明见[终端客户端 ccdt](cli.md)。
+`cctun acp` 可以把它接进支持 ACP 的编辑器（如 Zed、JetBrains）。完整说明见[终端客户端 cctun](cli.md)。
 
 ## 切换模型服务
 
@@ -272,12 +272,12 @@ Claude 账号只需在服务端登录一次，所有电脑、`ccdt` 和浏览器
 | 用法 | 怎么设置 | 计费 |
 | --- | --- | --- |
 | Claude 订阅（Pro / Max） | 在服务器上登录一次（见第三步） | 用订阅额度 |
-| Anthropic API key | 桌面 **设置 → 账号与额度** 的 API key 一栏添加，或 `ccdt account api-key` | 按用量计费，订阅额度不适用 |
+| Anthropic API key | 桌面 **设置 → 账号与额度** 的 API key 一栏添加，或 `cctun account api-key` | 按用量计费，订阅额度不适用 |
 | 兼容 Anthropic 接口的第三方服务 | 编辑服务器上的 `provider.json`，见下文 | 按提供方的规则 |
 
-**订阅和 API key 之间切换：** 两者可以同时保存。在 **设置 → 账号与额度** 的「当前使用」里选一个，或者运行 `ccdt account use subscription` / `ccdt account use api-key`。切换不会退出另一个。
+**订阅和 API key 之间切换：** 两者可以同时保存。在 **设置 → 账号与额度** 的「当前使用」里选一个，或者运行 `cctun account use subscription` / `cctun account use api-key`。切换不会退出另一个。
 
-**接第三方服务：** 在服务器上编辑 `/srv/cc-desk-tunnel/config/provider.json`（数据目录不是默认的就换成你的）。它用的是官方 Claude Code 的 settings 结构，初始是 `{}`，把接口地址、密钥和模型写进 `env`：
+**接第三方服务：** 在服务器上编辑 `/srv/cc-tunnel/config/provider.json`（数据目录不是默认的就换成你的）。它用的是官方 Claude Code 的 settings 结构，初始是 `{}`，把接口地址、密钥和模型写进 `env`：
 
 ```json
 {
@@ -292,31 +292,31 @@ Claude 账号只需在服务端登录一次，所有电脑、`ccdt` 和浏览器
 保存后重启服务：
 
 ```bash
-sudo cc-desk-tunnel restart
+sudo cc-tunnel restart
 ```
 
 要换回 Claude 账号，把文件改回 `{}` 再重启。
 
 注意几点：
 
-- 你电脑上的 CC Switch 一类工具只改本机 `claude` 的配置，管不到服务器，对 CC Desk Tunnel 没有作用。
+- 你电脑上的 CC Switch 一类工具只改本机 `claude` 的配置，管不到服务器，对 CC Tunnel 没有作用。
 - 密钥只写在这个文件里，不要放进命令行、Git 或截图。
 - 只用提供方正式支持的接口；用订阅还是 API key、是否符合提供方条款，由你自己确认。
 
 ## 日常运维
 
-下面的命令都在服务器上运行。用安装脚本装过之后，在任何目录都能用 `sudo cc-desk-tunnel 命令`；这个命令用不了时，到源码目录里运行 `sudo bash deploy/manage.sh 命令`，效果相同。
+下面的命令都在服务器上运行。用安装脚本装过之后，在任何目录都能用 `sudo cc-tunnel 命令`；这个命令用不了时，到源码目录里运行 `sudo bash deploy/manage.sh 命令`，效果相同。
 
 ### 忘了服务凭据或指纹
 
 ```bash
-sudo cc-desk-tunnel connection
+sudo cc-tunnel connection
 ```
 
 它会打出连接三要素：服务地址、证书指纹和 `PROXY_TOKEN='…'`。也可以直接看配置文件：
 
 ```bash
-sudo grep '^PROXY_TOKEN=' /srv/cc-desk-tunnel/config/service.env
+sudo grep '^PROXY_TOKEN=' /srv/cc-tunnel/config/service.env
 ```
 
 ### 更换服务凭据
@@ -324,29 +324,29 @@ sudo grep '^PROXY_TOKEN=' /srv/cc-desk-tunnel/config/service.env
 凭据泄露了，或者想收回某台设备的访问权，就换一个：
 
 ```bash
-sudo cc-desk-tunnel token
+sudo cc-tunnel token
 ```
 
-不带参数时随机生成，也可以在后面写上自己定的。服务会自动重启，之后所有客户端、`ccdt` 和浏览器都要用新凭据重新登录。
+不带参数时随机生成，也可以在后面写上自己定的。服务会自动重启，之后所有客户端、`cctun` 和浏览器都要用新凭据重新登录。
 
 ### 升级
 
 ```bash
-sudo cc-desk-tunnel upgrade
+sudo cc-tunnel upgrade
 ```
 
-从源码安装的部署会拉取它跟随的分支的最新代码，在本机重新构建镜像再替换容器，数据保留。升级前先结束正在运行的任务。服务端升级后，客户端和 `ccdt` 也要换成同一版本，否则连接时会提示版本不一致。
+从源码安装的部署会拉取它跟随的分支的最新代码，在本机重新构建镜像再替换容器，数据保留。升级前先结束正在运行的任务。服务端升级后，客户端和 `cctun` 也要换成同一版本，否则连接时会提示版本不一致。
 
 ### 备份、还原和迁移
 
 ```bash
-sudo cc-desk-tunnel backup
+sudo cc-tunnel backup
 ```
 
 在当前目录生成一个带主机名和时间的 `.tar.gz`，也可以在后面给一个目录或文件名。包里有 Claude 的登录和设置、全部会话、服务凭据和证书，所以要像密码一样离线保管。备份期间服务会暂停一会儿。
 
 ```bash
-sudo cc-desk-tunnel restore <备份文件>
+sudo cc-tunnel restore <备份文件>
 ```
 
 用备份替换现有数据，输入 `yes` 才继续，覆盖前会先把现有数据另存一份。
@@ -357,8 +357,8 @@ sudo cc-desk-tunnel restore <备份文件>
 
 | 情况 | 命令 | 之后要做什么 |
 | --- | --- | --- |
-| 重新生成自签证书 | `sudo cc-desk-tunnel renew` | 指纹会变：每个客户端和 `ccdt` 都要换成新指纹 |
-| 换成域名的正式证书 | `sudo cc-desk-tunnel certificate <fullchain文件> <私钥文件>` | 客户端改用域名地址连接 |
+| 重新生成自签证书 | `sudo cc-tunnel renew` | 指纹会变：每个客户端和 `cctun` 都要换成新指纹 |
+| 换成域名的正式证书 | `sudo cc-tunnel certificate <fullchain文件> <私钥文件>` | 客户端改用域名地址连接 |
 
 换证书会断开正在进行的会话，先结束任务。
 
@@ -377,28 +377,28 @@ sudo cc-desk-tunnel restore <备份文件>
 
 | 现象 | 原因和处理 |
 | --- | --- |
-| 提示「服务证书不是受信任的机构签发的」 | 服务端用的是自签证书，要填证书指纹。用 `sudo cc-desk-tunnel connection` 查到后，填进客户端的「服务证书指纹」，或者 `ccdt login <地址> --fingerprint <指纹>`。不写指纹时 `ccdt` 会在终端里问你要 |
+| 提示「服务证书不是受信任的机构签发的」 | 服务端用的是自签证书，要填证书指纹。用 `sudo cc-tunnel connection` 查到后，填进客户端的「服务证书指纹」，或者 `cctun login <地址> --fingerprint <指纹>`。不写指纹时 `cctun` 会在终端里问你要 |
 | 提示证书指纹不一致 | 服务端重新生成过证书（`renew`），或者连错了服务器。重新查一次指纹，确认地址无误再换 |
 | 连接超时，一直连不上 | 服务器的防火墙或云厂商安全组没有放行 TCP 8787（或你装时选的端口）。也可能是本机代理接管了所有流量，把服务器 IP 设成直连再试 |
 | 提示服务凭据错误 | 凭据输错或已经被 `token` 换掉。重新查一次再登录 |
-| 提示版本不一致 | 客户端和服务端的协议版本不同。`ccdt` 的提示会写出两边的协议号，版本号相同而协议号不同时，说明其中一方是用源码构建的。用和服务端同一份代码打出的客户端（见第二步），本仓库有正式发布后也可以 `ccdt upgrade` |
+| 提示版本不一致 | 客户端和服务端的协议版本不同。`cctun` 的提示会写出两边的协议号，版本号相同而协议号不同时，说明其中一方是用源码构建的。用和服务端同一份代码打出的客户端（见第二步），本仓库有正式发布后也可以 `cctun upgrade` |
 | Windows 提示「已保护你的电脑」 | 安装包没有签名，SmartScreen 会拦。点「更多信息 → 仍要运行」 |
-| 会话只能查看，提示「那台电脑不在线」 | 会话所在的那台电脑不在线。打开那台电脑的客户端或 `ccdt online`；或者把项目接到本机继续（见[多台电脑](#多台电脑公司和家里怎么接力)） |
+| 会话只能查看，提示「那台电脑不在线」 | 会话所在的那台电脑不在线。打开那台电脑的客户端或 `cctun online`；或者把项目接到本机继续（见[多台电脑](#多台电脑公司和家里怎么接力)） |
 | 想把正在运行的会话挪到另一台电脑 | 运行中的不能挪，先停止这一轮或等它结束 |
 | 在 Claude Code 里 `/logout` 后仍在用原来的账号 | 用 setup-token 登录的，`/logout` 删不掉它。到桌面 **设置 → 账号与额度** 里退出登录或更换 |
 | 第一次打开项目时问是否信任工作目录 | 这是 Claude Code 自己的提问，选「Yes, I trust this folder」。每个项目只问一次 |
 
 还是找不到原因时，按这个顺序查：
 
-1. 在服务器上运行 `sudo cc-desk-tunnel status`，确认容器在运行、状态健康。
-2. 运行 `sudo cc-desk-tunnel logs`，看连接时有没有报错。
+1. 在服务器上运行 `sudo cc-tunnel status`，确认容器在运行、状态健康。
+2. 运行 `sudo cc-tunnel logs`，看连接时有没有报错。
 3. 在服务器上 `curl -k https://127.0.0.1:8787/` 能通而外面不通，就是网络或安全组的问题。
-4. `ccdt` 设置 `CCDT_LOG=日志文件路径` 再连一次，日志里有每一步。
+4. `cctun` 设置 `CCTUN_LOG=日志文件路径` 再连一次，日志里有每一步。
 
 ## 安全须知
 
 - **服务器必须是你信得过的。** 服务端能让 Claude 在你连上的每台电脑上执行命令，拿到服务器 root 的人也就能做到。不要部署在别人能登录的机器上。
-- **服务凭据就是钥匙。** 拿到它的人可以操作你所有在线的电脑。不要截图、不要发到群里、不要写进 Git；怀疑泄露就马上 `sudo cc-desk-tunnel token` 换掉。
+- **服务凭据就是钥匙。** 拿到它的人可以操作你所有在线的电脑。不要截图、不要发到群里、不要写进 Git；怀疑泄露就马上 `sudo cc-tunnel token` 换掉。
 - **证书指纹要从可信的渠道拿。** 自己登录服务器运行 `connection` 查，不要用别人转发给你的指纹，否则可能连到假冒的服务器上。
 - **这不是沙箱。** Claude 的命令以你当前的用户身份在你的电脑上运行，能做的事和你自己在终端里能做的一样。重要的项目用「手动审批」或「接受编辑」更稳妥，「绕过权限」只在你能承担后果的环境里用；内置的危险命令拦截只是最后一道防线，不能替代审批。
 - **数据会离开你的电脑。** 对话记录存在服务器上，Claude 读到的文件内容会发给模型提供方。不该外传的代码和密钥，不要让 Claude 读。

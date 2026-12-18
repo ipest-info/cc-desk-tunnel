@@ -21,7 +21,7 @@ export function localChannel(root, id, port) {
   return connect(socket);
 }
 if (import.meta.main) {
-  const socket = localChannel('/srv/ccdt-workspaces', process.argv[2], Number(process.argv[3]));
+  const socket = localChannel('/srv/cctun-workspaces', process.argv[2], Number(process.argv[3]));
   process.stdin.pipe(socket).pipe(process.stdout);
   socket.on('error', () => socket.destroy());
   socket.once('close', () => process.stdin.destroy());

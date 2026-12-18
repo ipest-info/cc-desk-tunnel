@@ -1,56 +1,43 @@
-# CCDT + RoxyBrowser login toolkit
+# Authorize Claude Code with RoxyBrowser
 
-This directory contains the employee-side helpers for opening a RoxyBrowser profile and completing Claude Code authorization. The runner talks only to RoxyBrowser's local API (by default `127.0.0.1:50000`); it does not upload the Roxy API key, proxy password, Claude cookies, or CCDT credentials to the admin console.
+Use this guide on your **local Windows or macOS computer** for a Claude Code terminal workspace. For a company API key workspace, skip browser authorization and check the provisioned key in Settings → Account and usage.
 
-## Before you start
+## 1. Identify your workspace and profile
 
-1. Install the CCDT desktop client or CLI build that matches the server version. The `roxy/` directory is included in the client archive.
-2. Install RoxyBrowser from its official channel and enable Local API. Keep the API bound to `127.0.0.1`; do not publish the API port or key to the Internet.
-3. In the admin console, open **My workspaces → Client parameters** and copy the workspace ID, WSS address, and CCDT connection credential. These are separate from the Roxy account, Claude account, and proxy credentials.
-4. Obtain an administrator-approved authenticated HTTP, HTTPS, or SOCKS5 proxy. Enterprise workspaces do not support direct mode.
+Open My workspaces → Client parameters in the console. Note the CCTUN ID, WSS URL and proxy alias. Ask IT which Roxy team and personal profile to use. A proxy alias is not a password. The CCTUN workspace ID, Roxy team ID and profile ID (`dirId`, not the profile number) are different identifiers.
 
-## Windows
+- **Assigned profile:** use it manually, choose option 1 in the helper, or enter your Roxy team and profile IDs in the desktop workspace wizard.
+- **Only an alias, no Local API, or restricted scripts:** use the manual steps below. You do not need the shared password for a saved proxy.
+- **Authorized to create a profile with separate proxy credentials:** use option 2. The helper never overwrites or closes an existing profile.
 
-Open PowerShell in `roxy/windows`:
+**Manual path:** install [RoxyBrowser](https://roxybrowser.com/zh/download) and sign in to your company team. Create an individual profile named for the workspace. Under Proxy IP, choose the approved saved proxy, or enter the protocol, host, port, username and password provided by IT under Custom. Test the proxy, verify the egress, save and open the profile, then go to step 4. Never edit a shared proxy, switch to direct mode or share profiles or cookies.
+
+## 2. Optional local helper
+
+Download the ZIP from Client parameters or Client downloads → RoxyBrowser login helper. Extract it and open a terminal in `roxy/`. Builds from this branch also include `cctun/roxy/` in CLI archives and desktop resources. Keep `shared/` with the scripts. The separate ZIP uses the installed client runtime or Node.js 24+; new profiles require curl. Never run the helper in a remote shell or a Claude chat.
+
+Windows PowerShell:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\roxy-claude-auth.ps1
+.\windows\roxy-claude-auth.ps1
 ```
 
-The wrapper uses system Node.js first and then the Node.js runtime bundled with the CCDT package or desktop client. No separate Node installation is required when the package contains the runtime.
-
-## macOS
-
-Open Terminal in `roxy/macos`:
+macOS Terminal:
 
 ```bash
-bash ./roxy-claude-auth.sh
+bash ./macos/roxy-claude-auth.sh
 ```
 
-The wrapper uses system Node.js first and then the runtime bundled with the CCDT package. Before the first run, enable RoxyBrowser Local API and allow the terminal to access the network if macOS asks.
+## 3. Select the team and test the route
 
-## What the helper does
+1. In RoxyBrowser enable Local API for localhost only. Enter the port (default `50000`) and API key at the prompts. The key is sent only to `127.0.0.1` and is not saved by the helper. Select the team by list number after checking its ID. Secret inputs are hidden.
+2. Choose `1` and enter your personal `dirId`, or `2` and enter your CCTUN workspace ID, e.g. `alice`. Check the team list before retrying after a timeout or name collision. Reuse your existing profile rather than creating another one.
+3. For creation only, enter an authenticated proxy URL such as `https://user:p%40ss@proxy.example.com:8443` (percent-encode reserved characters), or `proxy.example.com:8443:user:p@ss` and explicitly choose the protocol. Prefer HTTPS; HTTP leaves proxy authentication unencrypted. SOCKS5 is browser-only, not a server workspace setting.
+4. Enter `y` to check the egress through the proxy with ipify and AWS. Errors or different results stop creation. A second `y` saves the proxy credentials in the selected Roxy team's new profile. Confirm your organization's sharing policy first. Keep the returned `dirId` for future use.
+5. In RoxyBrowser verify the profile and run Test proxy. Only after success, enter `y` to open it. If the API hides credentials, reports inconsistent settings or the profile is already open, verify manually instead. For HTTP 407 check the protocol, port, credentials and URL encoding. Do not downgrade HTTPS or use direct mode.
 
-1. Asks for the Roxy Local API key and port. You may set `ROXY_API_KEY` and `ROXY_API_PORT` for a temporary session; do not store them in shell profiles or tickets.
-2. Asks you to select the Roxy workspace when the account has more than one team workspace.
-3. Accepts an authenticated proxy as `host:port:user:password` or as a URL such as `https://user:password@host:8443`. URL-encode special characters in URL form. Never paste an unauthenticated proxy or direct mode.
-4. Checks the proxy exit IP and location using several independent public endpoints. These checks are advisory; if they disagree or fail, stop and fix the proxy instead of opening the profile.
-5. Creates or updates a profile named for the workspace and exit IP, applies the selected proxy, timezone, English language, WebRTC/IP protection and the bundled CJK font shield, then opens the verification pages and the official Claude login page.
-6. After the checks pass, review the profile settings in RoxyBrowser. Confirm the proxy, timezone, language, WebRTC protection, and “do not open when the proxy is unavailable” option.
+## 4. Authorize in the original terminal
 
-## Claude Code authorization
+Connect with the desktop wizard or run `cctun login` with the WSS URL and connection credential, then run `cctun` in your project. This connects CCTUN only. In the official Claude Code terminal follow the initial prompt or enter `/login`. Open the **current terminal's authorization link** in your own verified Roxy profile. Check the domain, account and organization, then complete SSO or MFA yourself. Signing in to the website alone does not authorize the terminal.
 
-1. Open the Claude Code terminal through CCDT and start the official `/login` flow.
-2. Open the authorization URL only in your own RoxyBrowser profile. Confirm the official domain, your own Claude account, and the expected organization before approving.
-3. Complete MFA yourself. If the terminal displays a one-time code, enter it only into the terminal that started the flow. Never send the URL, code, password, cookies, or proxy credentials to an administrator or in a chat.
-4. Wait for the original terminal to confirm success, then verify the account and organization in the client. Finally ask the administrator to run the workspace outbound-network test. RoxyBrowser and the server workspace are separate network paths and both must be checked.
-
-## Troubleshooting
-
-- **API connection fails:** open RoxyBrowser, enable Local API, check the port and key, and ensure the API is still bound to localhost.
-- **Proxy check fails:** verify the host, port, username, password and protocol with the administrator. Check that local VPN/TUN software is not rewriting the proxy route.
-- **Multiple Roxy workspaces:** rerun the helper and select the team workspace assigned by the administrator. Do not create profiles in a personal or unrelated team.
-- **Claude opens but authorization does not finish:** cancel the stale flow and start `/login` again from the same CCDT terminal; do not reuse an old URL or code.
-
-The upstream RoxyBrowser integration is credited in `THIRD-PARTY-NOTICE.md`. Only the local API/profile and employee authorization portions are included; this package does not replace the enterprise PostgreSQL, SSH, authenticated-proxy, or workspace management design.
+Wait for the callback or paste a code from the official page only into the originating terminal. Never send passwords, cookies, links or codes to IT or support. If authorization expires, restart `/login` in that workspace. Verify `/status` or recheck in the wizard. Ask IT to test the server workspace separately. A small non-sensitive model request may consume quota. Disable Local API when done. On offboarding, revoke CCTUN, Roxy, proxy and Claude access separately.

@@ -17,8 +17,8 @@ usage() {
 }
 ensure_local_node() {
   command -v node >/dev/null && [[ $(node -p 'process.versions.node.split(".")[0]') == 24 ]] || fail_install '本机演示和清单准备需要 Node.js 24。'
-  if [[ ! -d node_modules/@electric-sql/pglite || ! -d node_modules/zod || ! -d node_modules/@cc-desk-tunnel/i18n ]]; then
-    npm install --ignore-scripts --no-audit --no-fund --no-save --include-workspace-root --workspace=@cc-desk-tunnel/i18n --workspace=@cc-desk-tunnel/protocol
+  if [[ ! -d node_modules/@electric-sql/pglite || ! -d node_modules/fflate || ! -d node_modules/zod || ! -d node_modules/@cc-tunnel/i18n ]]; then
+    npm install --ignore-scripts --no-audit --no-fund --no-save --include-workspace-root --workspace=@cc-tunnel/i18n --workspace=@cc-tunnel/protocol
   fi
 }
 case "${1:-}" in
@@ -50,16 +50,16 @@ unset DOCKER_HOST DOCKER_CONTEXT
 export DOCKER_HOST=unix:///var/run/docker.sock
 docker info >/dev/null || fail_install '请先启动本机 Docker Engine。'
 docker compose up --help | grep -q -- '--wait ' || fail_install '需要支持 up --wait 的 Docker Compose v2。'
-app=/opt/ccdt-admin
-data=/srv/ccdt-workspaces
-unit=/etc/systemd/system/ccdt-admin.service
-address=/run/ccdt-admin/admin-url
+app=/opt/cctun-admin
+data=/srv/cctun-workspaces
+unit=/etc/systemd/system/cctun-admin.service
+address=/run/cctun-admin/admin-url
 [[ ! -L $app && ! -L $data && ! -L $unit ]] || fail_install '安装路径不能是符号链接。'
 if [[ ! -e $app ]]; then install -d -m 700 "$app"; fi
-[[ $(stat -c '%u:%a' "$app") == 0:700 ]] || fail_install '请核对 /opt/ccdt-admin 的属主和权限。'
+[[ $(stat -c '%u:%a' "$app") == 0:700 ]] || fail_install '请核对 /opt/cctun-admin 的属主和权限。'
 source deploy/enterprise/upgrade.sh
 unit_dir=$(dirname "$unit")
-units=(ccdt-admin.service ccdt-admin-renew.service ccdt-admin-renew.timer)
+units=(cctun-admin.service cctun-admin-renew.service cctun-admin-renew.timer)
 if [[ -L $app/current && $local_source == no && -e $repo/.git ]]; then
   upgrade_source "${original_args[@]}"
   exit 0
@@ -92,7 +92,7 @@ if [[ ! -e $unit ]] && curl --noproxy '*' --silent --max-time 2 http://127.0.0.1
 if [[ $migrate == yes && ! -f $data/team.json.console.sqlite ]]; then fail_install '未找到旧数据库。'; fi
 if [[ $upgrade == no && -f $data/team.json.console.sqlite ]]; then
   [[ $migrate == yes ]] || fail_install '有旧库但缺少原安装，请核对离线备份后使用 --migrate-sqlite。'
-  if systemctl is-active --quiet ccdt-admin.service; then fail_install '缺少原安装，无法自动回滚。请先停止旧服务。'; fi
+  if systemctl is-active --quiet cctun-admin.service; then fail_install '缺少原安装，无法自动回滚。请先停止旧服务。'; fi
 fi
 if [[ -z $domain ]]; then read -r -p '请输入后台域名（员工可复用此域名和证书）（例如 ai.company.com） ' domain; fi
 [[ $domain =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ && ${#domain} -le 218 ]] || fail_install '请填写域名，例如 ai.company.com。'
@@ -130,7 +130,7 @@ fi
 if [[ $db_mode == external ]]; then
   read -r -p '数据库主机名或 IP ' pg_host
   read -r -p '数据库端口 [5432] ' pg_port
-  read -r -p '已创建的数据库名称 [ccdt] ' pg_database
+  read -r -p '已创建的数据库名称 [cctun] ' pg_database
   read -r -p '数据库用户名 ' pg_user
   read -r -p '启用 TLS 并校验证书？[Y/n] ' pg_ssl
   case $pg_ssl in n|N) pg_ssl=no ;; y|Y|'') pg_ssl=yes ;; *) fail_install 'TLS 选项无效。' ;; esac
@@ -156,8 +156,8 @@ trap cleanup_build EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 printf '%s\n' '正在构建工作空间镜像并提取配套 Node.js 运行时…'
-docker build --file deploy/docker/Dockerfile --tag cc-desk-tunnel:admin-build .
-container=$(docker create cc-desk-tunnel:admin-build)
+docker build --file deploy/docker/Dockerfile --tag cc-tunnel:admin-build .
+container=$(docker create cc-tunnel:admin-build)
 docker cp "$container:/opt/runtime/node" "$stage/runtime"
 export PATH="$stage/runtime/bin:$PATH"
 [[ $(node -p 'process.versions.node.split(".")[0]') == 24 ]] || fail_install '主机无法运行配套的 Node.js 24，请检查系统环境。'
@@ -165,16 +165,16 @@ mkdir -p "$stage"/{apps/{server,cli,desktop},packages/{i18n,protocol},deploy/ent
 cp package.json package-lock.json "$stage/"
 for workspace in apps/server apps/cli apps/desktop packages/i18n packages/protocol; do cp "$workspace/package.json" "$stage/$workspace/"; done
 for workspace in apps/server packages/i18n packages/protocol; do cp -R "$workspace/src" "$stage/$workspace/"; done
-cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,ccdt-admin.service,ccdt-admin-renew.service,ccdt-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,gateway.mjs,channel.mjs,proxy-auth.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,help.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
+cp deploy/enterprise/{admin-service.mjs,admin.mjs,access.mjs,postgres.mjs,setup-db.mjs,backup-db.mjs,upgrade.mjs,cctun-admin.service,cctun-admin-renew.service,cctun-admin-renew.timer,tls.mjs,renew-admin.sh,monitor.mjs,gateway.mjs,channel.mjs,proxy-auth.mjs,runtime.mjs,team.mjs,servers.mjs,admin.html,admin.js,help.js,portal.js,usage.js,console.css,admin.css} "$stage/deploy/enterprise/"
 cp -R deploy/enterprise/client-guides "$stage/deploy/enterprise/"
 (
   cd "$stage"
-  npm ci --include-workspace-root --omit=dev --ignore-scripts --no-fund --no-audit --workspace=@cc-desk-tunnel/i18n --workspace=@cc-desk-tunnel/protocol
+  npm ci --include-workspace-root --omit=dev --ignore-scripts --no-fund --no-audit --workspace=@cc-tunnel/i18n --workspace=@cc-tunnel/protocol
   node deploy/enterprise/admin-service.mjs prepare "$data" "$domain"
 )
 db_tool="$stage/deploy/enterprise/setup-db.mjs"
 upgrade_tool="$stage/deploy/enterprise/upgrade.mjs"
-if [[ -f .ccdt-revision ]]; then cp .ccdt-revision "$stage/revision"; else printf 'local\n' > "$stage/revision"; fi
+if [[ -f .cctun-revision ]]; then cp .cctun-revision "$stage/revision"; else printf 'local\n' > "$stage/revision"; fi
 if [[ $tls_mode == reuse ]]; then
   node "$stage/deploy/enterprise/tls.mjs" "$data/.admin-tls" "$domain"
 else
@@ -190,36 +190,36 @@ else
   if [[ $tls_mode == acme ]]; then printf '%s\n' "$domain" > "$stage/candidate/acme-domain"; fi
 fi
 if [[ $db_mode == external ]]; then
-  printf '%s\n' "$pg_host" "${pg_port:-5432}" "${pg_database:-ccdt}" "$pg_user" "$pg_ssl" "$pg_password" | node "$db_tool" save "$data" external
+  printf '%s\n' "$pg_host" "${pg_port:-5432}" "${pg_database:-cctun}" "$pg_user" "$pg_ssl" "$pg_password" | node "$db_tool" save "$data" external
   unset pg_password
 elif [[ $db_mode == docker ]]; then
-  if docker container inspect ccdt-admin-postgres >/dev/null 2>&1 || docker volume inspect ccdt-admin-pgdata >/dev/null 2>&1; then fail_install '已有同名数据库容器或数据卷，请先恢复原 postgres.json。'; fi
+  if docker container inspect cctun-admin-postgres >/dev/null 2>&1 || docker volume inspect cctun-admin-pgdata >/dev/null 2>&1; then fail_install '已有同名数据库容器或数据卷，请先恢复原 postgres.json。'; fi
   node "$db_tool" save "$data" docker
 fi
 db_mode=$(node "$db_tool" mode "$data")
 if [[ $db_mode == docker ]]; then
   node -e 'const manifest=require(process.argv[1]);if(manifest.employees.some(e=>e.port===15432))throw new Error("员工端口与 PostgreSQL 端口 15432 冲突。")' "$data/team.json"
-  if docker container inspect ccdt-admin-postgres >/dev/null 2>&1; then
-    [[ $(docker inspect --format '{{index .Config.Labels "ccdt.role"}}' ccdt-admin-postgres) == admin-postgres ]] || fail_install '同名容器不属于本项目。'
-    docker start ccdt-admin-postgres >/dev/null
+  if docker container inspect cctun-admin-postgres >/dev/null 2>&1; then
+    [[ $(docker inspect --format '{{index .Config.Labels "cctun.role"}}' cctun-admin-postgres) == admin-postgres ]] || fail_install '同名容器不属于本项目。'
+    docker start cctun-admin-postgres >/dev/null
   else
-    if [[ $upgrade == yes && -f $previous/deploy/enterprise/postgres.mjs ]] && ! docker volume inspect ccdt-admin-pgdata >/dev/null 2>&1; then
+    if [[ $upgrade == yes && -f $previous/deploy/enterprise/postgres.mjs ]] && ! docker volume inspect cctun-admin-pgdata >/dev/null 2>&1; then
       fail_install '未找到原 PostgreSQL 数据卷，已停止升级。'
     fi
     node "$db_tool" secret "$data"
-    docker run -d --name ccdt-admin-postgres --label ccdt.role=admin-postgres --restart unless-stopped \
-      -p 127.0.0.1:15432:5432 -v ccdt-admin-pgdata:/var/lib/postgresql/data \
+    docker run -d --name cctun-admin-postgres --label cctun.role=admin-postgres --restart unless-stopped \
+      -p 127.0.0.1:15432:5432 -v cctun-admin-pgdata:/var/lib/postgresql/data \
       -v "$data/.postgres-password:/run/secrets/postgres-password:ro" \
-      -e POSTGRES_USER=ccdt -e POSTGRES_DB=ccdt -e POSTGRES_PASSWORD_FILE=/run/secrets/postgres-password postgres:16-alpine >/dev/null
+      -e POSTGRES_USER=cctun -e POSTGRES_DB=cctun -e POSTGRES_PASSWORD_FILE=/run/secrets/postgres-password postgres:16-alpine >/dev/null
   fi
-  if [[ $(docker port ccdt-admin-postgres 5432/tcp) != 127.0.0.1:15432 ]]; then fail_install '请检查 PostgreSQL 容器端口。'; fi
+  if [[ $(docker port cctun-admin-postgres 5432/tcp) != 127.0.0.1:15432 ]]; then fail_install '请检查 PostgreSQL 容器端口。'; fi
   for attempt in {1..60}; do
-    if docker exec ccdt-admin-postgres pg_isready -h 127.0.0.1 -U ccdt -d ccdt >/dev/null 2>&1; then break; fi
+    if docker exec cctun-admin-postgres pg_isready -h 127.0.0.1 -U cctun -d cctun >/dev/null 2>&1; then break; fi
     if [[ $attempt == 60 ]]; then fail_install 'PostgreSQL 未就绪，已停止升级。'; fi
     sleep 1
   done
 fi
-previous_image=$(docker image inspect cc-desk-tunnel:enterprise --format '{{.Id}}' 2>/dev/null || true)
+previous_image=$(docker image inspect cc-tunnel:enterprise --format '{{.Id}}' 2>/dev/null || true)
 if [[ $upgrade == yes ]]; then
   [[ -n $previous_image ]] || fail_install '无法找到旧工作空间镜像，已停止升级。'
   # Confirm the manifest did not acquire a conflicting port while the build ran.
@@ -233,11 +233,11 @@ else
 fi
 publishing=yes
 interrupted=yes
-install -m 644 deploy/enterprise/ccdt-admin.service "$unit"
-install -m 644 deploy/enterprise/ccdt-admin-renew.{service,timer} "$unit_dir/"
+install -m 644 deploy/enterprise/cctun-admin.service "$unit"
+install -m 644 deploy/enterprise/cctun-admin-renew.{service,timer} "$unit_dir/"
 systemctl daemon-reload
-systemctl enable ccdt-admin.service
-docker tag cc-desk-tunnel:admin-build cc-desk-tunnel:enterprise
+systemctl enable cctun-admin.service
+docker tag cc-tunnel:admin-build cc-tunnel:enterprise
 tls_backup=''
 if [[ $tls_mode != reuse ]]; then
   pending=$(mktemp -d "$data/.admin-tls.new.XXXXXXXX")
@@ -253,20 +253,20 @@ activate_release "$stage"
 # Keep the release directory even on an interrupted switch for investigation.
 stage=''
 if [[ $with_workspaces == yes ]]; then node "$upgrade_tool" rollout "$data" "$backup"; fi
-if systemctl restart ccdt-admin.service; then
+if systemctl restart cctun-admin.service; then
   for attempt in {1..30}; do
     if admin_healthy; then
-      if [[ -f $data/.admin-tls/acme-domain ]]; then systemctl enable --now ccdt-admin-renew.timer; else systemctl disable --now ccdt-admin-renew.timer; fi
+      if [[ -f $data/.admin-tls/acme-domain ]]; then systemctl enable --now cctun-admin-renew.timer; else systemctl disable --now cctun-admin-renew.timer; fi
       if [[ $upgrade == yes ]]; then
         printf '升级完成，备份已保留在 %s。请重新登录后台。\n' "$backup"
       fi
       interrupted=no
       printf '%s\n' '新工作空间默认复用后台证书，请按需放行所选的员工 HTTPS 端口。旧工作空间可在「编辑工作空间」切换访问方式。'
       printf '企业后台已启动，监听 0.0.0.0:17890。远程访问 https://%s:17890/\n' "$domain"
-      printf '%s\n' '请在私有终端运行 sudo cat /run/ccdt-admin/admin-url 读取登录或首次初始化链接。'
+      printf '%s\n' '请在私有终端运行 sudo cat /run/cctun-admin/admin-url 读取登录或首次初始化链接。'
       exit 0
     fi
     sleep 1
   done
 fi
-fail_install '启动检查失败。请查看 journalctl -u ccdt-admin.service。'
+fail_install '启动检查失败。请查看 journalctl -u cctun-admin.service。'

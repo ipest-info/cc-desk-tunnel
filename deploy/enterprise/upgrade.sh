@@ -30,7 +30,7 @@ upgrade_source() {
   "${git_cmd[@]}" archive "$target" | tar -xf - -C "$source"
   [[ -f $source/deploy/enterprise/install-admin.sh ]] || fail_install '目标分支不含企业后台安装脚本。'
   printf '使用上游提交 %s 构建。\n' "$target"
-  printf '%s\n' "$target" > "$source/.ccdt-revision"
+  printf '%s\n' "$target" > "$source/.cctun-revision"
   bash "$source/deploy/enterprise/install-admin.sh" --local "$@" || {
     status=$?
     printf '升级脚本执行失败（退出码 %s），请检查上方日志。\n' "$status" >&2
@@ -71,10 +71,10 @@ backup_admin() {
   for item in "${units[@]}"; do
     if [[ -f $unit_dir/$item ]]; then cp -p "$unit_dir/$item" "$backup/units/"; fi
   done
-  if systemctl is-active --quiet ccdt-admin.service; then was_active=yes; fi
-  if systemctl is-enabled --quiet ccdt-admin.service; then was_enabled=yes; fi
-  if systemctl is-enabled --quiet ccdt-admin-renew.timer; then timer_enabled=yes; fi
-  if systemctl is-active --quiet ccdt-admin-renew.timer; then timer_active=yes; fi
+  if systemctl is-active --quiet cctun-admin.service; then was_active=yes; fi
+  if systemctl is-enabled --quiet cctun-admin.service; then was_enabled=yes; fi
+  if systemctl is-enabled --quiet cctun-admin-renew.timer; then timer_enabled=yes; fi
+  if systemctl is-active --quiet cctun-admin-renew.timer; then timer_active=yes; fi
   clear_stale_lock "$data/team.json.edit-lock"
   clear_stale_lock "$data/.lock"
   if [[ -e $data/team.json.edit-lock || -e $data/.lock ]]; then fail_install '员工清单或容器正在操作，请稍后重试。'; fi
@@ -82,7 +82,7 @@ backup_admin() {
   locked=yes
   printf '%s\n%s\n\n' "$$" "$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)" > "$data/team.json.edit-lock/owner"
   interrupted=yes
-  systemctl stop ccdt-admin.service
+  systemctl stop cctun-admin.service
   for item in team.json team.json.console.sqlite{,-wal,-shm,-journal} postgres.json .postgres-password .admin-tls .admin-acme .ssh-nodes .proxy-secrets keys; do
     if [[ -e $data/$item ]]; then cp -a "$data/$item" "$backup/config/"; fi
   done
@@ -95,7 +95,7 @@ backup_admin() {
 }
 
 admin_healthy() {
-  [[ -s $address ]] && systemctl is-active --quiet ccdt-admin.service &&
+  [[ -s $address ]] && systemctl is-active --quiet cctun-admin.service &&
     curl --noproxy '*' --resolve "$domain:17890:127.0.0.1" --cacert "$data/.admin-tls/fullchain.pem" -fsS --max-time 2 "https://$domain:17890/entry" | grep -q '"console":true'
 }
 
@@ -103,9 +103,9 @@ rollback_admin() {
   local item failed=no
   printf '%s\n' '升级未完成，正在恢复之前的服务。' >&2
   if [[ $publishing == yes ]]; then
-    systemctl stop ccdt-admin.service || failed=yes
-    systemctl disable --now ccdt-admin-renew.timer >/dev/null 2>&1 || true
-    if [[ -n $previous_image ]]; then docker tag "$previous_image" cc-desk-tunnel:enterprise || failed=yes; fi
+    systemctl stop cctun-admin.service || failed=yes
+    systemctl disable --now cctun-admin-renew.timer >/dev/null 2>&1 || true
+    if [[ -n $previous_image ]]; then docker tag "$previous_image" cc-tunnel:enterprise || failed=yes; fi
     if [[ -n $previous ]]; then
       activate_release "$previous" || failed=yes
       for item in "${units[@]}"; do
@@ -113,13 +113,13 @@ rollback_admin() {
         else rm -f -- "$unit_dir/$item" || failed=yes; fi
       done
       systemctl daemon-reload || failed=yes
-      if [[ $was_enabled == no ]]; then systemctl disable ccdt-admin.service || failed=yes; fi
-      if [[ $timer_enabled == yes ]]; then systemctl enable ccdt-admin-renew.timer || failed=yes; fi
-      if [[ $timer_active == yes ]]; then systemctl start ccdt-admin-renew.timer || failed=yes; fi
+      if [[ $was_enabled == no ]]; then systemctl disable cctun-admin.service || failed=yes; fi
+      if [[ $timer_enabled == yes ]]; then systemctl enable cctun-admin-renew.timer || failed=yes; fi
+      if [[ $timer_active == yes ]]; then systemctl start cctun-admin-renew.timer || failed=yes; fi
     else
       # First install: nothing to go back to. Remove the units too, or the next boot starts a
       # half-installed service from a release that no longer exists.
-      systemctl disable ccdt-admin.service || true
+      systemctl disable cctun-admin.service || true
       for item in "${units[@]}"; do rm -f -- "$unit_dir/$item" || failed=yes; done
       systemctl daemon-reload || failed=yes
       if [[ -L $app/current ]]; then unlink "$app/current"; fi
@@ -131,7 +131,7 @@ rollback_admin() {
     if [[ -n $backup && -s $backup/rollout.json ]]; then node "$upgrade_tool" rollback "$data" "$backup" || failed=yes; fi
   fi
   if [[ $was_active == yes ]]; then
-    systemctl start ccdt-admin.service && systemctl is-active --quiet ccdt-admin.service || failed=yes
+    systemctl start cctun-admin.service && systemctl is-active --quiet cctun-admin.service || failed=yes
   fi
   if [[ $failed == yes ]]; then printf '回滚未完全成功，请检查服务及备份 %s\n' "$backup" >&2; fi
 }

@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
-import type { EventPayload } from '@cc-desk-tunnel/protocol';
+import type { EventPayload } from '@cc-tunnel/protocol';
 import { runClaude } from '../src/claude.ts';
 import { NativeInput } from '../src/native-input.ts';
 import { terminalSettings } from '../src/terminal-transcript.ts';

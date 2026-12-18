@@ -10,7 +10,7 @@ import { Modal, Row } from './ui.tsx';
 // gave it.
 type Named = { id: string; name: string; hostname?: string };
 
-// Names one of the user's computers for every window, ccdt and Claude (see device-names.ts on the service); an empty
+// Names one of the user's computers for every window, cctun and Claude (see device-names.ts on the service); an empty
 // name gives it back its own host name.
 export function RenameDeviceDialog({
   client,

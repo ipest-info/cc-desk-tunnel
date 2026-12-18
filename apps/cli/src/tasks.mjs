@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
-import { tasksOf } from '@cc-desk-tunnel/protocol';
+import { tasksOf } from '@cc-tunnel/protocol';
 import { EXIT, Follow, exitOf, findSession, follow, said, subscribe, takenUp } from './agent.mjs';
 import { t } from './i18n.mjs';
 
-// The commands of ccdt for programs and other agents: `ccdt -p` as `claude -p` is written, and the commands that
+// The commands of cctun for programs and other agents: `cctun -p` as `claude -p` is written, and the commands that
 // follow a session afterwards. `context` brings what main.mjs knows: how to sign in, and how to make sure this
 // computer's execution channel is there for a run on it.
 
@@ -130,7 +130,7 @@ export function streamer(context) {
   };
 }
 
-// Said where a run on this computer goes on after ccdt has let go of its connection.
+// Said where a run on this computer goes on after cctun has let go of its connection.
 const uncarried = () => t('cli:task.uncarried');
 
 // Follows the run to where it stops, signing in again after a lost connection, and prints the result.
@@ -197,7 +197,7 @@ async function configure(service, session, values) {
   });
 }
 
-// `ccdt -p "task"`: a new session of this directory's project (or -c the latest, -r <ID> a given one) is sent the
+// `cctun -p "task"`: a new session of this directory's project (or -c the latest, -r <ID> a given one) is sent the
 // task, and the reply printed once Claude's turn ends or it waits on someone. `--bg` sends it and returns at once.
 export async function printTask(context, values, prompt) {
   const format = formatOf(values);
@@ -250,13 +250,13 @@ export async function printTask(context, values, prompt) {
   });
 }
 
-// The terminal of ccdt the session is open in, if it is.
+// The terminal of cctun the session is open in, if it is.
 function held(service, session) {
   const run = (service.sessions.get(session.id) ?? session).activeRun;
   return run?.surface === 'terminal' ? run : undefined;
 }
 
-// A message to the session: into the terminal of ccdt it is open in, as if typed there, or to Claude through the
+// A message to the session: into the terminal of cctun it is open in, as if typed there, or to Claude through the
 // service, with the ID its run's events follow from.
 async function sendTo(service, session, text, terminal) {
   if (!terminal)
@@ -293,7 +293,7 @@ function state(session, stop) {
   return run ? 'running' : 'idle';
 }
 
-// `ccdt status <ID>`: what the session is doing now and what it waits on.
+// `cctun status <ID>`: what the session is doing now and what it waits on.
 export async function status(context, values, ref) {
   const { service, session } = await opened(context, ref);
   const followed = new Follow(session.id);
@@ -380,8 +380,8 @@ function taskLine(tasks) {
     : t('cli:status.tasks', { done, count: tasks.length });
 }
 
-// `ccdt tell <ID> "…"`: a message to the session. While Claude works it joins the turn under way, which is how
-// a run is steered; otherwise it starts the next turn. A terminal of ccdt the session is open in gets it as if typed
+// `cctun tell <ID> "…"`: a message to the session. While Claude works it joins the turn under way, which is how
+// a run is steered; otherwise it starts the next turn. A terminal of cctun the session is open in gets it as if typed
 // there, and its CLI does the same.
 export async function tell(context, values, ref, text) {
   if (!text.trim()) throw said(t('cli:task.noTell'));
@@ -412,7 +412,7 @@ export async function tell(context, values, ref, text) {
   return EXIT.done;
 }
 
-// `ccdt tell --queue`: the message waits in the session's queue for the turns before it, and goes as a turn of its own;
+// `cctun tell --queue`: the message waits in the session's queue for the turns before it, and goes as a turn of its own;
 // at once if nothing runs or waits.
 async function tellQueued(context, values, service, session, text) {
   const now = !session.activeRun && !session.queued;
@@ -437,7 +437,7 @@ async function tellQueued(context, values, service, session, text) {
   return EXIT.done;
 }
 
-// `ccdt wait <ID>`: until Claude's turn ends, it waits on someone, or the run ends; in a terminal of ccdt, until Claude
+// `cctun wait <ID>`: until Claude's turn ends, it waits on someone, or the run ends; in a terminal of cctun, until Claude
 // has said what it had to or the terminal waits for a choice made there. Waiting begun while only
 // background tasks run waits for what comes after them.
 export async function wait(context, values, ref) {
@@ -451,7 +451,7 @@ export async function wait(context, values, ref) {
   });
 }
 
-// `ccdt stop <ID>`: ends the turn under way, as the stop button does, or the terminal of ccdt the session is open in.
+// `cctun stop <ID>`: ends the turn under way, as the stop button does, or the terminal of cctun the session is open in.
 export async function stop(context, values, ref) {
   const { service, session } = await opened(context, ref);
   const run = session.activeRun;
@@ -460,7 +460,7 @@ export async function stop(context, values, ref) {
     context.err(t('cli:task.notRunning'));
     return EXIT.done;
   }
-  // A terminal of ccdt is closed, wherever it is open, as its window closing would.
+  // A terminal of cctun is closed, wherever it is open, as its window closing would.
   if (run.surface === 'terminal')
     await service.request({ type: 'terminal.close', sessionId: session.id, terminalId: run.id });
   else await service.request({ type: 'run.cancel', sessionId: session.id, runId: run.id });
@@ -470,7 +470,7 @@ export async function stop(context, values, ref) {
   return EXIT.done;
 }
 
-// `ccdt mute <ID>` and `ccdt unmute <ID>`: no window notifies of the session and no plugin pushes it, or again.
+// `cctun mute <ID>` and `cctun unmute <ID>`: no window notifies of the session and no plugin pushes it, or again.
 async function muting(context, values, ref, muted) {
   const { service, session } = await opened(context, ref);
   await service.request({ type: 'session.mute', sessionId: session.id, muted });
@@ -498,7 +498,7 @@ async function waitingOn(context, ref, bg) {
   return { service, session, approval };
 }
 
-// The answer sent, and Claude followed to where it stops next, as `ccdt -p` does: what it goes on to run on this
+// The answer sent, and Claude followed to where it stops next, as `cctun -p` does: what it goes on to run on this
 // computer needs the channel up before the answer lets it. `--bg` sends the answer alone.
 async function reply(context, values, service, session, approval, answer) {
   if (!values.bg) service = await context.keep(service, session);
@@ -524,7 +524,7 @@ async function reply(context, values, service, session, approval, answer) {
   return EXIT.done;
 }
 
-// `ccdt approve <ID>`: allows the tool or the plan Claude waits on, as the button in the window does.
+// `cctun approve <ID>`: allows the tool or the plan Claude waits on, as the button in the window does.
 export async function approve(context, values, ref) {
   const { service, session, approval } = await waitingOn(context, ref, values.bg);
   if (approval.kind === 'question') {
@@ -539,7 +539,7 @@ export async function approve(context, values, ref) {
   });
 }
 
-// `ccdt deny <ID> [reason]`: refuses it; for a plan the reason is what Claude plans further by. A question is
+// `cctun deny <ID> [reason]`: refuses it; for a plan the reason is what Claude plans further by. A question is
 // left unanswered.
 export async function deny(context, values, ref, reason) {
   const { service, session, approval } = await waitingOn(context, ref, values.bg);
@@ -549,7 +549,7 @@ export async function deny(context, values, ref, reason) {
   });
 }
 
-// `ccdt answer <ID> <answer>…`: one answer per question, in their order; several choices joined with commas.
+// `cctun answer <ID> <answer>…`: one answer per question, in their order; several choices joined with commas.
 export async function answer(context, values, ref, answers) {
   const { service, session, approval } = await waitingOn(context, ref, values.bg);
   if (approval.kind !== 'question') {
@@ -570,7 +570,7 @@ export async function answer(context, values, ref, answers) {
   });
 }
 
-// `ccdt logs <ID>`: what the session said and did lately, from the newest page of its history.
+// `cctun logs <ID>`: what the session said and did lately, from the newest page of its history.
 export async function logs(context, values, ref) {
   const { service, session } = await opened(context, ref);
   const snapshot = await subscribe(service, session.id);

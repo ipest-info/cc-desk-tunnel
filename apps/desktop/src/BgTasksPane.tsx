@@ -18,7 +18,7 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
-import type { BgServiceSummary, Session } from '@cc-desk-tunnel/protocol';
+import type { BgServiceSummary, Session } from '@cc-tunnel/protocol';
 import { formatBgDuration, groupBgServices, parseAnsi, singleLineCommand } from './bgTasks.ts';
 import type { BgDeviceGroup, BgServiceTarget } from './bgTasks.ts';
 import type { ConnectedDevice, ProxyClient } from './client.ts';

@@ -66,5 +66,5 @@ export function packageServer(root, output) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('..', import.meta.url));
-  packageServer(root, resolve(process.argv[2] ?? '.local/cc-desk-tunnel-server.tar.gz'));
+  packageServer(root, resolve(process.argv[2] ?? '.local/cc-tunnel-server.tar.gz'));
 }

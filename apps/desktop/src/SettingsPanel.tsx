@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { NativeSettings } from '@cc-desk-tunnel/protocol';
+import type { NativeSettings } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { cliSettingGroups } from './setting-fields.ts';
 import type { CliField, CliKey, CliValue } from './setting-fields.ts';

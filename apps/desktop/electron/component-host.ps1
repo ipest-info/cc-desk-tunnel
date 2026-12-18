@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $Runtime = [IO.Path]::GetFullPath($Runtime)
 if ([IO.Path]::GetDirectoryName($Runtime) -ne [IO.Path]::GetTempPath().TrimEnd('\') -or
-    [IO.Path]::GetFileName($Runtime) -notlike 'cc-desk-tunnel-ssh-*') {
+    [IO.Path]::GetFileName($Runtime) -notlike 'cc-tunnel-ssh-*') {
   throw 'Component runtime must be a client-allocated temporary directory.'
 }
 . (Join-Path $PSScriptRoot 'job-object.ps1')
@@ -40,7 +40,7 @@ public static class ComponentHost {
           );
         } catch (Win32Exception refused) {
           // Read by the client to tell the user which component the system would not start, and why.
-          Console.Error.WriteLine("cc-desk-tunnel: cannot start " + Path.GetFileName(executables[index]) + " error " + refused.NativeErrorCode);
+          Console.Error.WriteLine("cc-tunnel: cannot start " + Path.GetFileName(executables[index]) + " error " + refused.NativeErrorCode);
           throw;
         }
         processes[index] = info.process;
@@ -54,7 +54,7 @@ public static class ComponentHost {
       if (completed >= executables.Length) return 0;
       uint code;
       if (!JobObjectNative.GetExitCodeProcess(processes[completed], out code)) throw new Win32Exception();
-      Console.Error.WriteLine("cc-desk-tunnel: " + Path.GetFileName(executables[completed]) + " exited " + code);
+      Console.Error.WriteLine("cc-tunnel: " + Path.GetFileName(executables[completed]) + " exited " + code);
       return code == 0 ? 1 : (int)code;
     } finally {
       JobObjectNative.CloseHandle(job);
@@ -73,7 +73,7 @@ public static class ComponentHost {
 '@)
 }
 # The bundled sshd under the name prepare-windows.ps1 gives it, which the system's settings for sshd.exe do not reach.
-$executables = @((Join-Path $OpenSshDirectory 'ccdt-sshd.exe'))
+$executables = @((Join-Path $OpenSshDirectory 'cctun-sshd.exe'))
 $arguments = @("-D -e -f `"$(Join-Path $Runtime 'sshd_config')`"")
 # sshd detaches its session process, so each command's cmd.exe would open a visible console on the user's desktop.
 # This OpenSSH switch makes sshd create its children with CREATE_NO_WINDOW; it is set for this host's children only.
@@ -81,7 +81,7 @@ $env:SSH_TEST_ENVIRONMENT = '1'
 # The service has Claude run PowerShell by this variable, which every command of the SSH service inherits: the
 # one this host runs in, whichever others the computer has installed. The path of a command is not inherited;
 # the SSH service makes it anew from the computer's settings.
-$env:CC_DESK_TUNNEL_PWSH = [Environment]::ProcessPath
+$env:CC_TUNNEL_PWSH = [Environment]::ProcessPath
 # OpenSSH hands the state of its descriptors to its own children in this variable. Started from inside an SSH
 # session (a command Claude runs on this computer, such as the project's own tests), sshd would take the outer
 # session's state for its own and never answer a connection once its error output is a pipe.

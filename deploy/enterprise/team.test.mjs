@@ -36,7 +36,7 @@ const add = {
 };
 const problem = (code) => (e) => e instanceof TeamError && e.message === code;
 function setup(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-team-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-team-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = join(root, 'team.json');
   copyFileSync(example, file);

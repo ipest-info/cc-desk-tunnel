@@ -1,5 +1,5 @@
-import { platformOf } from '@cc-desk-tunnel/protocol';
-import type { Device } from '@cc-desk-tunnel/protocol';
+import { platformOf } from '@cc-tunnel/protocol';
+import type { Device } from '@cc-tunnel/protocol';
 import type { ConnectedDevice } from './client.ts';
 import { joinPath, sftpPath } from './files.ts';
 import type { FileEntry, FilePlace, FilesInfo } from './files.ts';

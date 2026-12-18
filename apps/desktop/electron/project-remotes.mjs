@@ -1,4 +1,4 @@
-import { normalizeRemote, pathKey } from '@cc-desk-tunnel/protocol';
+import { normalizeRemote, pathKey } from '@cc-tunnel/protocol';
 import gitFiles from './git-branch.cjs';
 
 // The Git remotes of this computer's projects that the service does not have as they are, for `project.remotes`: the

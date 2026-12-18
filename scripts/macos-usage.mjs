@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createI18n } from '@cc-desk-tunnel/i18n';
+import { createI18n } from '@cc-tunnel/i18n';
 
 // What macOS shows when a command first reaches into one of these places, in the system's language. Info.plist
 // says it in English, the application's own language (Electron's development region); the system takes the

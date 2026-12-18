@@ -51,6 +51,12 @@ export function portal({ node, button, detail, request, locked, draw, message, g
         field('桌面端 / CLI', `wss://${row.host}/ws`);
         field('浏览器', web);
         if (row.browserProxy) field('RoxyBrowser 代理名称', row.browserProxy);
+        if (row.mode === 'terminal') {
+          const helper = node('a', '下载 RoxyBrowser 登录助手与教程 · ZIP');
+          helper.href = '/client-guides/roxy.zip';
+          helper.download = '';
+          fields.append(helper);
+        }
         const reveal = button('获取连接凭据', async () => {
           reveal.disabled = true;
           try {

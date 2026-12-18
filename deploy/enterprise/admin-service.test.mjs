@@ -19,12 +19,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { initialize, serve } from './admin-service.mjs';
+import { unzipSync } from 'fflate';
+import { downloads } from './help.js';
+import { roxyFiles } from './client-guides/roxy-files.mjs';
 import { startAdmin } from './admin.mjs';
 const posix = { skip: process.platform === 'win32' };
 const script = fileURLToPath(new URL('install-admin.sh', import.meta.url));
 const read = (path) => readFileSync(path, 'utf8');
 function paths(t) {
-  const temp = mkdtempSync(join(tmpdir(), 'ccdt-install-'));
+  const temp = mkdtempSync(join(tmpdir(), 'cctun-install-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   return { temp, root: join(temp, 'workspaces') };
 }
@@ -59,23 +62,31 @@ test('installer rejects public and symlinked data directories and invalid settin
   chmodSync(temp, 0o755);
   assert.throws(() => initialize(temp, 'ai.example.org'));
 });
-test('console exposes the Roxy helper bundle without exposing credentials', async (t) => {
-  const { server, url } = await startAdmin([], undefined, undefined);
+test('the console offers a complete, allowlisted Roxy ZIP and matching offline guides', async (t) => {
+  const { server, url } = await startAdmin([]);
   t.after(() => server.close());
-  for (const path of [
-    '/client-guides/roxy/README.md',
-    '/client-guides/roxy/README.en.md',
-    '/client-guides/roxy/macos/roxy-claude-auth.sh',
-    '/client-guides/roxy/windows/roxy-claude-auth.ps1',
-    '/client-guides/roxy/shared/roxy-api-runner.mjs',
-    '/client-guides/roxy/shared/roxy-cjk-shield/manifest.json',
-    '/client-guides/roxy/shared/roxy-cjk-shield/shield.js',
-  ]) {
+  const paths = downloads
+    .flatMap(([, , items]) => items.map(([, href]) => href))
+    .filter((href) => href.startsWith('/client-guides/'));
+  assert.ok(paths.includes('/client-guides/roxy.zip'));
+  for (const path of paths) {
     const response = await fetch(new URL(path, url));
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get('content-disposition') ?? '', /attachment/);
-    assert.ok((await response.arrayBuffer()).byteLength > 0);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (path.endsWith('.zip')) {
+      assert.equal(response.headers.get('content-type'), 'application/zip');
+      const files = unzipSync(bytes);
+      assert.deepEqual(Object.keys(files).sort(), roxyFiles.map((name) => `roxy/${name}`).sort());
+      for (const [name, content] of Object.entries(files)) {
+        assert.deepEqual(
+          Buffer.from(content),
+          readFileSync(new URL(`client-guides/${name}`, import.meta.url)),
+        );
+      }
+    } else assert.deepEqual(bytes, readFileSync(new URL(path.slice(1), import.meta.url)));
   }
+  assert.equal((await fetch(new URL('/client-guides/roxy/.env', url))).status, 403);
 });
 
 function setupTLS(root) {

@@ -1,31 +1,14 @@
 #!/usr/bin/env bash
-if [ -z "${BASH_VERSION:-}" ]; then
-  exec bash "$0" "$@"
-fi
-# ==============================================================================
-# 第三步 (macOS 端)：交互填写 Roxy API 密钥与代理，自动创建同环境指纹窗口并打开 4 站自检
-# 仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
-# 联系推特: https://x.com/zixunclub (@zixunclub)
-# ==============================================================================
-
-set -euo pipefail
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RUNNER="${SCRIPT_DIR}/../shared/roxy-api-runner.mjs"
-
-NODE_BIN=""
-if command -v node >/dev/null 2>&1; then
-  NODE_BIN="$(command -v node)"
-elif [ -x "$SCRIPT_DIR/../../node" ]; then
-  # Works from both a standalone CLI archive and the desktop app's embedded ccdt resource.
-  NODE_BIN="$SCRIPT_DIR/../../node"
-elif [ -x "$HOME/.local/share/ccdt/node" ]; then
-  NODE_BIN="$HOME/.local/share/ccdt/node"
-elif [ -x "$HOME/.local/share/ccdt/bin/node" ]; then
-  NODE_BIN="$HOME/.local/share/ccdt/bin/node"
-else
-  echo "❌ 未检测到 Node.js！请先运行第二步 02-install-client.sh 安装 ccdt (自带运行时)，或执行 brew install node。"
-  exit 1
-fi
-
-exec "$NODE_BIN" "$RUNNER" "$@"
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+bundled=''
+if [[ -f $here/../../cctun.mjs ]]; then bundled="$here/../../node"; fi
+for runtime in "$bundled" "${XDG_DATA_HOME:-$HOME/.local/share}/cctun/node" \
+  '/Applications/CC Tunnel.app/Contents/Resources/cctun/node' \
+  "$HOME/Applications/CC Tunnel.app/Contents/Resources/cctun/node" "$(command -v node || true)"; do
+  if [[ -x $runtime ]] && "$runtime" -e 'process.exit(+process.versions.node.split(".")[0] >= 24 ? 0 : 1)'; then
+    exec "$runtime" "$here/../shared/roxy-api-runner.mjs"
+  fi
+done
+echo '未找到运行环境，请安装配套 cctun 或 Node.js 24。' >&2
+exit 1

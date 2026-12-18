@@ -282,7 +282,7 @@ export function createTeam({
       else if (op === 'enable' && active?.paused && !changed) active.paused = false;
       else if (op === 'sync' && active?.paused) active.row = row;
       else if (op === 'check' && active && !active.paused)
-        result = { status: 'reachable', http: 200 };
+        result = { status: 'reachable', http: 404 };
       else if (op !== 'status' && (op !== 'apply' || (changed && !active?.paused))) fail('state');
       const after = deployments.get(id);
       result ??= { status: !after ? 'unprovisioned' : after.paused ? 'disabled' : 'healthy' };

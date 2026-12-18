@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { PermissionMode, Session } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { PermissionMode, Session } from '@cc-tunnel/protocol';
 
 // A call Claude Code's own safety check asks about: the card says why it asks, in Claude Code's words; in the modes
 // that time it, how long until it is denied, and a way to keep it waiting that every window hears of.

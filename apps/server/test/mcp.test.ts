@@ -13,10 +13,10 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { WebSocket, WebSocketServer } from 'ws';
-import { PROTOCOL_VERSION, TUNNEL_TARGETS, serverMessageSchema } from '@cc-desk-tunnel/protocol';
-import type { ServerMessage } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION, TUNNEL_TARGETS, serverMessageSchema } from '@cc-tunnel/protocol';
+import type { ServerMessage } from '@cc-tunnel/protocol';
 import { take, until } from './fixtures/wait.ts';
-import { createI18n, phrase, wordsText } from '@cc-desk-tunnel/i18n';
+import { createI18n, phrase, wordsText } from '@cc-tunnel/i18n';
 import { readNativeStatus, runClaude, sdkMcpOptions } from '../src/claude.ts';
 import type { ClaudeRun } from '../src/claude.ts';
 import {
@@ -499,7 +499,7 @@ test('end-to-end MCP tunnel: zero-port McpHub -> openCarrier -> Tunnel -> Door.m
     );
     assert.equal(rich.xCustomResultField, 'verbatim-extra');
 
-    // 3) X-CCDT-Root header answers upstream roots/list with projectDir file:// URI.
+    // 3) X-CCTUN-Root header answers upstream roots/list with projectDir file:// URI.
     const rootsResult = (await client.callTool({ name: 'check_roots', arguments: {} })) as {
       content: { text: string }[];
     };
@@ -884,7 +884,7 @@ test(
     const url = (await server.listen(0)).replace('http', 'ws') + '/ws';
     const deviceId = randomUUID();
     // A connection of the computer with a channel, offering one MCP server: the desktop client's with the built-in
-    // browser, ccdt's (`ccdt online`, keeping a channel for its background services) with what the hub has.
+    // browser, cctun's (`cctun online`, keeping a channel for its background services) with what the hub has.
     async function connect(offer: string, desktop: boolean) {
       const socket = new WebSocket(url);
       const messages: ServerMessage[] = [];
@@ -942,14 +942,14 @@ test(
     const online = await connect('demo', false);
     assert.equal(offered(online.messages), 'browser');
 
-    // Without the desktop client its commands go through ccdt's channel; back again, the desktop client carries them.
+    // Without the desktop client its commands go through cctun's channel; back again, the desktop client carries them.
     desktop.socket.close();
-    await until(() => offered(online.messages) === 'demo', 'the channel of ccdt to take over');
+    await until(() => offered(online.messages) === 'demo', 'the channel of cctun to take over');
     const again = await connect('browser', true);
     assert.equal(offered(again.messages), 'browser');
     await until(
       () => offered(online.messages) === 'browser',
-      'ccdt to hear the desktop client carries again',
+      'cctun to hear the desktop client carries again',
     );
     online.socket.close();
     again.socket.close();
@@ -1083,7 +1083,7 @@ test('sessionPrompt maps device MCP prefix to computer name only when MCPs are i
     shells: ['pwsh'],
   });
   assert.equal(withoutMcp.includes('start with `'), false);
-  assert.match(withoutMcp, /ccdt mcp/);
+  assert.match(withoutMcp, /cctun mcp/);
   assert.match(withoutMcp, /for this service only, add --all-services/);
 
   const withMcp = sessionPrompt(

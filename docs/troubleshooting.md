@@ -14,10 +14,10 @@
 | 证书不受信任 / 指纹不匹配 / 证书已过期 | TLS 校验没有通过 | 自签证书填写安装时给出的 SHA256 指纹；换过证书后用新指纹；过期则在服务器上续期 |
 | 服务凭据不正确 | 已连到服务端，凭据被拒绝 | 核对凭据；连续失败多次会被暂时拒绝 |
 | 版本不一致 | 客户端与服务端不是同一版本 | 按登录页的提示升级 |
-| SSH 服务被拦截 / 找不到 / 没能启动 | 凭据已通过，本机的 `ccdt-sshd.exe` 或 PowerShell 没能运行 | 提示里带有它的输出时按输出处理；被拦截或找不到时见[杀毒软件与 SmartScreen](#杀毒软件与-smartscreen)，先看安全软件的保护记录 |
+| SSH 服务被拦截 / 找不到 / 没能启动 | 凭据已通过，本机的 `cctun-sshd.exe` 或 PowerShell 没能运行 | 提示里带有它的输出时按输出处理；被拦截或找不到时见[杀毒软件与 SmartScreen](#杀毒软件与-smartscreen)，先看安全软件的保护记录 |
 | 执行通道没有就绪 | 凭据已通过，本机 SSH 服务已启动，服务端经执行通道连不回本机 | 提示里带有具体原因时按它处理；经反向代理或系统代理连接时，确认它允许同一地址同时有多条连接 |
 | 本机 SSH 服务没有执行探测命令 | 执行通道已建立，本机 SSH 服务没有执行服务端发来的探测命令 | 按“本机答复”处理，那是本机 shell 或 `ssh` 的原话 |
-| 本机 OpenSSH 的默认 shell 是 … | 系统 OpenSSH 设了 `DefaultShell`（注册表 `HKLM\SOFTWARE\OpenSSH`），内置的 `ccdt-sshd.exe` 也用它执行命令 | 设为 PowerShell、pwsh 或 Git Bash 时客户端自动处理，命令仍按 cmd 执行；其他 shell 需删除或改回这个值 |
+| 本机 OpenSSH 的默认 shell 是 … | 系统 OpenSSH 设了 `DefaultShell`（注册表 `HKLM\SOFTWARE\OpenSSH`），内置的 `cctun-sshd.exe` 也用它执行命令 | 设为 PowerShell、pwsh 或 Git Bash 时客户端自动处理，命令仍按 cmd 执行；其他 shell 需删除或改回这个值 |
 
 ## 用着用着断开时
 
@@ -43,16 +43,16 @@
 | 安装、首次运行、应用内升级 | “Windows 已保护你的电脑”，或安全软件提示未知发布者 | 安装包没有代码签名。确认来自[发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)并对照 `SHA256SUMS` 校验，再点“更多信息 → 仍要运行”或在安全软件里允许 |
 | 内置组件被隔离或拦截 | 登录时提示“SSH 服务没能启动 / 被拦截 / 找不到” | 按下面的[核对与放行](#核对与放行)处理 |
 | Claude 的命令触发行为防护 | 安全软件弹窗说 `pwsh.exe`、`bash.exe` 或 `sshd-session.exe` 在运行脚本、改注册表、建计划任务或下载文件；命令停住，等你回应或超时。也可能不弹窗直接拦下：命令报“拒绝访问”、程序刚启动就退出，或刚写的文件不见了 | 你在电脑前时按弹窗写的具体操作决定允许或拒绝；直接拦下的，在保护历史记录里看清是哪个程序做了什么再决定。同一类操作反复弹窗时，可以在安全软件里信任 `sshd-session.exe` 和 `pwsh.exe`，代价是之后经它们运行的命令都不再受行为防护检查。离开电脑时弹窗没人回应，命令会一直等到超时 |
-| 端口转发 | 服务器上连转发端口立即被断开（不问就拦时只有这一个现象），或安全软件、防火墙询问 CC Desk Tunnel 能否连某个地址 | 去连目标的是 `CC Desk Tunnel.exe`（或 `ccdt` 的 `node.exe`）自己，不另起程序，也不在这台电脑上新开端口。确认是你设置的目标再允许。没有询问却连不上时，先在这台电脑上用浏览器或 `curl` 连目标，确认它在运行，再查保护历史记录或防火墙日志。公司电脑上的终端安全软件可能禁止这类连接，先问 IT |
-| 一行命令安装 `ccdt` | `irm … \| iex` 被判为可疑脚本 | 先把 `install-ccdt.ps1` 从发布页下载下来看过内容再运行，或按[手动安装](cli.md#手动安装)；装了图形客户端就已经自带 `ccdt` |
+| 端口转发 | 服务器上连转发端口立即被断开（不问就拦时只有这一个现象），或安全软件、防火墙询问 CC Tunnel 能否连某个地址 | 去连目标的是 `CC Tunnel.exe`（或 `cctun` 的 `node.exe`）自己，不另起程序，也不在这台电脑上新开端口。确认是你设置的目标再允许。没有询问却连不上时，先在这台电脑上用浏览器或 `curl` 连目标，确认它在运行，再查保护历史记录或防火墙日志。公司电脑上的终端安全软件可能禁止这类连接，先问 IT |
+| 一行命令安装 `cctun` | `irm … \| iex` 被判为可疑脚本 | 先把 `install-cctun.ps1` 从发布页下载下来看过内容再运行，或按[手动安装](cli.md#手动安装)；装了图形客户端就已经自带 `cctun` |
 
 ### 核对与放行
 
 1. 在安全软件的“保护历史记录”或隔离区里，找到被拦截的具体文件。
-2. 核对来源。内置组件在安装目录 `%LOCALAPPDATA%\Programs\CC Desk Tunnel\resources\` 下，右键 → 属性 → 数字签名：
-   - `vendor\openssh\ccdt-sshd.exe`（官方的 `sshd.exe` 改了名）、`sshd-session.exe`、`ssh-keygen.exe` 和 `vendor\pwsh\pwsh.exe` 是官方发布的 OpenSSH 与 PowerShell 7，签名为 Microsoft Corporation；
-   - `ccdt\node.exe` 签名为 OpenJS Foundation；
-   - `CC Desk Tunnel.exe` 没有签名，核对安装包的 `SHA256SUMS`。
+2. 核对来源。内置组件在安装目录 `%LOCALAPPDATA%\Programs\CC Tunnel\resources\` 下，右键 → 属性 → 数字签名：
+   - `vendor\openssh\cctun-sshd.exe`（官方的 `sshd.exe` 改了名）、`sshd-session.exe`、`ssh-keygen.exe` 和 `vendor\pwsh\pwsh.exe` 是官方发布的 OpenSSH 与 PowerShell 7，签名为 Microsoft Corporation；
+   - `cctun\node.exe` 签名为 OpenJS Foundation；
+   - `CC Tunnel.exe` 没有签名，核对安装包的 `SHA256SUMS`。
 3. 只为核对过的文件设置例外。Windows 安全中心在“病毒和威胁防护 → 管理设置 → 排除项”里添加文件；其他安全软件一般叫“信任区”或“白名单”。已被隔离的文件从隔离区恢复，或重新安装。
 4. 不要关闭杀毒软件，也不要排除整个磁盘。有的安全软件按文件内容记住例外，升级后可能要重新放行。
 

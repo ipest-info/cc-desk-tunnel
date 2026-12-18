@@ -7,7 +7,7 @@ import {
   PROTOCOL_HISTORY,
   PROTOCOL_VERSION,
   projectOf,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { upgradeService } from '../../desktop/electron/service-upgrade.mjs';
 import { failureWhat, wantsFingerprint } from '../../desktop/electron/connect-errors.mjs';
 import { certificateMatches } from '../../desktop/electron/proxy-bridge.mjs';
@@ -52,14 +52,14 @@ import { quotaName } from '../../desktop/src/quota.ts';
 
 const help = () => t('cli:help.main');
 
-// The help written for programs and other agents (`ccdt help agents`).
+// The help written for programs and other agents (`cctun help agents`).
 export const agentHelp = () => t('cli:help.agents');
 
 const say = (text) => process.stderr.write(`${text}\n`);
-// `CCDT_LOG` names a file for what the connection did, for finding out why it failed.
+// `CCTUN_LOG` names a file for what the connection did, for finding out why it failed.
 const log = (line) => {
-  if (process.env.CCDT_LOG)
-    appendFileSync(process.env.CCDT_LOG, `${new Date().toISOString()} ${line}\n`);
+  if (process.env.CCTUN_LOG)
+    appendFileSync(process.env.CCTUN_LOG, `${new Date().toISOString()} ${line}\n`);
 };
 const dim = (text) => (process.stderr.isTTY ? `\x1b[2m${text}\x1b[0m` : text);
 const notice = (text) => (process.stderr.isTTY ? `\x1b[33m${text}\x1b[0m` : text);
@@ -89,7 +89,7 @@ const when = (time) => {
   const day = new Intl.DateTimeFormat(t('common:locale'), { month: 'short', day: 'numeric' });
   return `${day.format(date)} ${clock}`;
 };
-// Who is using the session now: a terminal of ccdt, which reports what its CLI is doing, or a run started from the
+// Who is using the session now: a terminal of cctun, which reports what its CLI is doing, or a run started from the
 // desktop client.
 const using = (run) =>
   run.surface !== 'terminal'
@@ -146,7 +146,7 @@ async function readLine(prompt, text = '') {
 // What a service is called here: the desktop client's name for the connection to it, else its host.
 const called = (server, names) => names.get(serviceKey(server.url)) ?? hostOf(server.url);
 // The service that ran this command through the execution channel, if any.
-const callerService = (env = process.env) => env.CC_DESK_TUNNEL_SERVICE?.trim() || undefined;
+const callerService = (env = process.env) => env.CC_TUNNEL_SERVICE?.trim() || undefined;
 
 // Resolves `--server <name>` to one signed-in service, or fails with why.
 function findServer(config, wanted, names = config.names()) {
@@ -176,7 +176,7 @@ function serverLines(config, names) {
 }
 
 // The service a command goes to: the one `--server` names, one chosen with -s, else the service that ran this
-// command (`CC_DESK_TUNNEL_SERVICE`; fails if ccdt is not signed in to it), else the one connected to last. It is
+// command (`CC_TUNNEL_SERVICE`; fails if cctun is not signed in to it), else the one connected to last. It is
 // chosen once and kept in `values`, for connecting again after a lost connection to go back to it.
 export async function target(config, values, env = process.env) {
   if (!config.servers.length) {
@@ -217,25 +217,25 @@ export async function target(config, values, env = process.env) {
 // The token, as a promise: reading it back from the system's store takes a while (half a second through DPAPI on
 // Windows), which the connection to the service is made in. A service with no token kept is told at once.
 function credentials(server) {
-  if (process.env.CCDT_TOKEN) return Promise.resolve(process.env.CCDT_TOKEN);
+  if (process.env.CCTUN_TOKEN) return Promise.resolve(process.env.CCTUN_TOKEN);
   if (!server.token) throw new Error(t('cli:server.noToken'));
   const token = revealLater(server.url, server.token).then((token) => {
     if (!token) throw new Error(t('cli:server.noToken'));
     return token;
   });
-  // Told by whoever waits on it; meanwhile a failure is no unhandled rejection, which would end ccdt.
+  // Told by whoever waits on it; meanwhile a failure is no unhandled rejection, which would end cctun.
   token.catch(() => {});
   return token;
 }
 
-// Where `ccdt online` of this computer says it is online, and for which service.
+// Where `cctun online` of this computer says it is online, and for which service.
 const onlinePath = (config) => join(config.paths.cli, 'online.json');
 // Whether another program of this computer carries its commands for the service at `url`: a desktop client
-// connected to it, or else `ccdt online`. One execution channel serves them all.
+// connected to it, or else `cctun online`. One execution channel serves them all.
 const carriedHere = (config, url) =>
   desktopCarries(config.paths.desktop, url) || onlineAt(onlinePath(config), url);
 // A service connected to becomes the one used when none is named, unless this command came from a service through
-// the execution channel (`CC_DESK_TUNNEL_SERVICE`), in which case the user's default server stays untouched. The
+// the execution channel (`CC_TUNNEL_SERVICE`), in which case the user's default server stays untouched. The
 // connection opens an execution channel for Claude's commands as `tunnel` says, or a function of the service's
 // address says; by default it does unless another program of this computer carries them already (`carriedHere`).
 async function signIn(
@@ -268,7 +268,7 @@ async function signIn(
   return service;
 }
 
-// `ccdt server`: the services signed in to; the one chosen is connected to when none is named.
+// `cctun server`: the services signed in to; the one chosen is connected to when none is named.
 async function chooseServer(config, values) {
   const names = config.names();
   const { servers, lines } = serverLines(config, names);
@@ -351,9 +351,9 @@ async function login(config, values, url) {
   }
   const token = values['token-stdin']
     ? await readSecret('')
-    : process.env.CCDT_TOKEN || (await readSecret(t('cli:login.token')));
+    : process.env.CCTUN_TOKEN || (await readSecret(t('cli:login.token')));
   // A token the desktop client is connected with right now has been checked: connecting again only to check it
-  // would hold up the terminal it is handed over for (see the desktop's ccdt.mjs).
+  // would hold up the terminal it is handed over for (see the desktop's cctun.mjs).
   if (values['no-verify']) say(t('cli:login.done', { url: server.url }));
   else {
     const verify = async () => {
@@ -394,16 +394,16 @@ async function login(config, values, url) {
 
 const older = (a, b) => a.localeCompare(b, undefined, { numeric: true }) < 0;
 
-// The protocol a release of this number speaks, as far as the history this ccdt was built with knows it.
+// The protocol a release of this number speaks, as far as the history this cctun was built with knows it.
 const releaseProtocol = (release) =>
   Object.entries(PROTOCOL_HISTORY).findLast(([from]) => !older(release, from))?.[1];
 // A release with the protocol it speaks, where that is known: services say theirs when they refuse a version.
 const speaks = (release, protocol) =>
   protocol === undefined ? release : t('cli:mismatch.release', { version: release, protocol });
 
-// The service first, the way the desktop client upgrades it: it fetches its newest release and restarts. Then ccdt
-// becomes the release of the service, which is what it can speak to: newer, or older where ccdt was ahead of it.
-// The ccdt the desktop client carries is updated with the client, which offers the service's release when it connects.
+// The service first, the way the desktop client upgrades it: it fetches its newest release and restarts. Then cctun
+// becomes the release of the service, which is what it can speak to: newer, or older where cctun was ahead of it.
+// The cctun the desktop client carries is updated with the client, which offers the service's release when it connects.
 // The client upgrades itself on Windows; elsewhere it is downloaded again.
 const DESKTOP_UPGRADE = (next) =>
   process.platform === 'win32'
@@ -426,7 +426,7 @@ async function upgrade(config, values) {
     refused = error;
   }
   let next = current;
-  // A service newer than ccdt is not asked: this ccdt cannot tell which protocol it speaks.
+  // A service newer than cctun is not asked: this cctun cannot tell which protocol it speaks.
   if (!older(version, current)) {
     say(dim(t('cli:upgrade.checking', { version: current })));
     let installing = false;
@@ -528,15 +528,15 @@ async function check(config, values) {
   return 0;
 }
 
-// The settings ccdt keeps in its own configuration.
-const ownSetting = (name) => /^(ccdt|connection)\./.test(name ?? '');
+// The settings cctun keeps in its own configuration.
+const ownSetting = (name) => /^(cctun|connection)\./.test(name ?? '');
 
-// `ccdt config`: every setting with its value; with a name, that one; with a value too, sets it. In a terminal and
+// `cctun config`: every setting with its value; with a name, that one; with a value too, sets it. In a terminal and
 // without a name the list is gone through with the arrow keys, each value chosen or typed there.
 async function configure(config, values, [name, ...words]) {
   let service;
   let remote = {};
-  // ccdt's own settings need no service; the others are read from it.
+  // cctun's own settings need no service; the others are read from it.
   if (!ownSetting(name))
     try {
       // Settings are no reason to log in: without a service only this computer's are shown.
@@ -642,7 +642,7 @@ async function configure(config, values, [name, ...words]) {
   }
 }
 
-// One setting, for `ccdt config <name>`: its value, what it does and what it can be.
+// One setting, for `cctun config <name>`: its value, what it does and what it can be.
 function described(entry) {
   const options = choices(entry);
   return [
@@ -716,7 +716,7 @@ function usage(summary, device) {
 }
 
 // Shows the session's terminal until it ends, taking it up again after the connection is lost. Closing the window
-// ends it too, as it would a local CLI. Taken or ended from elsewhere, it is no longer shown and ccdt stays on
+// ends it too, as it would a local CLI. Taken or ended from elsewhere, it is no longer shown and cctun stays on
 // (`standby`): signed in, carrying this computer's commands where nothing else does, until the user opens the session
 // again, picks another or quits.
 async function show(config, values, service, session, fresh) {
@@ -740,7 +740,7 @@ async function show(config, values, service, session, fresh) {
   process.once('SIGHUP', close);
   process.once('SIGTERM', close);
   for (const stream of [process.stdin, process.stdout]) stream.on('error', close);
-  // A title of ccdt's own, with the service's name in front where it has one.
+  // A title of cctun's own, with the service's name in front where it has one.
   const named = (title) => (service.identity ? `${service.identity.name} · ${title}` : title);
   const introduce = (fresh) => {
     const project = projectOf(service.projects, session.device?.id, session.projectPath);
@@ -763,7 +763,7 @@ async function show(config, values, service, session, fresh) {
   };
   introduce(fresh);
   if (newer(service.update)) say(notice(newer(service.update)));
-  // A terminal of ccdt is taken over; a run from the desktop client has to finish first.
+  // A terminal of cctun is taken over; a run from the desktop client has to finish first.
   if (busy(service, session)) {
     await service.close();
     say(t('cli:open.busy'));
@@ -784,7 +784,7 @@ async function show(config, values, service, session, fresh) {
     clearInterval(looking);
   }
   async function showing() {
-    // Why the session is not shown here, while ccdt stands by.
+    // Why the session is not shown here, while cctun stands by.
     let away;
     // Opened again from standing by: a terminal the service will not open (out of room, say) is a reason to stand by.
     let again = false;
@@ -808,8 +808,8 @@ async function show(config, values, service, session, fresh) {
             await service.channel();
           }
         unwatch = service.tunnel ? undefined : shared(service);
-        // Standing by, the window is ccdt's again, no longer named as Claude Code named it.
-        if (away && process.stdout.isTTY) process.stdout.write(`\x1b]0;${named('ccdt')}\x07`);
+        // Standing by, the window is cctun's again, no longer named as Claude Code named it.
+        if (away && process.stdout.isTTY) process.stdout.write(`\x1b]0;${named('cctun')}\x07`);
         const opening = !away && open;
         if (!away) open = false;
         result = away
@@ -833,7 +833,7 @@ async function show(config, values, service, session, fresh) {
           away = failureText(error);
           continue;
         }
-        // Nothing to show, such as a terminal the service would not open: the connection is let go, for ccdt to end.
+        // Nothing to show, such as a terminal the service would not open: the connection is let go, for cctun to end.
         await service.close().catch(() => {});
         throw error;
       }
@@ -863,7 +863,7 @@ async function show(config, values, service, session, fresh) {
         continue;
       }
       log(`Terminal shown no longer: ${result.how}.`);
-      // Ended here, by Claude Code's own /exit: ccdt ends with it, as the CLI would.
+      // Ended here, by Claude Code's own /exit: cctun ends with it, as the CLI would.
       if (result.how === 'exited' && !result.by) {
         await service.close();
         say(dim(t('cli:open.ended')));
@@ -905,7 +905,7 @@ async function show(config, values, service, session, fresh) {
   }
 }
 
-// A run from the desktop client, the browser or an agent holds the session; a terminal of ccdt is taken over.
+// A run from the desktop client, the browser or an agent holds the session; a terminal of cctun is taken over.
 function busy(service, session) {
   const run = service.sessions.get(session.id)?.activeRun;
   return !!run && run.surface !== 'terminal';
@@ -936,7 +936,7 @@ async function pickSession(service, values, options) {
   return chosen === undefined ? undefined : sessions[chosen];
 }
 
-// Commands reach this computer by another program (the desktop client or `ccdt online`) while it is there. Where
+// Commands reach this computer by another program (the desktop client or `cctun online`) while it is there. Where
 // they have not for a few seconds, the connection is let go (`handover`), to be signed in again with a channel of
 // its own.
 function shared(service) {
@@ -985,11 +985,11 @@ const AGENT_COMMANDS = {
   unmute,
 };
 
-// What the commands for programs need of ccdt: a quiet sign-in, and this computer's execution channel kept for a run
+// What the commands for programs need of cctun: a quiet sign-in, and this computer's execution channel kept for a run
 // on it while they wait.
 function agentContext(config, values) {
   const here = process.cwd();
-  // Every connection made, let go of when the command ends however it ends: one left open keeps ccdt running.
+  // Every connection made, let go of when the command ends however it ends: one left open keeps cctun running.
   const made = new Set();
   const deviceId = config.device();
   const online = () => !!values.server && carriedHere(config, values.server);
@@ -1067,7 +1067,7 @@ async function commandFor(context, values, command, rest) {
   return await AGENT_COMMANDS[command](context, values, ref);
 }
 
-// Recognizes `ccdt mcp …` and `ccdt --server <name> mcp …` before top-level `parseArgs`, so `mcp`'s own flags
+// Recognizes `cctun mcp …` and `cctun --server <name> mcp …` before top-level `parseArgs`, so `mcp`'s own flags
 // (such as `-t`, `-e`, `-H`, `--cwd`, `--all-services`, `--json` and anything after `--`) pass through untouched.
 export function extractMcp(argv) {
   let server;
@@ -1087,7 +1087,7 @@ export function extractMcp(argv) {
   return undefined;
 }
 
-// The service `ccdt mcp` opens and closes entries for: the one that runs the command here, else the current one; how
+// The service `cctun mcp` opens and closes entries for: the one that runs the command here, else the current one; how
 // `--server <name>` is resolved against signed-in services; and the other services this computer signs in to.
 function mcpService(config, server) {
   return {
@@ -1110,7 +1110,7 @@ function mcpService(config, server) {
 export async function main(argv) {
   const config = new Config();
   useLanguage(config.language);
-  // `ccdt mcp` parses its own flags (such as `-t`, `-e`, `-H`, `--cwd` and anything after `--`) so
+  // `cctun mcp` parses its own flags (such as `-t`, `-e`, `-H`, `--cwd` and anything after `--`) so
   // upstream command arguments like `npx -y` are never swallowed by top-level `parseArgs`.
   const mcp = extractMcp(argv);
   if (mcp) {
@@ -1173,7 +1173,7 @@ export async function main(argv) {
   let service;
   try {
     if (values.help) return (say(values.print ? agentHelp() : help()), 0);
-    if (values.version) return (process.stdout.write(`ccdt ${version}\n`), 0);
+    if (values.version) return (process.stdout.write(`cctun ${version}\n`), 0);
     // With -p every word is the task, whatever command it happens to name.
     if (values.print) return await agentCommand(config, values, command, rest);
     if (command === 'help') return (say(rest[0] === 'agents' ? agentHelp() : help()), 0);
@@ -1214,13 +1214,13 @@ export async function main(argv) {
     if (command === 'online') {
       let ended;
       const stop = new Promise((resolve) => (ended = resolve));
-      // A terminal closed ends ccdt as it would any program; started with nohup it is not told.
+      // A terminal closed ends cctun as it would any program; started with nohup it is not told.
       for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => ended());
       // While it carries this computer's commands it offers the user's forwards too, as the desktop client would,
       // and offers them again when they change.
       let latest;
       const unwatch = watchForwards(config.paths.desktop, () => latest?.bridge.offerForwards());
-      // Resident MCP hub owned by `ccdt online` for its entire run (borrowed by each bridge so reconnects never
+      // Resident MCP hub owned by `cctun online` for its entire run (borrowed by each bridge so reconnects never
       // tear down stateful upstreams).
       let mcpLease = null;
       let stoppingMcp = false;
@@ -1241,7 +1241,7 @@ export async function main(argv) {
         mcpLease = null;
         await lease?.release();
       };
-      // Resident background service holder owned by `ccdt online` across reconnects and stopped on exit.
+      // Resident background service holder owned by `cctun online` across reconnects and stopped on exit.
       let bgManager = null;
       const allowBgStart = () => {
         try {
@@ -1450,14 +1450,14 @@ export async function main(argv) {
     await service?.close().catch(() => {});
     say(failureText(error));
     if (error.exit !== undefined && error.code !== 'version_mismatch') return error.exit;
-    // ccdt speaks the protocol of its own release, as the desktop client does. In a terminal it offers to become the
-    // release of the service, or to upgrade the service first where ccdt is ahead of it.
+    // cctun speaks the protocol of its own release, as the desktop client does. In a terminal it offers to become the
+    // release of the service, or to upgrade the service first where cctun is ahead of it.
     if (error.code === 'version_mismatch' && error.service) {
       const mine = speaks(version, PROTOCOL_VERSION);
       const theirs = speaks(error.service, error.protocol);
       // The same number with protocols apart: one side was built from source between two releases, and carries the
       // number of the last one, so switching to that release changes nothing on its side. The side whose protocol
-      // is not the release's is the one built; where the service does not say its own, it is when ccdt's is.
+      // is not the release's is the one built; where the service does not say its own, it is when cctun's is.
       if (error.service === version) {
         const release = releaseProtocol(version);
         const built =

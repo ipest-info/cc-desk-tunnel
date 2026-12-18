@@ -11,7 +11,7 @@ const invoke = (...args) =>
     );
   });
 contextBridge.exposeInMainWorld('desktop', {
-  dev: process.argv.includes('--cc-desk-tunnel-dev'),
+  dev: process.argv.includes('--cc-tunnel-dev'),
   platform: process.platform,
   // Read once, before the page draws: see `boot` in main.cjs.
   boot: ipcRenderer.sendSync('boot'),
@@ -173,7 +173,7 @@ contextBridge.exposeInMainWorld('desktop', {
   upgradeService: (config) => invoke('service:upgrade', config),
   openRoxy: () => invoke('workspace:roxy'),
   roxyLocal: (input) => invoke('workspace:roxy-local', input),
-  openInCcdt: (request) => invoke('ccdt:open', request),
+  openInCctun: (request) => invoke('cctun:open', request),
   onServiceUpgrade: (callback) => {
     const listener = (_event, update) => callback(update);
     ipcRenderer.on('service:upgrade-progress', listener);

@@ -1,7 +1,7 @@
-import type { T } from '@cc-desk-tunnel/i18n';
-import type { DeviceShell, NativeSettings } from '@cc-desk-tunnel/protocol';
+import type { T } from '@cc-tunnel/i18n';
+import type { DeviceShell, NativeSettings } from '@cc-tunnel/protocol';
 
-// Settings described once for every client that shows them: the desktop and browser pages, and ccdt in a terminal.
+// Settings described once for every client that shows them: the desktop and browser pages, and cctun in a terminal.
 // Nothing here draws; each client shows the same choices with the same words in its own way, in its language: what
 // says them takes the client's `t` (catalog namespace `settings`). A detail is one short
 // line; what takes more words, and how settings work together, is in the help, at the place `help` names

@@ -1,6 +1,6 @@
 import { spawn as spawnPty } from 'node-pty';
 import type { IPty } from 'node-pty';
-import type { Session, TerminalActivity } from '@cc-desk-tunnel/protocol';
+import type { Session, TerminalActivity } from '@cc-tunnel/protocol';
 import type { ClaudeOptions } from './claude.ts';
 import { cliDefaults, givenTitle, sshPath } from './claude.ts';
 import { sessionPrompt } from './session-prompt.ts';

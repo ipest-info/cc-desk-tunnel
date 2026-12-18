@@ -1,6 +1,6 @@
 import { createContext } from 'react';
-import { hostPath, isWindowsPath, platformOf } from '@cc-desk-tunnel/protocol';
-import type { DevicePlatform } from '@cc-desk-tunnel/protocol';
+import { hostPath, isWindowsPath, platformOf } from '@cc-tunnel/protocol';
+import type { DevicePlatform } from '@cc-tunnel/protocol';
 import type { T } from './i18n.ts';
 
 // Where the links of a conversation lead from: the session's project folder, whether this window can open what

@@ -1,4 +1,4 @@
-import type { PermissionMode } from '@cc-desk-tunnel/protocol';
+import type { PermissionMode } from '@cc-tunnel/protocol';
 import type { T } from './i18n.ts';
 
 // The names of Claude Code's modes as the mode menu shows them, and what each asks the user for.

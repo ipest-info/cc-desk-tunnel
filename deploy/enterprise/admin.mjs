@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { zipSync } from 'fflate';
+import { roxyFiles } from './client-guides/roxy-files.mjs';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -54,61 +56,30 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
     ['/admin.js', 'admin.js', 'text/javascript'],
     ['/usage.js', 'usage.js', 'text/javascript'],
     ['/admin.css', 'admin.css', 'text/css'],
-    [
-      '/client-guides/roxy/README.md',
-      'client-guides/roxy/README.md',
-      'text/markdown',
-      'ccdt-roxy-guide.md',
-    ],
-    [
-      '/client-guides/roxy/README.en.md',
-      'client-guides/roxy/README.en.md',
-      'text/markdown',
-      'ccdt-roxy-guide.en.md',
-    ],
-    [
-      '/client-guides/roxy/THIRD-PARTY-NOTICE.md',
-      'client-guides/roxy/THIRD-PARTY-NOTICE.md',
-      'text/markdown',
-      'roxy-third-party-notice.md',
-    ],
-    [
-      '/client-guides/roxy/macos/roxy-claude-auth.sh',
-      'client-guides/roxy/macos/roxy-claude-auth.sh',
-      'text/plain',
-      'roxy-claude-auth.sh',
-    ],
-    [
-      '/client-guides/roxy/windows/roxy-claude-auth.ps1',
-      'client-guides/roxy/windows/roxy-claude-auth.ps1',
-      'text/plain',
-      'roxy-claude-auth.ps1',
-    ],
-    [
-      '/client-guides/roxy/shared/roxy-api-runner.mjs',
-      'client-guides/roxy/shared/roxy-api-runner.mjs',
-      'text/javascript',
-      'roxy-api-runner.mjs',
-    ],
-    [
-      '/client-guides/roxy/shared/roxy-cjk-shield/manifest.json',
-      'client-guides/roxy/shared/roxy-cjk-shield/manifest.json',
-      'application/json',
-      'roxy-cjk-shield-manifest.json',
-    ],
-    [
-      '/client-guides/roxy/shared/roxy-cjk-shield/shield.js',
-      'client-guides/roxy/shared/roxy-cjk-shield/shield.js',
-      'text/javascript',
-      'roxy-cjk-shield.js',
-    ],
   ];
   const assets = new Map(
-    assetFiles.map(([path, name, type, download]) => [
+    assetFiles.map(([path, name, type]) => [
       path,
-      { type, download, body: readFileSync(new URL(name, import.meta.url)) },
+      { type: `${type}; charset=utf-8`, body: readFileSync(new URL(name, import.meta.url)) },
     ]),
   );
+  // Only the fixed, public toolkit files belong in the download, never local configuration.
+  const bundle = {};
+  for (const name of roxyFiles) {
+    const path = `roxy/${name}`;
+    const body = readFileSync(new URL(`client-guides/${path}`, import.meta.url));
+    bundle[path] = body;
+    assets.set(`/client-guides/${path}`, {
+      type: name.endsWith('.md') ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8',
+      download: name.split('/').at(-1),
+      body,
+    });
+  }
+  assets.set('/client-guides/roxy.zip', {
+    type: 'application/zip',
+    download: 'cctun-roxy.zip',
+    body: zipSync(bundle),
+  });
   let busy = false;
   let closing = false;
   const server = https ? createHttpsServer(https.tls) : createServer();
@@ -139,9 +110,9 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
     if (req.headers.host !== host) return reply(403);
     const asset = assets.get(req.url === '/?expired' ? '/' : req.url);
     if (req.method === 'GET' && asset) {
-      const headers = { 'Content-Type': `${asset.type}; charset=utf-8` };
+      const headers = { 'Content-Type': asset.type };
       if (asset.download)
-        headers['Content-Disposition'] = `attachment; filename=\"${asset.download}\"`;
+        headers['Content-Disposition'] = `attachment; filename="${asset.download}"`;
       res.writeHead(200, headers);
       return res.end(asset.body);
     }

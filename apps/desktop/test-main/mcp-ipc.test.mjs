@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createI18n } from '@cc-desk-tunnel/i18n';
+import { createI18n } from '@cc-tunnel/i18n';
 import { createMcpFailureTracker, createMcpIpc } from '../electron/mcp-ipc.mjs';
 import { mcpFile, saveMcpServer } from '../electron/mcp-config.mjs';
 import { McpHub } from '../electron/mcp-hub.mjs';
@@ -12,7 +12,7 @@ import { McpHub } from '../electron/mcp-hub.mjs';
 const SERVICE = 'wss://one.example.com/';
 
 function makeBase() {
-  return mkdtempSync(join(tmpdir(), 'ccdt-mcp-ipc-'));
+  return mkdtempSync(join(tmpdir(), 'cctun-mcp-ipc-'));
 }
 
 function waitFor(predicate, { timeoutMs = 4000, intervalMs = 25 } = {}) {
@@ -305,7 +305,7 @@ test('createMcpIpc notifies on external mcp.json edits and syncs a real McpHub',
     // Load starts directory watch and hub subscription.
     assert.deepEqual(ipc.load(SERVICE).servers, []);
 
-    // External edit (simulating `ccdt mcp add`) triggers reload and change notification.
+    // External edit (simulating `cctun mcp add`) triggers reload and change notification.
     saveMcpServer(base, 'ext', { type: 'stdio', command: 'node', args: ['-v'] });
     await waitFor(() => changes > 0 && ipc.load(SERVICE).servers.some((s) => s.name === 'ext'));
 

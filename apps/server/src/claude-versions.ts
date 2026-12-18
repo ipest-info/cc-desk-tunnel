@@ -11,8 +11,8 @@ import {
 import { rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
-import type { ClaudeUses, ClaudeVersions as VersionsState } from '@cc-desk-tunnel/protocol';
+import { phrase, type Words } from '@cc-tunnel/i18n';
+import type { ClaudeUses, ClaudeVersions as VersionsState } from '@cc-tunnel/protocol';
 import { DomainError, wordsOf } from './errors.ts';
 
 const run = promisify(execFile);

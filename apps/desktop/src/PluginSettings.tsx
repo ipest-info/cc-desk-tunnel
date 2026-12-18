@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, RefreshCw, Trash2 } from 'lucide-react';
-import { pluginEvents } from '@cc-desk-tunnel/protocol';
+import { pluginEvents } from '@cc-tunnel/protocol';
 import type {
   Plugin,
   PluginEvent,
   PluginOption,
   PluginRun,
   PluginValue,
-} from '@cc-desk-tunnel/protocol';
-import { wordsText } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { wordsText } from '@cc-tunnel/i18n';
 import type { ProxyClient } from './client.ts';
 import { localeOf, type T, useT } from './i18n.ts';
 import { IconButton, Page, Row, SettingText, Switch } from './ui.tsx';

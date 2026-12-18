@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, KeyRound, Trash2 } from 'lucide-react';
-import type { AccountState } from '@cc-desk-tunnel/protocol';
+import type { AccountState } from '@cc-tunnel/protocol';
 import { type T, useT } from './i18n.ts';
 import type { ProxyClient } from './client.ts';
 import { Row } from './ui.tsx';

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 
 // One turn of hundreds of steps, as a long agent run leaves behind: opening it must stay quick in both views, and
 // typing in the message box must not wait on the steps.

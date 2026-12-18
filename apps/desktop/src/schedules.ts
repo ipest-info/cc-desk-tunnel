@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { effortSchema } from '@cc-desk-tunnel/protocol';
-import type { Effort, TerminalActivity } from '@cc-desk-tunnel/protocol';
+import { effortSchema } from '@cc-tunnel/protocol';
+import type { Effort, TerminalActivity } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import type { T } from './i18n.ts';
 
@@ -195,7 +195,7 @@ export function stamp(time: number) {
 // Why a terminal does not take a message yet (see `sendToTerminal` of the service): its CLI waits on the user, has
 // something typed or another screen up, or the terminal closed.
 const TERMINAL_NOT_NOW = new Set(['terminal_waiting', 'terminal_unready', 'terminal_inactive']);
-// A due task's message to a session open in a terminal of ccdt, typed there as the user would, once its CLI is at
+// A due task's message to a session open in a terminal of cctun, typed there as the user would, once its CLI is at
 // rest at its prompt. False while it is not, to be tried again on the next tick: at the prompt, or as a message to
 // the session once the terminal is closed.
 export async function typeIntoTerminal(

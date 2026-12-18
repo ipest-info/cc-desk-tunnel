@@ -1,6 +1,6 @@
 import { execFile, execFileSync } from 'node:child_process';
 
-const SERVICE = 'CC Desk Tunnel CLI';
+const SERVICE = 'CC Tunnel CLI';
 // A store that waits on something, such as a dialog to unlock it, is given up after a while.
 const run = (file, args, input) =>
   execFileSync(file, args, {
@@ -10,7 +10,7 @@ const run = (file, args, input) =>
     timeout: 15000,
     stdio: ['pipe', 'pipe', 'ignore'],
   });
-// The same, leaving ccdt free meanwhile: the connection to the service is made while the token is read.
+// The same, leaving cctun free meanwhile: the connection to the service is made while the token is read.
 const runLater = (file, args, input) =>
   new Promise((resolve, reject) => {
     const child = execFile(
@@ -52,7 +52,7 @@ const dpapi = (method, value) => {
 // keychain on macOS, the Secret Service (GNOME Keyring, KWallet) on Linux. A store that is there may not work: the
 // Secret Service needs a desktop session, which a server reached over SSH does not have, and the keychain may be
 // locked to a login over SSH. Then, as where there is no store, the token is kept in the settings file, which only
-// this account can read; `CCDT_TOKEN` avoids keeping it at all.
+// this account can read; `CCTUN_TOKEN` avoids keeping it at all.
 export function protect(server, token, platform = process.platform) {
   try {
     const kept = store(server, token, platform);
@@ -102,7 +102,7 @@ export function reveal(server, kept) {
   return undefined;
 }
 
-// `reveal`, without holding ccdt up while the system's store answers.
+// `reveal`, without holding cctun up while the system's store answers.
 export async function revealLater(server, kept) {
   if (!kept) return undefined;
   if (kept.store === 'file') return kept.data;

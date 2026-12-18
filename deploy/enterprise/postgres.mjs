@@ -41,7 +41,7 @@ export async function connectDatabase(root) {
     max: 6,
     connectionTimeoutMillis: 5000,
     statement_timeout: 15000,
-    application_name: 'ccdt-admin',
+    application_name: 'cctun-admin',
   });
   pool.on('error', () => console.error('PostgreSQL 连接中断。'));
   return {
@@ -79,29 +79,29 @@ export async function transaction(pool, fn) {
 export async function schema(db, domain) {
   await db.transaction(async (tx) => {
     await tx.query('SELECT pg_advisory_xact_lock(17890, 1)');
-    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_console (
+    await tx.query(`CREATE TABLE IF NOT EXISTS cctun_console (
       singleton BOOLEAN PRIMARY KEY CHECK(singleton), domain TEXT NOT NULL, migrated BOOLEAN NOT NULL DEFAULT false)`);
     await tx.query(
-      'INSERT INTO ccdt_console(singleton,domain) VALUES(true,$1) ON CONFLICT DO NOTHING',
+      'INSERT INTO cctun_console(singleton,domain) VALUES(true,$1) ON CONFLICT DO NOTHING',
       [domain],
     );
-    const { rows } = await tx.query('SELECT domain FROM ccdt_console');
+    const { rows } = await tx.query('SELECT domain FROM cctun_console');
     if (rows[0].domain !== domain) throw new Error('该数据库已绑定其他团队域名。');
-    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_accounts (
+    await tx.query(`CREATE TABLE IF NOT EXISTS cctun_accounts (
       name TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('employee','admin','auditor')),
       workspace TEXT UNIQUE, salt TEXT, hash BYTEA, invite TEXT, expires BIGINT,
       disabled INTEGER NOT NULL DEFAULT 0, generation INTEGER NOT NULL DEFAULT 0,
       CHECK(workspace IS NULL OR role='employee'))`);
-    await tx.query('ALTER TABLE ccdt_accounts DROP CONSTRAINT IF EXISTS ccdt_accounts_check');
-    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_grants (
-      workspace TEXT PRIMARY KEY, name TEXT NOT NULL REFERENCES ccdt_accounts(name))`);
+    await tx.query('ALTER TABLE cctun_accounts DROP CONSTRAINT IF EXISTS cctun_accounts_check');
+    await tx.query(`CREATE TABLE IF NOT EXISTS cctun_grants (
+      workspace TEXT PRIMARY KEY, name TEXT NOT NULL REFERENCES cctun_accounts(name))`);
     await tx.query(
-      `INSERT INTO ccdt_grants(workspace,name) SELECT workspace,name FROM ccdt_accounts WHERE workspace IS NOT NULL AND role='employee' ON CONFLICT DO NOTHING`,
+      `INSERT INTO cctun_grants(workspace,name) SELECT workspace,name FROM cctun_accounts WHERE workspace IS NOT NULL AND role='employee' ON CONFLICT DO NOTHING`,
     );
-    await tx.query('UPDATE ccdt_accounts SET workspace=NULL WHERE workspace IS NOT NULL');
-    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_budgets (
+    await tx.query('UPDATE cctun_accounts SET workspace=NULL WHERE workspace IS NOT NULL');
+    await tx.query(`CREATE TABLE IF NOT EXISTS cctun_budgets (
       id TEXT PRIMARY KEY, cents INTEGER, revision INTEGER NOT NULL)`);
-    await tx.query(`CREATE TABLE IF NOT EXISTS ccdt_audit (
+    await tx.query(`CREATE TABLE IF NOT EXISTS cctun_audit (
       seq BIGSERIAL PRIMARY KEY, time TEXT NOT NULL, actor TEXT NOT NULL, role TEXT NOT NULL,
       action TEXT NOT NULL, id TEXT NOT NULL, status TEXT NOT NULL)`);
   });
@@ -109,7 +109,7 @@ export async function schema(db, domain) {
 export async function checkLegacy(db, file) {
   if (
     existsSync(file + '.console.sqlite') &&
-    !(await db.query('SELECT migrated FROM ccdt_console')).rows[0]?.migrated
+    !(await db.query('SELECT migrated FROM cctun_console')).rows[0]?.migrated
   )
     throw new Error('检测到旧后台数据库，请先备份并使用 --migrate-sqlite 迁移。');
 }

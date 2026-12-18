@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { Modal } from './ui.tsx';
 import type { ExportOptions } from './exportSession.ts';

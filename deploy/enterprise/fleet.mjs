@@ -45,7 +45,7 @@ export function demoNodes(now) {
     lastPushAt: heartbeat ? now - heartbeat * 60000 : null,
     metrics: age
       ? {
-          format: heartbeat ? 'ccdt-heartbeat-v1' : 'ccdt-node-v1',
+          format: heartbeat ? 'cctun-heartbeat-v1' : 'cctun-node-v1',
           at: now - age * 60000,
           workspaces,
           sampled,
@@ -211,7 +211,7 @@ async function main([action, dir, ...args]) {
     throw new Error(usage);
   if (action === 'init-node') return console.log(initNode(dir, ...args));
   const sample = () =>
-    sampleNode(args[0], process.env.CCDT_WORKSPACE_ROOT ?? '/srv/ccdt-workspaces');
+    sampleNode(args[0], process.env.CCTUN_WORKSPACE_ROOT ?? '/srv/cctun-workspaces');
   if (action === 'push' || action === 'watch') {
     const controller = new AbortController();
     const stop = () => controller.abort();

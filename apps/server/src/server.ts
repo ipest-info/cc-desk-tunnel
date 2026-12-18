@@ -53,7 +53,7 @@ import {
   terminalControlSchema,
   webActivitySchema,
   webAuthSchema,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import type {
   AccountState,
   Workspace,
@@ -75,7 +75,7 @@ import type {
   ForwardOffer,
   McpOffer,
   TunnelCredentials,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import {
   runClaude,
   nativeContext,
@@ -91,7 +91,7 @@ import type { ClaudeOptions, ClaudeRun, PlanDecision, Unanswered } from './claud
 import { Countdowns } from './approval-countdown.ts';
 import { autoModeRules } from './auto-mode.ts';
 import { ClientReleases } from './client-release.ts';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
+import { phrase, type Words } from '@cc-tunnel/i18n';
 import { DomainError, said, wordsOf } from './errors.ts';
 import { MessageQueues } from './message-queue.ts';
 import { HistoryDelivery } from './history-delivery.ts';
@@ -742,7 +742,7 @@ export function createProxyServer(options: ServerOptions) {
     if (!peer.device) throw new DomainError('device_unknown', phrase('service:device.unknown'));
     return peer.device;
   }
-  // What goes to a window or ccdt names computers as the service calls them (see device-names.ts).
+  // What goes to a window or cctun names computers as the service calls them (see device-names.ts).
   const nameOut = (message: ServerMessage) =>
     namedMessage(message, (id) => store.deviceNames().get(id));
   // A connection by the computer it is from, as the service calls it; a browser's by what it said.
@@ -794,7 +794,7 @@ export function createProxyServer(options: ServerOptions) {
     const place = session.device ?? device!;
     const seat = seats.get(place.id);
     if (place.id === device?.id) {
-      // Any connection of this computer may carry its commands: `ccdt online` does for a terminal of ccdt.
+      // Any connection of this computer may carry its commands: `cctun online` does for a terminal of cctun.
       if (options.claude && !(seat?.door?.ready && seat.door.ssh))
         throw new DomainError('execution_offline', phrase('service:device.notReady'));
     } else if (!seat?.peers.size)
@@ -1496,7 +1496,7 @@ export function createProxyServer(options: ServerOptions) {
     if (!options.claude)
       throw new DomainError('native_unavailable', phrase('service:simulation.noTerminal'));
     const running = terminals.get(command.sessionId);
-    // A ccdt back from a lost connection shows its terminal again, and does not take the session up anew once it ended.
+    // A cctun back from a lost connection shows its terminal again, and does not take the session up anew once it ended.
     if (command.terminalId && running?.id !== command.terminalId)
       throw new DomainError('terminal_inactive', phrase('service:terminal.ended'));
     if (running?.process) return attachTerminal(peer, running, command);
@@ -2136,7 +2136,7 @@ export function createProxyServer(options: ServerOptions) {
   ) {
     requireChat();
     if (terminals.has(session.id))
-      throw new DomainError('native_busy', phrase('service:session.inCcdt'));
+      throw new DomainError('native_busy', phrase('service:session.inCctun'));
     if (updates?.installing && command.type !== 'run.continue')
       throw new DomainError('service_upgrading', phrase('service:update.upgrading'));
     if (command.type === 'session.compact' && !options.claude && origin !== 'queue')
@@ -2676,7 +2676,7 @@ export function createProxyServer(options: ServerOptions) {
         peer.subscriptions.add(session.id);
         broadcast({ type: 'session.updated', session });
         // A new session offers the account's models from the start, as Claude Code last gave them in any session;
-        // its first run reads them again. Without them a client that has seen no other session, such as ccdt serving
+        // its first run reads them again. Without them a client that has seen no other session, such as cctun serving
         // ACP, could offer only the default.
         const known = store.latestCapabilities();
         if (known) record(session.id, command.requestId, known);
@@ -2795,7 +2795,7 @@ export function createProxyServer(options: ServerOptions) {
         terminals.get(command.sessionId)!.continued.activity === 'idle'
       )
     )
-      throw new DomainError('native_busy', phrase('service:session.inCcdt'));
+      throw new DomainError('native_busy', phrase('service:session.inCctun'));
     switch (command.type) {
       case 'session.configure':
         broadcast({
@@ -3114,7 +3114,7 @@ export function createProxyServer(options: ServerOptions) {
       (other) => other.tunnel?.ssh && seat.door?.uses(other.tunnel) && peers.has(other),
     );
   }
-  // A computer's services may be held by more than one of its clients: `ccdt online` keeps those it started when
+  // A computer's services may be held by more than one of its clients: `cctun online` keeps those it started when
   // the desktop client takes the commands over. All of them are shown, the carrier's first where names repeat.
   function seatBg(seat: Seat): BgServiceSummary[] {
     const shown = new Map<string, BgServiceSummary>();
@@ -3709,8 +3709,8 @@ export function createProxyServer(options: ServerOptions) {
     return seat;
   }
   // The channel that carries a computer's commands: its desktop client's while one is there, for some of the
-  // computer's MCP servers (the built-in browser) are served by the desktop process alone and ccdt leaves the
-  // commands to it; otherwise the newest that is ready. `ccdt online` keeps a channel of its own for the background
+  // computer's MCP servers (the built-in browser) are served by the desktop process alone and cctun leaves the
+  // commands to it; otherwise the newest that is ready. `cctun online` keeps a channel of its own for the background
   // services it holds, and a reconnect may bring it back after the desktop's: it does not take the commands over.
   function carrierOf(seat: Seat) {
     const ready = [...seat.peers].filter((other) => other.tunnel?.ssh && peers.has(other));

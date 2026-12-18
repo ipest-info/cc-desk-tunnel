@@ -2,8 +2,8 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { replaceFile } from './replace-file.ts';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { nativeSettingsSchema } from '@cc-desk-tunnel/protocol';
-import type { NativeSettings } from '@cc-desk-tunnel/protocol';
+import { nativeSettingsSchema } from '@cc-tunnel/protocol';
+import type { NativeSettings } from '@cc-tunnel/protocol';
 
 // The official CLI's user settings file. The proxy edits only the keys in the protocol schema and keeps every
 // other key as it found it; a new CLI process reads the file when it starts, so changes apply from the next run.

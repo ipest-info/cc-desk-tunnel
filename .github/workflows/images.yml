@@ -62,7 +62,7 @@ jobs:
           context: .
           file: deploy/docker/Dockerfile
           load: true
-          tags: cc-desk-tunnel:local
+          tags: cc-tunnel:local
           cache-from: type=gha,scope=image-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=image-${{ matrix.arch }}
       - run: sudo bash deploy/test.sh

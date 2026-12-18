@@ -11,7 +11,7 @@ import type { TestContext } from 'node:test';
 import { WebSocket, WebSocketServer, createWebSocketStream } from 'ws';
 import ssh2 from 'ssh2';
 import type { SFTPWrapper } from 'ssh2';
-import { FILES_TARGET_ENV, PROTOCOL_VERSION, TUNNEL_CLOSE } from '@cc-desk-tunnel/protocol';
+import { FILES_TARGET_ENV, PROTOCOL_VERSION, TUNNEL_CLOSE } from '@cc-tunnel/protocol';
 import { createProxyServer } from '../src/server.ts';
 import { FileService, hostKey, sftpPath } from '../src/files.ts';
 import { take } from './fixtures/wait.ts';
@@ -29,7 +29,7 @@ const token = 'files-test-' + randomUUID();
 type Message = { type: string; [key: string]: unknown };
 
 async function fixture(t: TestContext, landlock = false, sftp: string[] | null = [sftpServer!]) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-files-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-files-'));
   const configDir = join(directory, 'home', '.claude');
   mkdirSync(configDir, { recursive: true });
   const server = createProxyServer({
@@ -261,7 +261,7 @@ test(
 // connection on it with it: the SFTP servers the connection started end all the same, whichever end closed it.
 for (const by of ['service', 'client'] as const)
   test(`the SFTP servers of a file connection end with it, closed by the ${by}`, async (t) => {
-    const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-files-'));
+    const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-files-'));
     const files = new FileService(directory, { sftpServer: null });
     const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' });
     await once(wss, 'listening');

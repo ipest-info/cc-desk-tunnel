@@ -1,4 +1,4 @@
-import { pseudoLanguage, resolveLanguage } from '@cc-desk-tunnel/i18n';
+import { pseudoLanguage, resolveLanguage } from '@cc-tunnel/i18n';
 import { i18n } from './i18n.ts';
 import { getPrefs, onPrefs } from './prefs.ts';
 

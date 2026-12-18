@@ -63,6 +63,15 @@ test('demo edits, applies and restores a single employee, including its proxy', 
     await expect(instructions).toHaveValue(/企业 API/);
     await expect(instructions).not.toHaveValue(/RoxyBrowser|alice|Office A/);
     await click('关闭', form);
+    // The probe's 404 from the root of api.anthropic.com is the success, and is said so.
+    await click('测试出网', card('alice'));
+    await expect(page.locator('#message')).toHaveText(
+      'alice · 出网正常 · api.anthropic.com 已响应。检测请求返回 HTTP 404 属正常。未验证 Claude 账号、模型或额度。',
+    );
+    await expect(card('alice').getByText('出网正常 · api.anthropic.com 已响应')).toHaveAttribute(
+      'title',
+      '检测请求返回 HTTP 404 属正常。未验证 Claude 账号、模型或额度。',
+    );
     await click('新增工作空间');
     await expect(form.getByLabel('节点端口')).toHaveValue('18003');
     await form.getByLabel('工作空间编号').fill('carol');
@@ -174,6 +183,10 @@ test('console invitations, personal workspace, read-only auditor and session rev
     await expect(colleague.locator('#client-dialog input').first()).toHaveValue(
       'wss://alice.ai.example.com/ws',
     );
+    await expect(colleague.locator('#client-dialog a[download]')).toHaveAttribute(
+      'href',
+      '/client-guides/roxy.zip',
+    );
     await button(colleague, '获取连接凭据').click();
     await expect(colleague.locator('#client-dialog input[type=password]')).toHaveValue('DEMO-ONLY');
     await button(colleague, '登录教程').click();
@@ -222,7 +235,7 @@ test('console invitations, personal workspace, read-only auditor and session rev
 });
 
 test('first administrator sets a password once and signs in after a reload', async ({ page }) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-admin-ui-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-admin-ui-'));
   const file = join(root, 'team.json');
   copyFileSync('deploy/enterprise/workspaces.example.json', file);
   const team = createTeam({ file, root, run: async () => [{ status: 'healthy' }] });
@@ -373,6 +386,9 @@ test('workspace proxy counts, guarded deletion, downloads and searchable help', 
     await expect(card('carol')).toContainText('1 个工作空间使用');
     await click('客户端下载');
     await expect(page.locator('#rows a[href*="/download/v"]')).toHaveCount(10);
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: '下载完整工具包 · ZIP' }).click();
+    expect((await download).suggestedFilename()).toBe('cctun-roxy.zip');
     await expect(page.getByRole('link', { name: 'RoxyBrowser 官方下载' })).toHaveAttribute(
       'href',
       'https://roxybrowser.com/zh/download',

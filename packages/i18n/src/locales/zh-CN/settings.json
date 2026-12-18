@@ -40,7 +40,7 @@
     "chat": "对话使用",
     "chatDetail": "客户端和浏览器里的会话",
     "terminal": "终端使用",
-    "terminalDetail": "ccdt 打开的终端会话",
+    "terminalDetail": "cctun 打开的终端会话",
     "bundledOption": "自带 {{version}}",
     "customOption": "自定义 {{version}}",
     "installed": "已安装 {{version}}",
@@ -100,7 +100,7 @@
     },
     "fileCheckpointingEnabled": {
       "title": "文件检查点",
-      "detail": "编辑前留快照，供 /rewind 撤回；只在 ccdt 里有用"
+      "detail": "编辑前留快照，供 /rewind 撤回；只在 cctun 里有用"
     },
     "alwaysThinkingEnabled": {
       "title": "思考",
@@ -121,7 +121,7 @@
     },
     "autoContinueAtUsageLimit": {
       "title": "额度用尽后自动继续",
-      "detail": "等额度重置后接着做；只在 ccdt 里有用"
+      "detail": "等额度重置后接着做；只在 cctun 里有用"
     },
     "switchModelsOnFlag": {
       "title": "触发安全拦截时换模型",
@@ -141,7 +141,7 @@
     },
     "askUserQuestionTimeout": {
       "title": "提问无人回答时",
-      "detail": "提问等多久后自己继续；只在 ccdt 里有用",
+      "detail": "提问等多久后自己继续；只在 cctun 里有用",
       "60s": "60 秒后继续",
       "5m": "5 分钟后继续",
       "10m": "10 分钟后继续",
@@ -187,7 +187,7 @@
       "behavior": "行为",
       "permissions": "权限"
     },
-    "intro": "服务器上 Claude Code 自己的设置，所有会话和 ccdt 共用，从下一次运行起生效。“默认”即不写入，由 CLI 决定。"
+    "intro": "服务器上 Claude Code 自己的设置，所有会话和 cctun 共用，从下一次运行起生效。“默认”即不写入，由 CLI 决定。"
   },
   "group": {
     "local": "本机",
@@ -255,7 +255,7 @@
     },
     "mcp": {
       "name": "MCP（这台电脑）",
-      "words": "MCP 工具 stdio Streamable HTTP SSE 本地 Playwright 浏览器 服务器 ccdt"
+      "words": "MCP 工具 stdio Streamable HTTP SSE 本地 Playwright 浏览器 服务器 cctun"
     },
     "browser": {
       "name": "内置浏览器",
@@ -263,7 +263,7 @@
     },
     "mcpBrowser": {
       "name": "各电脑 MCP",
-      "words": "MCP 工具 各台电脑 状态 本地 只读 ccdt"
+      "words": "MCP 工具 各台电脑 状态 本地 只读 cctun"
     },
     "notifications": {
       "name": "通知",
@@ -315,7 +315,7 @@
     },
     "identity": {
       "name": "设备名称",
-      "words": "服务端标识 名称 颜色 图标 头像 标识 区分 多个服务端 多开 容器 窗口 标题 ccdt 终端 标签页 设备名称 电脑 名字 别名 重命名 改名 主机名 Claude ssh"
+      "words": "服务端标识 名称 颜色 图标 头像 标识 区分 多个服务端 多开 容器 窗口 标题 cctun 终端 标签页 设备名称 电脑 名字 别名 重命名 改名 主机名 Claude ssh"
     }
   },
   "scope": {
@@ -325,7 +325,7 @@
     "thisDevice": "保存在服务端，只对这台电脑生效。"
   },
   "forwards": {
-    "scope": "保存在这台电脑，桌面客户端与 ccdt 共用；每个服务端各有一套。",
+    "scope": "保存在这台电脑，桌面客户端与 cctun 共用；每个服务端各有一套。",
     "intro": "让服务器上的程序（包括 Claude）经服务器的回环端口，访问这台电脑能到达的地址。",
     "switch": "端口转发",
     "switchDetail": "默认关闭；关闭时只保留执行通道。",
@@ -359,8 +359,8 @@
     }
   },
   "mcp": {
-    "scope": "保存在这台电脑，桌面客户端与 ccdt 共用。新加的只给这个服务端用。",
-    "intro": "改动立即生效。也可以用 ccdt mcp 管理，或让 Claude 代为添加。",
+    "scope": "保存在这台电脑，桌面客户端与 cctun 共用。新加的只给这个服务端用。",
+    "intro": "改动立即生效。也可以用 cctun mcp 管理，或让 Claude 代为添加。",
     "list": "已配置的 MCP",
     "empty": "还没有配置 MCP。",
     "configFile": "配置文件",
@@ -408,7 +408,7 @@
     "badEnvLine": "环境变量第 {{line}} 行格式有误，请按 KEY=VALUE 填写。",
     "badHeaderLine": "请求头第 {{line}} 行格式有误，请按“名称: 值”填写。",
     "readonlyScope": "各在线电脑上报的本地 MCP（只读）。",
-    "readonlyIntro": "在对应电脑的桌面客户端或用 ccdt mcp 管理，也可以让 Claude 代为添加。",
+    "readonlyIntro": "在对应电脑的桌面客户端或用 cctun mcp 管理，也可以让 Claude 代为添加。",
     "noComputers": "当前没有在线的电脑。",
     "deviceEmpty": "未配置 MCP。"
   },
@@ -759,7 +759,7 @@
     "upstream": "上游 HTTPS 地址",
     "upstreamHint": "已按当前连接填写；请核对反代机器可达的后端地址，避免填写新域名造成循环转发。",
     "name": "上游证书校验名",
-    "nameHint": "必须与上游证书 SAN 中的 DNS 名称一致；默认部署自签名为 cc-desk-tunnel.local。",
+    "nameHint": "必须与上游证书 SAN 中的 DNS 名称一致；默认部署自签名为 cc-tunnel.local。",
     "trustFile": "受信任 PEM 文件",
     "trustFileHint": "填反代机器上的文件路径。自签名使用证书本身；CA 签发的证书使用对应的根 CA 信任文件。",
     "prepare": "如何准备信任文件",
@@ -784,7 +784,7 @@
   },
   "identity": {
     "heading": "服务端",
-    "intro": "同时用着几个服务端时，用名称、颜色和图标区分它们：窗口左上角、顶部色条、窗口标题和 ccdt 终端的标签页都会显示。",
+    "intro": "同时用着几个服务端时，用名称、颜色和图标区分它们：窗口左上角、顶部色条、窗口标题和 cctun 终端的标签页都会显示。",
     "name": "名称",
     "namePlaceholder": "如：M2-开发",
     "color": "颜色",
@@ -808,7 +808,7 @@
   },
   "devices": {
     "heading": "电脑",
-    "intro": "给电脑起个好认的名字，各个窗口、ccdt 和 Claude 都用它。主机名照旧显示在旁边，Claude 连接它用的主机名不变。",
+    "intro": "给电脑起个好认的名字，各个窗口、cctun 和 Claude 都用它。主机名照旧显示在旁边，Claude 连接它用的主机名不变。",
     "thisComputer": "{{name}}（这台电脑）",
     "hostname": "主机名 {{name}}",
     "host": "Claude 用 {{host}} 连接",

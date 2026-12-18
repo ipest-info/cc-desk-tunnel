@@ -7,14 +7,14 @@ Linux 上的客户端与 Windows、macOS 上的是同一套界面和同一条连
 ## 安装
 
 ```sh
-sudo apt install ./CC-Desk-Tunnel-<版本>-linux-amd64.deb
+sudo apt install ./CC-Tunnel-<版本>-linux-amd64.deb
 ```
 
-安装包会带上 `openssh-client` 与 `openssh-sftp-server`，并推荐安装中文字体 `fonts-noto-cjk`（界面是中文的）。后者只是一个供 SFTP 使用的程序，不包含也不会启动 SSH 服务端，本机不会因此多出监听的端口。卸载用 `sudo apt remove cc-desk-tunnel`。
+安装包会带上 `openssh-client` 与 `openssh-sftp-server`，并推荐安装中文字体 `fonts-noto-cjk`（界面是中文的）。后者只是一个供 SFTP 使用的程序，不包含也不会启动 SSH 服务端，本机不会因此多出监听的端口。卸载用 `sudo apt remove cc-tunnel`。
 
 升级需要手动：到发布页下载新版本的安装包，用同一条命令再安装一次，设置会保留。两端版本要一致，不一致时登录页会提示去发布页下载。
 
-安装包自带终端客户端 `ccdt`，不用另外安装。应用每次启动时把 `~/.local/bin/ccdt` 链接到它自带的那份；`~/.local/bin` 不在 PATH 里时，在 shell 的配置文件（bash 为 `~/.bashrc`，zsh 为 `~/.zshrc`）里加一行带 `# ccdt` 标记的 PATH，只加一次。之后新开的终端窗口里就能运行 `ccdt`，它随安装包一起升级。已经单独安装过 `ccdt` 时，`~/.local/bin/ccdt` 改为指向自带的那份；它是你自己的文件、或链接到别处时不会被改动。卸载安装包后这个链接失效，删掉即可。
+安装包自带终端客户端 `cctun`，不用另外安装。应用每次启动时把 `~/.local/bin/cctun` 链接到它自带的那份；`~/.local/bin` 不在 PATH 里时，在 shell 的配置文件（bash 为 `~/.bashrc`，zsh 为 `~/.zshrc`）里加一行带 `# cctun` 标记的 PATH，只加一次。之后新开的终端窗口里就能运行 `cctun`，它随安装包一起升级。已经单独安装过 `cctun` 时，`~/.local/bin/cctun` 改为指向自带的那份；它是你自己的文件、或链接到别处时不会被改动。卸载安装包后这个链接失效，删掉即可。
 
 其他发行版没有安装包，可以[从源码运行](macos.md#从源码运行与打包)；需要系统里有 OpenSSH 的客户端和 sftp-server。
 

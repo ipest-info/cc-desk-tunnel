@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { phrase } from '@cc-desk-tunnel/i18n';
-import type { CredentialUse } from '@cc-desk-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
+import type { CredentialUse } from '@cc-tunnel/protocol';
 import { DomainError } from './errors.ts';
 
 // The credentials the service keeps besides the subscription sign-in, which the CLI keeps itself (native-account.ts),
@@ -64,7 +64,7 @@ export function credentialState(directory: string, { use, apiKey } = readCredent
 }
 
 // The variable a CLI the service starts finds the API key in.
-export const API_KEY_VARIABLE = 'CC_DESK_TUNNEL_API_KEY';
+export const API_KEY_VARIABLE = 'CC_TUNNEL_API_KEY';
 
 // How a CLI started now uses the API key, when that is the credential in use: through `apiKeyHelper`, an official
 // setting. The interactive CLI asks once before it uses an ANTHROPIC_API_KEY of its environment, with "No" chosen,

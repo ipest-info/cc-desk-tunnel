@@ -1,6 +1,6 @@
 import { CalendarClock, CircleHelp, Download, MessagesSquare, Settings } from 'lucide-react';
 import { useT } from './i18n.ts';
-import type { ServiceIdentity } from '@cc-desk-tunnel/protocol';
+import type { ServiceIdentity } from '@cc-tunnel/protocol';
 import { IdentityMark } from './identity.tsx';
 import type { MenuPosition } from './ui.tsx';
 

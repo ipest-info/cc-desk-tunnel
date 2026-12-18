@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commandSchema, workspaceNetworkSchema } from '@cc-desk-tunnel/protocol';
+import { commandSchema, workspaceNetworkSchema } from '@cc-tunnel/protocol';
 import { workspaceProbe, probeCommand } from '../src/workspace-network.ts';
 import { browserCommands } from '../src/web-commands.ts';
 

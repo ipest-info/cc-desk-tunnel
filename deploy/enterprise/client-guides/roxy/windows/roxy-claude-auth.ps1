@@ -1,30 +1,22 @@
-﻿<#
-.SYNOPSIS
-  第三步 (Windows 端)：交互填写 Roxy API 密钥与代理，自动创建同环境指纹窗口并打开 4 个自检与登录页
-  仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
-  联系推特: https://x.com/zixunclub (@zixunclub)
-#>
-
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$ErrorActionPreference = "Stop"
-
-$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
-$packageNode = Join-Path $PSScriptRoot '..\..\node.exe'
-$embeddedNodes = @(
-    $packageNode,
-    "$env:LOCALAPPDATA\Programs\ccdt\node.exe",
-    "$env:LOCALAPPDATA\Programs\CC Desk Tunnel\resources\ccdt\node.exe",
-    "$env:ProgramFiles\CC Desk Tunnel\resources\ccdt\node.exe"
+﻿# Run locally in PowerShell, from the extracted roxy folder.
+$ErrorActionPreference = 'Stop'
+$nodes = @()
+if (Test-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\cctun.mjs') -PathType Leaf) {
+    $nodes += (Join-Path $PSScriptRoot '..\..\node.exe')
+}
+$nodes += @(
+    "$env:LOCALAPPDATA\Programs\cctun\node.exe",
+    "$env:LOCALAPPDATA\Programs\CC Tunnel\resources\cctun\node.exe",
+    "$env:ProgramFiles\CC Tunnel\resources\cctun\node.exe"
 )
-if ($nodeCmd) {
-    $nodeExe = $nodeCmd.Source
-} else {
-    $nodeExe = $embeddedNodes | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $nodeExe) {
-        Write-Error "未检测到 Node.js！请先安装 CCDT 客户端或单独的 CLI 包，或前往 https://nodejs.org 安装 Node.js。"
-        exit 1
+$systemNode = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($systemNode) { $nodes += $systemNode.Source }
+foreach ($runtime in $nodes) {
+    if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) { continue }
+    & $runtime -e 'process.exit(parseInt(process.versions.node) >= 24 ? 0 : 1)'
+    if ($LASTEXITCODE -eq 0) {
+        & $runtime (Join-Path $PSScriptRoot '..\shared\roxy-api-runner.mjs')
+        exit $LASTEXITCODE
     }
 }
-
-$runner = Join-Path $PSScriptRoot "..\shared\roxy-api-runner.mjs"
-& $nodeExe $runner
+throw '未找到运行环境，请安装配套 cctun 或 Node.js 24。'

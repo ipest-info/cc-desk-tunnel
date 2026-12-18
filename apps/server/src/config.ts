@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { workspaceSchema } from '@cc-desk-tunnel/protocol';
+import { workspaceSchema } from '@cc-tunnel/protocol';
 import type { ServerOptions } from './server.ts';
 
 function port(value: string | undefined, fallback: number, name: string) {

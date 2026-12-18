@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      # The tests of the SSH service of macOS and Linux write their fixtures for zsh; the desktop client opens ccdt in
+      # The tests of the SSH service of macOS and Linux write their fixtures for zsh; the desktop client opens cctun in
       # a terminal window, here xterm on a screen of xvfb's.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zsh xterm xvfb
       - run: npm ci
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -f deploy/docker/Dockerfile -t cc-desk-tunnel:local .
+      - run: docker build -f deploy/docker/Dockerfile -t cc-tunnel:local .
       - run: sudo bash deploy/test.sh
       - run: sudo bash deploy/test-image.sh
       - if: matrix.runner == 'ubuntu-24.04-arm'
@@ -58,7 +58,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -f deploy/docker/Dockerfile -t cc-desk-tunnel:local .
+      - run: docker build -f deploy/docker/Dockerfile -t cc-tunnel:local .
         env:
           DOCKER_BUILDKIT: '0'
       - run: sudo bash deploy/test.sh

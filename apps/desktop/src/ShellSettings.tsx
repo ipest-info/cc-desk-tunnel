@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DeviceShell } from '@cc-desk-tunnel/protocol';
+import type { DeviceShell } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import type { ConnectedDevice, ProxyClient } from './client.ts';
 import { shellField as fieldOf } from './setting-fields.ts';

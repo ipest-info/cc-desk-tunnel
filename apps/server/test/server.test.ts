@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { WebSocket } from 'ws';
-import { PROTOCOL_VERSION, serverMessageSchema } from '@cc-desk-tunnel/protocol';
-import type { Project, ServerMessage, Session, SessionEvent } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION, serverMessageSchema } from '@cc-tunnel/protocol';
+import type { Project, ServerMessage, Session, SessionEvent } from '@cc-tunnel/protocol';
 import { readIdleCompaction } from '../src/idle-compaction.ts';
 import { quotas } from '../src/claude.ts';
 import { clearServiceVariables, environmentConfig } from '../src/config.ts';
@@ -78,7 +78,7 @@ class Client {
 }
 
 async function fixture(t: TestContext, stepMs = 2, graceMs?: number) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-test-'));
   const server = createProxyServer({ token, dataDir: directory, stepMs, graceMs });
   const url = await server.listen(0);
   const clients: Client[] = [];
@@ -891,7 +891,7 @@ test('simulated upstream errors are terminal and session deletion removes histor
 });
 
 test('restart recovery closes interrupted tools and does not replay side effects', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-recovery-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-recovery-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const store = new SessionStore(directory);
   const session = store.create(randomUUID(), '重启', 'D:\\项目', device);
@@ -1286,7 +1286,7 @@ test('offline mode cannot open a native terminal or accept unauthenticated termi
 });
 
 test('restart marks pending native sends unconfirmed and never queues them again', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-input-recovery-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-input-recovery-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const store = new SessionStore(directory);
   const session = store.create(randomUUID(), '消息恢复', 'D:\\项目', device);
@@ -1359,13 +1359,10 @@ test('a service that follows no releases says so and reports its version at sign
 });
 
 test('the newest client installer is announced on sign-in and downloads only with the token', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-test-'));
   mkdirSync(join(directory, 'client'));
-  writeFileSync(join(directory, 'client', 'CC-Desk-Tunnel-Setup-0.9.0-x64.exe'), 'old');
-  writeFileSync(
-    join(directory, 'client', 'CC-Desk-Tunnel-Setup-0.10.1-x64.exe'),
-    'installer bytes',
-  );
+  writeFileSync(join(directory, 'client', 'CC-Tunnel-Setup-0.9.0-x64.exe'), 'old');
+  writeFileSync(join(directory, 'client', 'CC-Tunnel-Setup-0.10.1-x64.exe'), 'installer bytes');
   writeFileSync(join(directory, 'client', 'notes.txt'), 'ignored');
   const server = createProxyServer({ token, dataDir: directory });
   const url = await server.listen(0);
@@ -1756,7 +1753,7 @@ test('the quota is the account’s: a new connection is handed what the service 
 
 test('clients connected before the installer for clients has arrived are told of it once it has', async (t) => {
   const version = serviceVersion();
-  const name = `CC-Desk-Tunnel-Setup-${version}-x64.exe`;
+  const name = `CC-Tunnel-Setup-${version}-x64.exe`;
   const installer = Buffer.alloc(5000, 7);
   const sha256 = createHash('sha256').update(installer).digest('hex');
   // The release page holds the installer back until the client has connected.
@@ -1779,7 +1776,7 @@ test('clients connected before the installer for clients has arrived are told of
     else response.writeHead(404).end();
   });
   await new Promise<void>((resolve) => page.listen(0, '127.0.0.1', resolve));
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-test-'));
   const server = createProxyServer({
     token,
     dataDir: directory,
@@ -2059,10 +2056,10 @@ test('withdrawing a message that already went out reports it gone', async (t) =>
 // main.ts clears the service's variables before it makes the server, so what the server needs of them is read with
 // the rest of the configuration: a workspace behind the gateway answered its page with an empty 404 before.
 test('a managed workspace started from its environment opens its Web entry at the gateway root', async (t) => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'ccdt-managed-web-'));
+  const dataDir = mkdtempSync(join(tmpdir(), 'cctun-managed-web-'));
   const web = join(dataDir, 'web');
   mkdirSync(web);
-  writeFileSync(join(web, 'index.html'), '<!doctype html><title>CCDT</title>');
+  writeFileSync(join(web, 'index.html'), '<!doctype html><title>CCTUN</title>');
   const env: NodeJS.ProcessEnv = {
     PROXY_ADAPTER: 'claude-code',
     PROXY_TOKEN: token,
@@ -2105,12 +2102,12 @@ test('a managed workspace started from its environment opens its Web entry at th
   });
   assert.equal(response.statusCode, 200);
   assert.ok(response.headers['content-security-policy']);
-  assert.match(body, /<title>CCDT<\/title>/);
+  assert.match(body, /<title>CCTUN<\/title>/);
 });
 
 for (const mode of ['terminal', 'api-key'] as const) {
   test(`managed ${mode} workspace enforces its authorization boundary`, async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'ccdt-managed-'));
+    const dataDir = mkdtempSync(join(tmpdir(), 'cctun-managed-'));
     let close = async () => {};
     // After hooks run in the order they were added: the server is closed before its directory is removed.
     t.after(async () => {

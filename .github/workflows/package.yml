@@ -1,5 +1,5 @@
 # Builds the release files on GitHub's machines instead of a maintainer's own: the Windows installer, the
-# macOS and Linux packages, the terminal client ccdt and the server bundle, each client started as a check. This is where a release
+# macOS and Linux packages, the terminal client cctun and the server bundle, each client started as a check. This is where a release
 # is built: the release script names its draft in `release`, and the files are attached to it with their
 # hashes. Nothing is signed with a certificate. Otherwise the files are kept with the run for 3 days; it
 # runs when asked for, and on a pull request that changes what does the packaging: at every push to it, as the
@@ -82,14 +82,14 @@ jobs:
       - run: npm run package:cli
         shell: bash
       - run: |
-          $folder = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\ccdt"
+          $folder = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\cctun"
           tar -xf (Get-Item artifacts/cli/*.zip).FullName -C $folder
-          # Run as ccdt upgrade and the one-line installer run it, by Windows PowerShell.
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$folder\ccdt\install.ps1"
+          # Run as cctun upgrade and the one-line installer run it, by Windows PowerShell.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$folder\cctun\install.ps1"
           if ($LASTEXITCODE) { throw 'The install script failed.' }
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
-          ccdt --version
-          if ($LASTEXITCODE) { throw 'The installed ccdt did not start.' }
+          cctun --version
+          if ($LASTEXITCODE) { throw 'The installed cctun did not start.' }
         shell: pwsh
       - uses: actions/upload-artifact@v7
         with:
@@ -134,11 +134,11 @@ jobs:
         shell: bash
         env:
           SMOKE_SCREENSHOT: artifacts/macos/window-${{ matrix.arch }}.png
-      # Started again from the Applications folder, where a user keeps it: there the ccdt it carries becomes the user's.
+      # Started again from the Applications folder, where a user keeps it: there the cctun it carries becomes the user's.
       - run: |
-          app=(artifacts/macos/mac*/"CC Desk Tunnel.app")
-          ditto "${app[0]}" "/Applications/CC Desk Tunnel.app"
-          node scripts/smoke-posix-package.mjs "/Applications/CC Desk Tunnel.app"
+          app=(artifacts/macos/mac*/"CC Tunnel.app")
+          ditto "${app[0]}" "/Applications/CC Tunnel.app"
+          node scripts/smoke-posix-package.mjs "/Applications/CC Tunnel.app"
         shell: bash
       - uses: actions/upload-artifact@v7
         with:
@@ -148,7 +148,7 @@ jobs:
             artifacts/macos/*.zip
           if-no-files-found: error
           retention-days: 3
-      - run: npm run package:cli && tar -xzf artifacts/cli/*.tar.gz -C "$RUNNER_TEMP" && "$RUNNER_TEMP/ccdt/install.sh" && ~/.local/bin/ccdt --version
+      - run: npm run package:cli && tar -xzf artifacts/cli/*.tar.gz -C "$RUNNER_TEMP" && "$RUNNER_TEMP/cctun/install.sh" && ~/.local/bin/cctun --version
         shell: bash
       - uses: actions/upload-artifact@v7
         with:
@@ -200,7 +200,7 @@ jobs:
       # Without what it only recommends: that is the Chinese font, 61 MB that the runner's Ubuntu mirror has more
       # than once sent so slowly the job timed out, and a start of the app does not need it.
       - run: sudo apt-get install -y --no-install-recommends ./artifacts/linux/*.deb
-      - run: xvfb-run -a -s "-screen 0 1280x900x24" node scripts/smoke-posix-package.mjs "/opt/CC Desk Tunnel/cc-desk-tunnel"
+      - run: xvfb-run -a -s "-screen 0 1280x900x24" node scripts/smoke-posix-package.mjs "/opt/CC Tunnel/cc-tunnel"
         env:
           SMOKE_SCREENSHOT: artifacts/linux/window-x64.png
       - uses: actions/upload-artifact@v7
@@ -209,7 +209,7 @@ jobs:
           path: artifacts/linux/*.deb
           if-no-files-found: error
           retention-days: 3
-      - run: npm run package:cli && tar -xzf artifacts/cli/*.tar.gz -C "$RUNNER_TEMP" && "$RUNNER_TEMP/ccdt/install.sh" && ~/.local/bin/ccdt --version
+      - run: npm run package:cli && tar -xzf artifacts/cli/*.tar.gz -C "$RUNNER_TEMP" && "$RUNNER_TEMP/cctun/install.sh" && ~/.local/bin/cctun --version
         shell: bash
       - uses: actions/upload-artifact@v7
         with:
@@ -223,7 +223,7 @@ jobs:
           path: artifacts/linux/*.png
           if-no-files-found: warn
           retention-days: 3
-  # ccdt for Linux on arm64, such as an ARM server or a Raspberry Pi: there is no desktop package for it.
+  # cctun for Linux on arm64, such as an ARM server or a Raspberry Pi: there is no desktop package for it.
   cli-linux-arm64:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
@@ -236,7 +236,7 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-      - run: npm run package:cli && tar -xzf artifacts/cli/*.tar.gz -C "$RUNNER_TEMP" && "$RUNNER_TEMP/ccdt/install.sh" && ~/.local/bin/ccdt --version
+      - run: npm run package:cli && tar -xzf artifacts/cli/*.tar.gz -C "$RUNNER_TEMP" && "$RUNNER_TEMP/cctun/install.sh" && ~/.local/bin/cctun --version
         shell: bash
       - uses: actions/upload-artifact@v7
         with:
@@ -252,13 +252,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm ci --include=dev --workspace=@cc-desk-tunnel/desktop --workspace=@cc-desk-tunnel/protocol
+      - run: npm ci --include=dev --workspace=@cc-tunnel/desktop --workspace=@cc-tunnel/protocol
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
       - run: |
           version="$(node -p "require('./apps/desktop/package.json').version")"
           mkdir -p artifacts/server
-          node scripts/package-server.mjs "artifacts/server/cc-desk-tunnel-server-$version.tar.gz"
+          node scripts/package-server.mjs "artifacts/server/cc-tunnel-server-$version.tar.gz"
       - uses: actions/upload-artifact@v7
         with:
           name: server
@@ -287,8 +287,8 @@ jobs:
           path: downloaded
       - run: |
           mkdir release
-          mv downloaded/*.exe downloaded/*.dmg downloaded/*.deb downloaded/*.tar.gz downloaded/ccdt-*.zip release/
-          cp deploy/install.sh deploy/install-ccdt.sh deploy/install-ccdt.ps1 release/
+          mv downloaded/*.exe downloaded/*.dmg downloaded/*.deb downloaded/*.tar.gz downloaded/cctun-*.zip release/
+          cp deploy/install.sh deploy/install-cctun.sh deploy/install-cctun.ps1 release/
           node scripts/release-manifest.mjs release
           gh release upload "$TAG" release/* --repo "$GITHUB_REPOSITORY"
         env:

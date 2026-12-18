@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Installs or upgrades the CC Desk Tunnel service on this machine from the sources of this project's repository,
+# Installs or upgrades the CC Tunnel service on this machine from the sources of this project's repository,
 # with no release archive and no prebuilt image. It can be run on its own,
 #   sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
-# in which case it clones a branch (CC_DESK_TUNNEL_REF, main by default; a tag also does) of the repository
-# (CC_DESK_TUNNEL_REPO=OWNER/NAME, or any git URL in CC_DESK_TUNNEL_GIT_URL) into /opt/cc-desk-tunnel
-# (CC_DESK_TUNNEL_DIR). Run again, it fetches the newest commit of the branch; a deployment that install.sh made
+# in which case it clones a branch (CC_TUNNEL_REF, main by default; a tag also does) of the repository
+# (CC_TUNNEL_REPO=OWNER/NAME, or any git URL in CC_TUNNEL_GIT_URL) into /opt/cc-tunnel
+# (CC_TUNNEL_DIR). Run again, it fetches the newest commit of the branch; a deployment that install.sh made
 # there from a release is taken over with its configuration and data. Run from a checkout,
 #   sudo bash deploy/install-source.sh
 # it uses that checkout as it is. Either way the image is built here from those sources, and the service follows no
-# releases, which would replace them: `sudo cc-desk-tunnel upgrade` fetches the branch again and builds it.
+# releases, which would replace them: `sudo cc-tunnel upgrade` fetches the branch again and builds it.
 # It checks for what it needs and says how to install what is missing; it installs no system software and leaves
-# the firewall, nginx and SSH alone. Its one addition to the host is the command `cc-desk-tunnel`.
+# the firewall, nginx and SSH alone. Its one addition to the host is the command `cc-tunnel`.
 set -euo pipefail
 # The files checked out come out readable to the image's user, whatever root's umask is.
 umask 022
 
-REPO="${CC_DESK_TUNNEL_REPO:-ipest-info/cc-desk-tunnel}"
-REF="${CC_DESK_TUNNEL_REF:-main}"
-GIT_URL="${CC_DESK_TUNNEL_GIT_URL:-https://github.com/$REPO.git}"
-TARGET="${CC_DESK_TUNNEL_DIR:-/opt/cc-desk-tunnel}"
+REPO="${CC_TUNNEL_REPO:-ipest-info/cc-desk-tunnel}"
+REF="${CC_TUNNEL_REF:-main}"
+GIT_URL="${CC_TUNNEL_GIT_URL:-https://github.com/$REPO.git}"
+TARGET="${CC_TUNNEL_DIR:-/opt/cc-tunnel}"
 # Run from a checkout (or another copy of the program), that copy is the one installed.
 HERE=''
 if [[ -n "${BASH_SOURCE[0]:-}" && -f "$(dirname -- "${BASH_SOURCE[0]}")/manage.sh" ]]; then
@@ -27,9 +27,9 @@ fi
 CONFIG="${PROXY_DEPLOY_CONFIG:-${HERE:-$TARGET}/.local/docker.env}"
 STAGE=''
 trap '[[ -z "$STAGE" ]] || rm -rf -- "$STAGE"' EXIT
-# What it says is in Chinese, or in English where CC_DESK_TUNNEL_LANG=en asks for it, as with manage.sh: also in the
+# What it says is in Chinese, or in English where CC_TUNNEL_LANG=en asks for it, as with manage.sh: also in the
 # language an installation here was set up in.
-script_lang="${CC_DESK_TUNNEL_LANG:-$(sed -n "s/^SCRIPT_LANG='\(.*\)'$/\1/p" "$CONFIG" 2>/dev/null || true)}"
+script_lang="${CC_TUNNEL_LANG:-$(sed -n "s/^SCRIPT_LANG='\(.*\)'$/\1/p" "$CONFIG" 2>/dev/null || true)}"
 case "$script_lang" in en* | EN*) english=1 ;; *) english='' ;; esac
 # say CHINESE ENGLISH: the line in the language chosen.
 say() { if [[ -n "$english" ]]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
@@ -62,10 +62,10 @@ main() {
   (($#)) || set -- setup
   [[ "$1" = init || "$1" = setup ]] || fail "参数只接受 setup（默认）或 init …；其余操作请用 deploy/manage.sh。" \
     "Only setup (the default) or init … is taken; use deploy/manage.sh for everything else."
-  [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "CC_DESK_TUNNEL_REPO 应写成 所有者/仓库。" "CC_DESK_TUNNEL_REPO must be OWNER/NAME."
+  [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "CC_TUNNEL_REPO 应写成 所有者/仓库。" "CC_TUNNEL_REPO must be OWNER/NAME."
   [[ "$REF" =~ ^[A-Za-z0-9_][A-Za-z0-9_./-]*$ && "$REF" != *..* ]] \
-    || fail "CC_DESK_TUNNEL_REF 不是分支或标签的名字。" "CC_DESK_TUNNEL_REF is not the name of a branch or tag."
-  [[ -n "$GIT_URL" && "$GIT_URL" != -* ]] || fail "CC_DESK_TUNNEL_GIT_URL 不是 git 地址。" "CC_DESK_TUNNEL_GIT_URL is not a git URL."
+    || fail "CC_TUNNEL_REF 不是分支或标签的名字。" "CC_TUNNEL_REF is not the name of a branch or tag."
+  [[ -n "$GIT_URL" && "$GIT_URL" != -* ]] || fail "CC_TUNNEL_GIT_URL 不是 git 地址。" "CC_TUNNEL_GIT_URL is not a git URL."
   [[ "$(id -u)" = 0 ]] || fail "需要 root 权限，请在命令前加 sudo。" "Needs root: put sudo before the command."
   [[ "$(uname -s)" = Linux && "$(uname -m)" =~ ^(x86_64|aarch64)$ ]] \
     || fail "目前只支持 x86_64（amd64）和 aarch64（arm64）的 Linux。" "Only Linux on x86_64 (amd64) or aarch64 (arm64) is supported for now."
@@ -121,8 +121,8 @@ main() {
       source="$TARGET" revision="$(git_in "$TARGET" rev-parse FETCH_HEAD)"
     else
       [[ ! -e "$TARGET" || -f "$TARGET/deploy/manage.sh" || -z "$(ls -A "$TARGET" 2>/dev/null)" ]] \
-        || fail "$TARGET 已存在且不是 CC Desk Tunnel 的程序目录。请换一个目录：CC_DESK_TUNNEL_DIR=/其他路径" \
-          "$TARGET exists and is not a CC Desk Tunnel program folder. Choose another: CC_DESK_TUNNEL_DIR=/other/path"
+        || fail "$TARGET 已存在且不是 CC Tunnel 的程序目录。请换一个目录：CC_TUNNEL_DIR=/其他路径" \
+          "$TARGET exists and is not a CC Tunnel program folder. Choose another: CC_TUNNEL_DIR=/other/path"
       mkdir -p -- "$(dirname -- "$TARGET")"
       STAGE="$(mktemp -d "$TARGET.source-XXXXXX")"
       say "获取 $GIT_URL 的 $REF …" "Fetching $REF from ${GIT_URL}…"
@@ -133,8 +133,8 @@ main() {
     upcoming="$(git_in "$source" show "$revision:apps/desktop/package.json" | version_in)"
     # Sources from before this script build the image of a release and follow the releases.
     git_in "$source" grep -qF 'from-source)' "$revision" -- deploy/manage.sh \
-      || fail "$REF 的 deploy/manage.sh 还不支持从源码安装，请换一个分支（CC_DESK_TUNNEL_REF）。" \
-        "The deploy/manage.sh of $REF cannot install from the sources yet; choose another branch (CC_DESK_TUNNEL_REF)."
+      || fail "$REF 的 deploy/manage.sh 还不支持从源码安装，请换一个分支（CC_TUNNEL_REF）。" \
+        "The deploy/manage.sh of $REF cannot install from the sources yet; choose another branch (CC_TUNNEL_REF)."
   fi
   commit="$([[ -n "$revision" ]] && git_in "$source" rev-parse --short "$revision" || echo '-')"
 
@@ -148,7 +148,7 @@ main() {
   elif [[ -n "$english" ]]; then
     cat <<NOTICE
 
-About to build CC Desk Tunnel $upcoming (commit ${commit}) here from the sources of ${origin} and install it in ${root}. Before you go on, make sure that:
+About to build CC Tunnel $upcoming (commit ${commit}) here from the sources of ${origin} and install it in ${root}. Before you go on, make sure that:
   · You control and trust this server: while connected, it can run any command as your Windows user.
   · You trust these sources: what they hold is what runs, with none of a release's checks.
   · The “Service token” shown at the end is as good as control of this server and of your Windows: don’t share it or a screenshot of it.
@@ -161,7 +161,7 @@ NOTICE
   else
     cat <<NOTICE
 
-即将用 ${origin} 的源码在本机构建 CC Desk Tunnel ${upcoming}（提交 ${commit}），安装到 ${root}。继续之前请确认：
+即将用 ${origin} 的源码在本机构建 CC Tunnel ${upcoming}（提交 ${commit}），安装到 ${root}。继续之前请确认：
   · 这台服务器由你自己控制且可信：连接期间它能以你的 Windows 用户身份执行任意命令。
   · 这份源码是你信任的：运行的就是其中的内容，不经过发布的检查。
   · 安装结束时显示的“服务凭据”等同于这台服务器和你 Windows 的控制权，不要外传或截图分享。
@@ -190,29 +190,29 @@ NOTICE
       git_in "$TARGET" checkout -q --detach "$revision" || fail "无法检出获取到的提交，部署保持原样。" \
         "Could not check out the commit fetched; the deployment is as it was."
     fi
-    # What `cc-desk-tunnel upgrade` fetches from then on.
-    git_in "$TARGET" config cc-desk-tunnel.url "$GIT_URL"
-    git_in "$TARGET" config cc-desk-tunnel.ref "$REF"
+    # What `cc-tunnel upgrade` fetches from then on.
+    git_in "$TARGET" config cc-tunnel.url "$GIT_URL"
+    git_in "$TARGET" config cc-tunnel.ref "$REF"
     [[ -z "$previous" ]] || say "原来的程序目录移到了 ${previous}，确认无误后可以删除。" \
       "The program folder from before is now ${previous}; delete it once all is well."
   fi
 
   if [[ -f "$CONFIG" ]]; then
     bash "$root/deploy/manage.sh" from-source
-    CC_DESK_TUNNEL_UNPACKED=1 bash "$root/deploy/manage.sh" upgrade
+    CC_TUNNEL_UNPACKED=1 bash "$root/deploy/manage.sh" upgrade
   else
-    CC_DESK_TUNNEL_SOURCE=1 bash "$root/deploy/manage.sh" "$@"
+    CC_TUNNEL_SOURCE=1 bash "$root/deploy/manage.sh" "$@"
     if [[ "$1" = init ]]; then
-      say "下一步：按需编辑 provider 配置，然后执行 sudo cc-desk-tunnel up（先在本机构建镜像）。" \
-        "Next: edit the provider configuration if needed, then run sudo cc-desk-tunnel up (which builds the image here first)."
+      say "下一步：按需编辑 provider 配置，然后执行 sudo cc-tunnel up（先在本机构建镜像）。" \
+        "Next: edit the provider configuration if needed, then run sudo cc-tunnel up (which builds the image here first)."
     fi
   fi
   if [[ -n "$HERE" ]]; then
-    say "升级：先更新 $HERE 的源码，再执行 sudo cc-desk-tunnel upgrade，按那里的源码重新构建。" \
-      "To upgrade, update the sources in $HERE, then run sudo cc-desk-tunnel upgrade, which builds them again."
+    say "升级：先更新 $HERE 的源码，再执行 sudo cc-tunnel upgrade，按那里的源码重新构建。" \
+      "To upgrade, update the sources in $HERE, then run sudo cc-tunnel upgrade, which builds them again."
   else
-    say "升级：sudo cc-desk-tunnel upgrade 获取 $REF 的最新提交，在本机重新构建。" \
-      "To upgrade, sudo cc-desk-tunnel upgrade fetches the newest commit of $REF and builds it here."
+    say "升级：sudo cc-tunnel upgrade 获取 $REF 的最新提交，在本机重新构建。" \
+      "To upgrade, sudo cc-tunnel upgrade fetches the newest commit of $REF and builds it here."
   fi
   say "客户端要与服务端同一版本（${upcoming}），获取方式见 README 的“安装客户端”。" \
     "The client must be the same version as the service (${upcoming}); see “Install a client” in the README."

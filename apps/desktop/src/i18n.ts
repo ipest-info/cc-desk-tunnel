@@ -1,5 +1,5 @@
-import { createI18n, namespaces, sourceLanguage, wordsText } from '@cc-desk-tunnel/i18n';
-import type { Words } from '@cc-desk-tunnel/i18n';
+import { createI18n, namespaces, sourceLanguage, wordsText } from '@cc-tunnel/i18n';
+import type { Words } from '@cc-tunnel/i18n';
 import { setI18n, useTranslation } from 'react-i18next';
 
 // The window's text, from the catalogs of packages/i18n. It starts in the source language; language.ts, which the

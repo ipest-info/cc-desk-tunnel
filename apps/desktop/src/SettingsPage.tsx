@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { platformOf } from '@cc-desk-tunnel/protocol';
-import type { Plugin } from '@cc-desk-tunnel/protocol';
-import { languageChoices, languageNames } from '@cc-desk-tunnel/i18n';
+import { platformOf } from '@cc-tunnel/protocol';
+import type { Plugin } from '@cc-tunnel/protocol';
+import { languageChoices, languageNames } from '@cc-tunnel/i18n';
 import {
   AppWindow,
   ArrowLeft,

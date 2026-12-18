@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { TerminalActivity } from '@cc-desk-tunnel/protocol';
+import type { TerminalActivity } from '@cc-tunnel/protocol';
 import type { TaskProgress } from './client.ts';
 import { useT } from './i18n.ts';
 import type { T } from './i18n.ts';
 
-// A session a terminal of `ccdt` holds, as its CLI's hooks report what it is doing.
+// A session a terminal of `cctun` holds, as its CLI's hooks report what it is doing.
 export function terminalState(t: T, activity?: TerminalActivity) {
   if (activity === 'working') return t('session:terminal.working');
   if (activity === 'waiting') return t('session:terminal.waiting');

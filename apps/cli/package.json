@@ -1,16 +1,16 @@
 {
-  "name": "@cc-desk-tunnel/cli",
+  "name": "@cc-tunnel/cli",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "ccdt: the official Claude Code terminal of a CC Desk Tunnel service, in your own terminal",
+  "description": "cctun: the official Claude Code terminal of a CC Tunnel service, in your own terminal",
   "bin": {
-    "ccdt": "bin/ccdt.mjs"
+    "cctun": "bin/cctun.mjs"
   },
   "dependencies": {
-    "@cc-desk-tunnel/i18n": "0.0.0",
-    "@cc-desk-tunnel/protocol": "0.0.0",
+    "@cc-tunnel/i18n": "0.0.0",
+    "@cc-tunnel/protocol": "0.0.0",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/server": "2.4.0",
     "ws": "8.23.1"

@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Installs or upgrades the CC Desk Tunnel service on this machine. It can be run on its own,
+# Installs or upgrades the CC Tunnel service on this machine. It can be run on its own,
 #   sudo bash -c "$(curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install.sh)"
-# in which case it fetches the newest release from GitHub (CC_DESK_TUNNEL_VERSION=X.Y.Z picks another), or from an
+# in which case it fetches the newest release from GitHub (CC_TUNNEL_VERSION=X.Y.Z picks another), or from an
 # unpacked server archive, which it then uses. The service runs the prebuilt image of that version where there is
 # one, and builds it here where there is not (see manage.sh).
 # It checks for what it needs and says how to install what is missing; it installs no system software and leaves
-# the firewall, nginx and SSH alone. Its one addition to the host is the command `cc-desk-tunnel`.
+# the firewall, nginx and SSH alone. Its one addition to the host is the command `cc-tunnel`.
 set -euo pipefail
 
-REPO="${CC_DESK_TUNNEL_REPO:-ipest-info/cc-desk-tunnel}"
-TARGET="${CC_DESK_TUNNEL_DIR:-/opt/cc-desk-tunnel}"
+REPO="${CC_TUNNEL_REPO:-ipest-info/cc-desk-tunnel}"
+TARGET="${CC_TUNNEL_DIR:-/opt/cc-tunnel}"
 TEMP=''
 trap '[[ -z "$TEMP" ]] || rm -rf -- "$TEMP"' EXIT
-# What it says is in Chinese, or in English where CC_DESK_TUNNEL_LANG=en asks for it, as with manage.sh: also in the
+# What it says is in Chinese, or in English where CC_TUNNEL_LANG=en asks for it, as with manage.sh: also in the
 # language an installation here was set up in.
-script_lang="${CC_DESK_TUNNEL_LANG:-$(sed -n "s/^SCRIPT_LANG='\(.*\)'$/\1/p" "${PROXY_DEPLOY_CONFIG:-$TARGET/.local/docker.env}" 2>/dev/null || true)}"
+script_lang="${CC_TUNNEL_LANG:-$(sed -n "s/^SCRIPT_LANG='\(.*\)'$/\1/p" "${PROXY_DEPLOY_CONFIG:-$TARGET/.local/docker.env}" 2>/dev/null || true)}"
 case "$script_lang" in en* | EN*) english=1 ;; *) english='' ;; esac
 # say CHINESE ENGLISH: the line in the language chosen.
 say() { if [[ -n "$english" ]]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
@@ -75,18 +75,18 @@ main() {
     local temp name installed latest releases="https://github.com/$REPO/releases/latest/download"
     temp="$(mktemp -d)"
     TEMP="$temp"
-    if [[ -n "${CC_DESK_TUNNEL_VERSION:-}" ]]; then
-      [[ "$CC_DESK_TUNNEL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
-        || fail "CC_DESK_TUNNEL_VERSION 应写成 X.Y.Z。" "CC_DESK_TUNNEL_VERSION must be X.Y.Z."
-      releases="https://github.com/$REPO/releases/download/v$CC_DESK_TUNNEL_VERSION"
+    if [[ -n "${CC_TUNNEL_VERSION:-}" ]]; then
+      [[ "$CC_TUNNEL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+        || fail "CC_TUNNEL_VERSION 应写成 X.Y.Z。" "CC_TUNNEL_VERSION must be X.Y.Z."
+      releases="https://github.com/$REPO/releases/download/v$CC_TUNNEL_VERSION"
     fi
     say "查询版本（github.com/${REPO}）…" "Looking up the version (github.com/${REPO})…"
     curl -fsSL --connect-timeout 20 --max-time 60 -o "$temp/SHA256SUMS" "$releases/SHA256SUMS" \
       || fail "无法读取发布页。请检查这台机器能否访问 github.com，以及版本号是否存在。" \
         "Cannot read the releases. Check that this machine can reach github.com, and that the version exists."
-    name="$(awk '$2 ~ /^cc-desk-tunnel-server-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz$/ { print $2 }' "$temp/SHA256SUMS" | head -n 1)"
+    name="$(awk '$2 ~ /^cc-tunnel-server-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz$/ { print $2 }' "$temp/SHA256SUMS" | head -n 1)"
     [[ -n "$name" ]] || fail "发布页的校验清单里没有服务端程序包。" "The release’s SHA256SUMS lists no server archive."
-    latest="${name#cc-desk-tunnel-server-}"; latest="${latest%.tar.gz}"
+    latest="${name#cc-tunnel-server-}"; latest="${latest%.tar.gz}"
 
     if [[ -f "$TARGET/deploy/manage.sh" && -f "${PROXY_DEPLOY_CONFIG:-$TARGET/.local/docker.env}" ]]; then
       installed="$(version_of "$TARGET")"
@@ -96,12 +96,12 @@ main() {
         "Upgrade to $latest and replace the container? Data, accounts and configuration stay" || exit 0
       set -- upgrade
     elif [[ -e "$TARGET" && ! -f "$TARGET/deploy/manage.sh" && -n "$(ls -A "$TARGET" 2>/dev/null)" ]]; then
-      fail "$TARGET 已存在且不是 CC Desk Tunnel 的程序目录。请换一个目录：CC_DESK_TUNNEL_DIR=/其他路径" \
-        "$TARGET exists and is not a CC Desk Tunnel program folder. Choose another: CC_DESK_TUNNEL_DIR=/other/path"
+      fail "$TARGET 已存在且不是 CC Tunnel 的程序目录。请换一个目录：CC_TUNNEL_DIR=/其他路径" \
+        "$TARGET exists and is not a CC Tunnel program folder. Choose another: CC_TUNNEL_DIR=/other/path"
     elif [[ -n "$english" ]]; then
       cat <<NOTICE
 
-About to install CC Desk Tunnel $latest in ${TARGET}. Before you go on, make sure that:
+About to install CC Tunnel $latest in ${TARGET}. Before you go on, make sure that:
   · You control and trust this server: while connected, it can run any command as your Windows user.
   · The “Service token” shown at the end is as good as control of this server and of your Windows: don’t share it or a screenshot of it.
   · The firewall needs only the one TCP port listed at the end; no other port is to be opened for this project.
@@ -112,7 +112,7 @@ NOTICE
     else
       cat <<NOTICE
 
-即将安装 CC Desk Tunnel $latest 到 ${TARGET}。继续之前请确认：
+即将安装 CC Tunnel $latest 到 ${TARGET}。继续之前请确认：
   · 这台服务器由你自己控制且可信：连接期间它能以你的 Windows 用户身份执行任意命令。
   · 安装结束时显示的“服务凭据”等同于这台服务器和你 Windows 的控制权，不要外传或截图分享。
   · 防火墙只需要放行安装结束时列出的那个 TCP 端口，其余端口不需要为本项目开放。
@@ -129,7 +129,7 @@ NOTICE
       || fail "程序包校验失败，已放弃。" "The archive does not match SHA256SUMS; stopped."
     if [[ "$1" = upgrade ]]; then
       # A manage.sh older than this archive unpacks it and hands over to the new one, which need not fetch it again.
-      CC_DESK_TUNNEL_UNPACKED=1 bash "$TARGET/deploy/manage.sh" upgrade --from "$temp/$name"
+      CC_TUNNEL_UNPACKED=1 bash "$TARGET/deploy/manage.sh" upgrade --from "$temp/$name"
       exit
     fi
     if tar -tzf "$temp/$name" | grep -E '(^/|(^|/)\.\.(/|$))' >/dev/null; then
@@ -144,9 +144,9 @@ NOTICE
   if [[ "$1" = setup ]]; then
     say "Windows 客户端安装包：https://github.com/$REPO/releases/latest" "Windows client installer: https://github.com/$REPO/releases/latest"
   else
-    say "下一步：按需编辑 provider 配置，然后执行 sudo cc-desk-tunnel up。" \
-      "Next: edit the provider configuration if needed, then run sudo cc-desk-tunnel up."
-    say "日常管理：sudo cc-desk-tunnel status | logs | upgrade | help" "Everyday commands: sudo cc-desk-tunnel status | logs | upgrade | help"
+    say "下一步：按需编辑 provider 配置，然后执行 sudo cc-tunnel up。" \
+      "Next: edit the provider configuration if needed, then run sudo cc-tunnel up."
+    say "日常管理：sudo cc-tunnel status | logs | upgrade | help" "Everyday commands: sudo cc-tunnel status | logs | upgrade | help"
   fi
   say "本脚本没有修改防火墙、nginx 或 SSH 配置，也没有安装系统软件。" \
     "This script changed no firewall, nginx or SSH configuration and installed no system software."

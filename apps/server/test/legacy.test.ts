@@ -30,7 +30,7 @@ test('what frp left in the data directory and the settings file is removed, the 
       "PROXY_PUBLIC_HOST='proxy.example.com'",
       "FRPS_TLS_CERT='/data/tls/frp.crt'",
       "FRPS_TLS_KEY='/data/tls/frp.key'",
-      "FRPS_SERVER_NAME='cc-desk-tunnel.frp'",
+      "FRPS_SERVER_NAME='cc-tunnel.frp'",
       "PROXY_DATA_DIR='/data/state'",
       '',
     ].join('\n'),

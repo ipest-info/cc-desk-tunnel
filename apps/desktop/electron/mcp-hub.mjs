@@ -405,7 +405,7 @@ export class McpHub {
       .map((entry) => entry.upstream.summary);
   }
 
-  // Local diagnostic list for desktop Settings IPC and ccdt (includes disabled servers).
+  // Local diagnostic list for desktop Settings IPC and cctun (includes disabled servers).
   getStatuses() {
     return Object.entries(this.#allConfigs).map(([name, config]) => {
       const entry = this.#entries.get(name);
@@ -777,7 +777,7 @@ export class McpHub {
       return;
     }
 
-    const rootHeader = req.headers['x-ccdt-root'];
+    const rootHeader = req.headers['x-cctun-root'];
     this.#recordRoot(entry, Array.isArray(rootHeader) ? rootHeader[0] : rootHeader);
 
     await serveWithFetch(req, res, async (webReq) => {

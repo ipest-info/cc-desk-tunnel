@@ -1,6 +1,6 @@
 import { ChevronDown, Download, Settings, SquareTerminal, Unplug, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { FORCED_UPGRADE_SINCE } from '@cc-desk-tunnel/protocol';
+import { FORCED_UPGRADE_SINCE } from '@cc-tunnel/protocol';
 import type { ClientUpgrade } from './client-upgrade.ts';
 import UpgradeProgress from './UpgradeProgress.tsx';
 import { thisDevice } from './device.ts';
@@ -192,7 +192,7 @@ export default function LoginPage({
       <div className="login-content">
         <div className="brand">
           <SquareTerminal />
-          <span>CC Desk Tunnel</span>
+          <span>CC Tunnel</span>
         </div>
         <div className="login-title">
           <h1>{t('connection:login.title')}</h1>

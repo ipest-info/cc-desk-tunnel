@@ -24,8 +24,8 @@ import type {
   PermissionMode,
   PlanMode,
   Session,
-} from '@cc-desk-tunnel/protocol';
-import { phrase } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
 import { said } from './errors.ts';
 import { sessionPrompt, withHelpRead } from './session-prompt.ts';
 import { withMemory } from './shared-memory.ts';
@@ -118,7 +118,7 @@ export type ClaudeOptions = {
   environment?: Record<string, string>;
   // Settings of the service's own over the provider's: those of the credential in use (credentials.ts).
   settings?: Record<string, unknown>;
-  // The help of CC Desk Tunnel as Markdown (scripts/help-markdown.mjs), where the build put it: the prompt points
+  // The help of CC Tunnel as Markdown (scripts/help-markdown.mjs), where the build put it: the prompt points
   // Claude to it, and it may read it there without asking.
   help?: string;
   // How the CLI and the plugins are confined where the kernel allows it; `executable` is then the script that

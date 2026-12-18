@@ -36,7 +36,7 @@ if (import.meta.main) {
     const rows = readRows();
     if (!rows.length && (id || !['admin', 'plan', 'preview', 'demo'].includes(action)))
       throw new Error('Unknown employee');
-    const root = process.env.CCDT_WORKSPACE_ROOT ?? '/srv/ccdt-workspaces';
+    const root = process.env.CCTUN_WORKSPACE_ROOT ?? '/srv/cctun-workspaces';
     if (
       !['plan', 'preview', 'demo'].includes(action) &&
       (process.platform !== 'linux' || ![0, 1000].includes(process.getuid()))

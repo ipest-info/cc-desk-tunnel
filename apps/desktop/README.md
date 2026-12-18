@@ -4,11 +4,11 @@ Windows、macOS 与 Linux 共用 Electron + React 界面和连接桥。Windows �
 
 ## 启动
 
-macOS 用户打开对应芯片的 DMG，将 CC Desk Tunnel 拖入“应用程序”后启动。首次打开及从源码构建的步骤见 [macOS 客户端](../../docs/macos.md)。
+macOS 用户打开对应芯片的 DMG，将 CC Tunnel 拖入“应用程序”后启动。首次打开及从源码构建的步骤见 [macOS 客户端](../../docs/macos.md)。
 
-用户双击 `CC Desk Tunnel.exe` 或快捷方式启动，不需要终端、源码仓库、Node / npm。标准安装包为 `CC-Desk-Tunnel-Setup-<版本>-x64.exe`（构建产物在 `artifacts/windows/`），支持当前用户安装、选择目录、开始菜单 / 桌面快捷方式、覆盖升级和卸载；卸载默认保留客户端项目 / 地址偏好，不删除 Windows 项目或 Linux Claude 登录 / 会话。服务凭据默认只在内存里；勾选“记住凭据”后经 DPAPI 加密保存。
+用户双击 `CC Tunnel.exe` 或快捷方式启动，不需要终端、源码仓库、Node / npm。标准安装包为 `CC-Tunnel-Setup-<版本>-x64.exe`（构建产物在 `artifacts/windows/`），支持当前用户安装、选择目录、开始菜单 / 桌面快捷方式、覆盖升级和卸载；卸载默认保留客户端项目 / 地址偏好，不删除 Windows 项目或 Linux Claude 登录 / 会话。服务凭据默认只在内存里；勾选“记住凭据”后经 DPAPI 加密保存。
 
-不安装时，直接运行 `artifacts/windows/win-unpacked/CC Desk Tunnel.exe`；必须保留同目录全部资源。每个连接单实例，重复启动聚焦已有窗口。发行包为 Windows x64，未签名；SmartScreen 与杀毒软件的提示及处理见[常见问题与排查](../../docs/troubleshooting.md#杀毒软件与-smartscreen)，应用不自动修改安全软件设置。
+不安装时，直接运行 `artifacts/windows/win-unpacked/CC Tunnel.exe`；必须保留同目录全部资源。每个连接单实例，重复启动聚焦已有窗口。发行包为 Windows x64，未签名；SmartScreen 与杀毒软件的提示及处理见[常见问题与排查](../../docs/troubleshooting.md#杀毒软件与-smartscreen)，应用不自动修改安全软件设置。
 
 开发时根目录执行 `npm ci`；浏览器开发用 `npm run dev`，该 Vite 开发入口连接环回模拟服务，模拟登录信息位于 `.local/dev-connection.json`。正式浏览器入口由服务端提供，见下节；桌面原生连接仍由 Electron 主进程管理。从源码运行的桌面端默认选择远程模式，离线测试需选择本地模拟；安装版不提供本地模拟，登录页也不显示这个切换。
 
@@ -43,17 +43,17 @@ npm.cmd run package:windows
 
 每次打包（包括 `--dir`）完成后，自动对实际 exe 运行 `test/package.spec.ts` 的离线冒烟检查：独立新 profile、移除开发工具 PATH，验证登录页、预加载接口、Git 分支读取和单实例。检查失败使打包命令失败，发布流程不会上传产物；不会使用调用者的真实连接配置。真实连接验证仍需显式启用，不能由离线检查替代。
 
-自带官方 PowerShell 7.6.6 便携包与 OpenSSH 10.0p2，SHA256 固定在准备脚本中，保留许可证。除了安装时把自带的 `ccdt` 加入当前用户的 PATH，不修改系统 PATH、注册表 shell、系统 sshd / 防火墙，不需要管理员权限正常连接。需要写入受保护的安装目录时由标准安装器处理提权。构建目录是生成物；若测试 exe 正在运行或安全软件占用文件，先关闭该副本再重建，不在应用代码加入重试兼容层。
+自带官方 PowerShell 7.6.6 便携包与 OpenSSH 10.0p2，SHA256 固定在准备脚本中，保留许可证。除了安装时把自带的 `cctun` 加入当前用户的 PATH，不修改系统 PATH、注册表 shell、系统 sshd / 防火墙，不需要管理员权限正常连接。需要写入受保护的安装目录时由标准安装器处理提权。构建目录是生成物；若测试 exe 正在运行或安全软件占用文件，先关闭该副本再重建，不在应用代码加入重试兼容层。
 
 ## 自动远程连接
 
-源码调试用 `npm run prepare:windows` 下载校验官方组件到被忽略的 `vendor/`：独立官方 OpenSSH 10.0.0.0p2-Preview（当前已测试用户模式的固定版本，并非声称最新稳定）。正式发行包自带独立 PowerShell，不依赖系统 sshd 服务，不更改用户原有 OpenSSH；SHA256 与来源在脚本中，保留组件许可证。准备时把 `sshd.exe` 改名为 `ccdt-sshd.exe`：Windows 按文件名套用映像劫持选项（IFEO），装过系统 OpenSSH 服务端的电脑会给 `sshd.exe` 开启 RedirectionGuard，它和它启动的命令都跟不了普通用户建的 junction 与符号链接，pnpm 等项目因此用不了。
+源码调试用 `npm run prepare:windows` 下载校验官方组件到被忽略的 `vendor/`：独立官方 OpenSSH 10.0.0.0p2-Preview（当前已测试用户模式的固定版本，并非声称最新稳定）。正式发行包自带独立 PowerShell，不依赖系统 sshd 服务，不更改用户原有 OpenSSH；SHA256 与来源在脚本中，保留组件许可证。准备时把 `sshd.exe` 改名为 `cctun-sshd.exe`：Windows 按文件名套用映像劫持选项（IFEO），装过系统 OpenSSH 服务端的电脑会给 `sshd.exe` 开启 RedirectionGuard，它和它启动的命令都跟不了普通用户建的 junction 与符号链接，pnpm 等项目因此用不了。
 
 Electron 选择“远程代理”，输入可信 WSS 地址、代理 token；自签证书填写 SHA256 指纹，可信域名证书将指纹留空使用 CA / 有效期 / 主机名验证。不需要 Ubuntu SSH 账号。主进程完成 TLS 身份验证后才发送 token，收到本次连接的通道密钥后生成临时 SSH key / host key，启动环回 sshd；主进程另开一条到同一地址的承载连接，服务端的每条 SSH 连接是其上的一个 HTTP/2 CONNECT 流，接到本机 sshd 上；Linux 探测成功才进入工作区。
 
 连接跟随 Windows 的系统代理设置（手动、脚本或自动检测，由 Electron 按目标地址解析）：设置里给出 HTTP 代理时，控制连接、执行通道和安装包下载都经它的 CONNECT 隧道到达服务端，证书校验与直连时相同，代理只转发密文；没有代理、目标被设置排除或只给出 SOCKS 代理时直接连接。不支持需要账号密码的代理。
 
-`prepare-ssh.ps1` 显式以 UTF-8 输出连接 JSON，与主进程的解码方式一致，不受 Windows 当前控制台代码页影响；组件宿主把随包 PowerShell 的完整路径放进环境变量 `CC_DESK_TUNNEL_PWSH`，主进程把定时任务文件的位置放进 `CC_DESK_TUNNEL_SCHEDULES`，找到 Git for Windows 时把它的 Git Bash 放进 `CC_DESK_TUNNEL_BASH`（`electron/git-bash.mjs`：先看安装程序记下的位置，再看 PATH 上 git 旁边，最后是默认安装位置；不取 WindowsApps 或 System32 里启动 WSL 的 bash.exe），本机 SSH 服务执行的每条命令都能读到；服务端的提示词只写变量名。命令的 `PATH` 由 sshd 按系统设置重建，不继承，所以不靠它。
+`prepare-ssh.ps1` 显式以 UTF-8 输出连接 JSON，与主进程的解码方式一致，不受 Windows 当前控制台代码页影响；组件宿主把随包 PowerShell 的完整路径放进环境变量 `CC_TUNNEL_PWSH`，主进程把定时任务文件的位置放进 `CC_TUNNEL_SCHEDULES`，找到 Git for Windows 时把它的 Git Bash 放进 `CC_TUNNEL_BASH`（`electron/git-bash.mjs`：先看安装程序记下的位置，再看 PATH 上 git 旁边，最后是默认安装位置；不取 WindowsApps 或 System32 里启动 WSL 的 bash.exe），本机 SSH 服务执行的每条命令都能读到；服务端的提示词只写变量名。命令的 `PATH` 由 sshd 按系统设置重建，不继承，所以不靠它。
 
 `component-host.ps1` 用 Windows 原生 Job Object 管理 sshd 及子进程。每次连接使用随机回环端口和独立临时配置；主机与登录密钥在程序运行期间按服务沿用（断线重连后，服务端为设备挂起的命令仍能登录），程序重启后重新生成。正常断连、关闭应用、组件启动失败会结束进程并删除临时目录；客户端异常退出也会回收监听。操作系统强杀整棵进程树可能绕过文件清理，留下不可再用于登录的临时文件，由之后第一次连接在后台清掉（超过十分钟、不再被任何进程使用的）。不安装、保留任何项目系统服务，不修改注册表、默认 shell / 终端或防火墙。
 
@@ -82,7 +82,7 @@ Electron 选择“远程代理”，输入可信 WSS 地址、代理 token；自
 | `src/WebAccessSettings.tsx`、`WebGate.tsx`、`browser-api.ts`、`host-capabilities.ts` | Web 设置与证书管理；浏览器登录和会话；桌面与浏览器的宿主能力区分 |
 | `src/ReverseProxyHelp.tsx`、`reverse-proxy.ts` | 根据当前访问设置生成可复制的 nginx / Caddy 示例，只生成文本，不改变部署 |
 | `src/shortcuts.ts`、`ShortcutSettings.tsx` | 快捷键的动作、默认组合键与按键的识别；修改它们的设置页 |
-| `src/QuestionCard.tsx`、`PlanCard.tsx`、`ComposerControls.tsx`、`PermissionMenu.tsx`、`modes.ts`、`AccountPanel.tsx`、`UsagePanel.tsx`、`CcdtDialog.tsx` | Claude 提问的作答卡片、Claude 计划的阅读与批准卡片、模型 / effort / 上下文、审批模式菜单与模式名称、账号页、调用日志、在 ccdt 中打开时的安装提示 |
+| `src/QuestionCard.tsx`、`PlanCard.tsx`、`ComposerControls.tsx`、`PermissionMenu.tsx`、`modes.ts`、`AccountPanel.tsx`、`UsagePanel.tsx`、`CctunDialog.tsx` | Claude 提问的作答卡片、Claude 计划的阅读与批准卡片、模型 / effort / 上下文、审批模式菜单与模式名称、账号页、调用日志、在 cctun 中打开时的安装提示 |
 | `src/drafts.ts`、`prefs.ts`、`schedules.ts`、`SchedulePanel.tsx` | 只属于这台电脑的数据：未发送的草稿；置顶与折叠、通知开关与快捷键；定时任务的格式、到点判断与面板 |
 | `src/notifications.ts`、`NoticeBell.tsx`、`exportSession.ts` | 从会话运行状态的变化得出通知，及其列表；把会话导出为 Markdown |
 | `src/FilePanel.tsx`、`files.ts`、`file-panel.css` | 右侧文件面板：本机、服务端与在线设备的目录树（react-arborist）、查看区、整页时的列表，菜单与拖放，传输列表；窄栏时预览代替目录树，宽时并排；服务端以编号命名的工作目录（`native/<编号>`、CLI 的 `…-native-<编号>`）旁标出它属于哪个项目或会话（`nativeLabels`）；路径栏可切换成输入框（`pathFromTyped` / `typedPath`）；Windows 电脑的盘根之上是列出各盘的“此电脑”（本机 `\`，经 SFTP 为 `/`，`isDrives`） |
@@ -92,14 +92,14 @@ Electron 选择“远程代理”，输入可信 WSS 地址、代理 token；自
 | `src/ui.tsx`、`paths.ts` | 图标按钮 / 对话框 / 菜单；Windows 路径比较 |
 | `electron/connections.cjs` | 程序目录的布局：各连接的目录、页面存储分区和登录记录、共用的值、旧版布局的迁移 |
 | `electron/main.cjs`、`preload.cjs` | 窗口、托盘、系统通知、IPC（选目录与文件、保存导出、普通会话目录、打开授权页、连接）和暴露给页面的 `window.desktop` |
-| `electron/ccdt.mjs` | 在 ccdt 中打开会话：找到本机的 ccdt，核对版本，用本窗口的连接登录它，再在系统的终端窗口里打开会话；macOS、Linux 上启动时把 `~/.local/bin/ccdt` 链接到自带的 ccdt（`linkCcdt`） |
+| `electron/cctun.mjs` | 在 cctun 中打开会话：找到本机的 cctun，核对版本，用本窗口的连接登录它，再在系统的终端窗口里打开会话；macOS、Linux 上启动时把 `~/.local/bin/cctun` 链接到自带的 cctun（`linkCctun`） |
 | `src/client-update-policy.ts`、`client-upgrade.ts` | 客户端更新的来源和入口策略、版本选择，以及两平台共用的进度、取消与错误状态 |
 | `electron/desktop-updater.cjs`、`release-download.mjs` | Windows 与 macOS 共用的更新流程，负责下载校验、互斥、取消、等待其他窗口退出和安装交接 |
 | `electron/windows-update.cjs`、`macos-update.cjs` | 平台安装适配。Windows 调用 NSIS，macOS 准备应用包并由 `macos-update.sh` 完成替换、启动检查与失败恢复 |
 | `electron/service-upgrade.mjs` | 让比客户端旧、因此拒绝它的服务端升级：以那一版的协议版本登录，发检查与安装更新，跟着进度直到它重启 |
 | `electron/connect-errors.mjs` | 连接失败时给用户的说明：按系统错误码、TLS 错误和组件的输出区分原因，第一行是原因，其后是该检查的地方 |
 | `electron/git-branch.cjs` | 从仓库文件读出项目当前所在的分支和 `origin` 远端地址（工作树经 `commondir` 找到主仓库），不依赖本机安装 git |
-| `electron/project-remotes.mjs` | 每条连接把这台电脑上各项目的远端地址（规范化后，不含用户名和密码）与服务端所记不同的报给服务端（`project.remotes`），桌面客户端和 `ccdt` 共用；服务端据此让同一仓库的项目共用一份记忆 |
+| `electron/project-remotes.mjs` | 每条连接把这台电脑上各项目的远端地址（规范化后，不含用户名和密码）与服务端所记不同的报给服务端（`project.remotes`），桌面客户端和 `cctun` 共用；服务端据此让同一仓库的项目共用一份记忆 |
 | `electron/client-log.cjs` | 连接日志：每次连接的建立、断开与原因，写在用户配置目录的 `logs/` 下，不含凭据和内容 |
 | `electron/proxy-bridge.mjs`、`windows-ssh.mjs`、`tunnel-carrier.mjs` | 主进程连接桥：校验服务证书后转发 WSS；启动本机 sshd；另开一条到同一地址的承载连接，其上每个 HTTP/2 CONNECT 流接到本机 sshd |
 | `electron/files.mjs` | 文件面板的主进程部分：本机文件与 SFTP 同一套操作（列目录、读、建、改名、删除；本机 Windows 列 `\` 时并发询问各盘根，答就绪的列出，久不回答的照样列出），ssh2 客户端经 `files.attach` 连接取得服务端与其他设备的 SFTP；传输（并行分块、同名时替换 / 跳过 / 续传、取消保留已写部分、两台远端之间经临时文件）；项目的 git 改动 |
@@ -139,15 +139,15 @@ Electron 选择“远程代理”，输入可信 WSS 地址、代理 token；自
 - 真实的模拟事件驱动多轮、流式文本、Markdown、代码块、工具入参/结果和审批状态；允许/拒绝、停止、错误与断线重连历史均可观察。
 - 运行归属会话所在的设备。侧栏“其他设备”下每台设备标出在线或离线；在线设备的会话可以在这里直接操作：显示输入框，上方提示消息、审批和停止都作用于那台电脑上的会话，命令也在那里执行，两端看到同一份对话。那台设备离线时只能查看，保留“在本机继续”“分叉到本机”。远程连接断开后留在原界面自动重连（间隔从 1 秒加到 10 秒，网络恢复时立即重试），连上后从服务端的记录补上期间的内容，不重发消息；只有服务端明确拒绝或本机无法准备连接时回到登录页。上一轮被停止或中断时，输入框为空的发送键变为“继续”；继续的内容接在原来那一轮下面，不另起一轮、不显示“继续”，用时不计停下的那段时间。运行中的上下文压缩在对话里是一条分隔线：压缩时显示进度和计时，完成后显示压缩前的 token 数，之后的内容排在它下面，结束后随这一轮的过程一起折叠。
 - 原生运行中输入框保持可用，发送与停止同时存在；提交 / 等待原生处理 / 原生已接收 / 未确认按实际回报显示，不保证立即中断正在执行的工具。
-- 原生会话默认自动审批，可在输入框左下的菜单切换手动 / 计划 / 接受编辑，每项带一行说明；模型目录与 effort 来自原生初始化，在输入区右侧设置（先是 effort 滑条，模型列表在下一级），上下文按钮展示原生摘要。账号在设置页，显示订阅额度 / 剩余 / 重置与用量，各额度窗口下列出本周期的请求数、总 token 与等价 API 费用，“调用日志”子页按时间范围 / 模型筛选逐次调用。未登录时在该页点“普通登录”：打开官方授权页，完成后把页面给出的代码粘贴回来；也可点“Setup token 登录”：让服务端运行官方 `claude setup-token`，完成浏览器授权后自动保存，并通过 `SetupTokenDialog` 在发起窗口展示一次供复制，关闭或断线后清空；或直接粘贴已有令牌，客户端不持久化它；“退出登录”会移除服务端保存的令牌，更换时先退出。账号页另有 API key 一栏（`ApiKeyCard.tsx`）：保存后与订阅并存，“当前使用”在两者之间切换，切换对之后启动的运行生效；用 API key 时额度的位置显示估算费用，输入框旁显示本会话的估算费用。两种方式的资料与额度差异见[原生运行](../../docs/native-runtime.md#登录方式)。输入 `/` 或 `\` 打开命令菜单：先是压缩上下文（走原生 `/compact`）与刷新原生状态，再是 Claude Code 报告的命令和 skills，按斜杠后的文字与别名筛选，常用几项排在前面并配中文说明。↑↓ 选择，Enter 发送所选命令，Tab 或点击把命令放进输入框以便补参数，Esc 关闭。本窗口有自己控件的命令（模型、思考强度、审批、登录、改名、设置）、会换掉原生会话的命令（`/clear`、`/resume`、`/exit`）和 Claude Code 内部的命令不列出，在 ccdt 里使用。偏好与实际值分开。
+- 原生会话默认自动审批，可在输入框左下的菜单切换手动 / 计划 / 接受编辑，每项带一行说明；模型目录与 effort 来自原生初始化，在输入区右侧设置（先是 effort 滑条，模型列表在下一级），上下文按钮展示原生摘要。账号在设置页，显示订阅额度 / 剩余 / 重置与用量，各额度窗口下列出本周期的请求数、总 token 与等价 API 费用，“调用日志”子页按时间范围 / 模型筛选逐次调用。未登录时在该页点“普通登录”：打开官方授权页，完成后把页面给出的代码粘贴回来；也可点“Setup token 登录”：让服务端运行官方 `claude setup-token`，完成浏览器授权后自动保存，并通过 `SetupTokenDialog` 在发起窗口展示一次供复制，关闭或断线后清空；或直接粘贴已有令牌，客户端不持久化它；“退出登录”会移除服务端保存的令牌，更换时先退出。账号页另有 API key 一栏（`ApiKeyCard.tsx`）：保存后与订阅并存，“当前使用”在两者之间切换，切换对之后启动的运行生效；用 API key 时额度的位置显示估算费用，输入框旁显示本会话的估算费用。两种方式的资料与额度差异见[原生运行](../../docs/native-runtime.md#登录方式)。输入 `/` 或 `\` 打开命令菜单：先是压缩上下文（走原生 `/compact`）与刷新原生状态，再是 Claude Code 报告的命令和 skills，按斜杠后的文字与别名筛选，常用几项排在前面并配中文说明。↑↓ 选择，Enter 发送所选命令，Tab 或点击把命令放进输入框以便补参数，Esc 关闭。本窗口有自己控件的命令（模型、思考强度、审批、登录、改名、设置）、会换掉原生会话的命令（`/clear`、`/resume`、`/exit`）和 Claude Code 内部的命令不列出，在 cctun 里使用。偏好与实际值分开。
 - effort 滑条拖动期间本地连续预览，松手 / 键盘松键后仅保存一次，保存期间菜单保持展开。默认恢复、错误恢复与窄屏回归已覆盖，不每帧请求服务端。
 - Electron 通过原生 openDirectory 对话框添加项目，按项目一键创建会话，无必填标题表单。新会话使用原生 summary / title 同步；用户手动改名后不再覆盖。浏览器开发入口采用路径表单，不冒充桌面文件夹选择。
 - 原生改名 / 删除先执行官方 SDK 操作，不只是管理代理镜像；运行中禁止管理，删除不碰 Windows 项目。
-- 会话菜单里的“用 ccdt 打开”：主进程先用安装包自带的 `ccdt`（与本客户端同一版本），从源码运行时在 PATH 和默认安装位置找本机的 `ccdt` 并核对版本，把本窗口的连接凭据经标准输入交给 `ccdt login --no-verify`（不出现在命令行；这个凭据本窗口正在用，所以 ccdt 只保存、不再连接验证），再在系统的终端窗口里运行 `ccdt open <会话> --server <地址>`。没有安装或版本不同时，给出这个系统的一键安装命令和说明链接。终端占用会话期间，这里显示它在做什么，对话随 CLI 写下的记录分段记入会话，一轮结束后同样折成“问题—用时—回答”。网页版没有这一项。
+- 会话菜单里的“用 cctun 打开”：主进程先用安装包自带的 `cctun`（与本客户端同一版本），从源码运行时在 PATH 和默认安装位置找本机的 `cctun` 并核对版本，把本窗口的连接凭据经标准输入交给 `cctun login --no-verify`（不出现在命令行；这个凭据本窗口正在用，所以 cctun 只保存、不再连接验证），再在系统的终端窗口里运行 `cctun open <会话> --server <地址>`。没有安装或版本不同时，给出这个系统的一键安装命令和说明链接。终端占用会话期间，这里显示它在做什么，对话随 CLI 写下的记录分段记入会话，一轮结束后同样折成“问题—用时—回答”。网页版没有这一项。
 - 当前终端是独立原生控制会话，不恢复所选图形会话，也不将终端问答伪装成图形历史。终端占用它所在的会话，其他会话照常运行；别的窗口和设备可以经服务端给它发消息，或点“接着聊”把它接过来；一个窗口同时只开一个终端，打开期间这个窗口的会话切换锁定，别的窗口和设备不受影响。账号管理和刷新原生状态仍要等所有终端关闭；升级服务端只等终端里正在执行的一轮，也可以强行升级；显式关闭、断连和服务退出回收终端进程组。原生任务只在终端存活期间可运行，不建立自研调度器。
 - 已验证原生菜单、键盘 / resize 去重、互斥和回收。官方 `claude auth login` 登录后并不记下首次引导已完成，终端会让已登录账号重选主题并再次登录；服务端在终端启动前、官方凭据或用户设置中的 setup token 已存在时补上该标记（见[原生运行](../../docs/native-runtime.md)）。`/config`、技能 / 插件与原生定时任务未验收。
 - 会话操作在会话行的右键菜单与悬浮“更多”按钮；鼠标停在会话行上片刻显示完整标题、项目与最近活动时间。消息框随内容增高到 `min(46vh, 420px)` 后滚动。
-- “新建会话”创建普通会话：主进程在 `文档\CC Desk Tunnel\<日期>\<时间>` 建工作目录（可在设置里换成别的文件夹），侧栏列在项目分组之下的“最近”里；不在任何项目里的会话都列在那里。删除普通会话时移除仍为空的目录。项目分组的“+”仍在该项目下建会话。
+- “新建会话”创建普通会话：主进程在 `文档\CC Tunnel\<日期>\<时间>` 建工作目录（可在设置里换成别的文件夹），侧栏列在项目分组之下的“最近”里；不在任何项目里的会话都列在那里。删除普通会话时移除仍为空的目录。项目分组的“+”仍在该项目下建会话。
 - 桌面与窄屏布局。侧栏会话、工具输出折叠、新建/删除确认和明确连接状态；模拟模式始终可见。
 - 项目分组与名称 / 路径搜索；登录不自动打开所有历史。会话按需取最近一页，向上加载时保留阅读位置；4 会话内容缓存，32ms 合并实时更新。正在输出的那一段（`state.live`）与已记录的历史分开保存，显示时接在历史之后，记录它的事件到达时由事件取代；公开推理和已结束工具默认折叠。
 - 本机保存的东西分两处：登录信息（系统加密）、草稿、定时任务、粘贴的图片、连接日志和窗口设置由主进程写在用户数据目录，其中定时任务文件也供 Claude 经 SSH 读写；设备标识、服务地址和界面偏好在页面的 `localStorage`；项目由服务端保存。需要加密、需要给 Claude 读、或要在页面之外存活的走主进程，其余留在页面。

@@ -80,7 +80,7 @@ if (import.meta.main) {
   const [action, root, domain] = process.argv.slice(2);
   if (action === 'prepare') initialize(root, domain);
   else if (action === 'serve' && process.platform === 'linux' && process.getuid() === 0) {
-    const server = await serve('/srv/ccdt-workspaces', '/run/ccdt-admin');
+    const server = await serve('/srv/cctun-workspaces', '/run/cctun-admin');
     const stop = async () => {
       setTimeout(() => process.exit(1), 170_000).unref();
       server.close();

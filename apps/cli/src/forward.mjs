@@ -10,7 +10,7 @@ import {
 import { t } from './i18n.mjs';
 import { pad, pick } from './picker.mjs';
 
-// `ccdt forward`: the user's forwards to the service at `url`, kept on this computer in the desktop client's
+// `cctun forward`: the user's forwards to the service at `url`, kept on this computer in the desktop client's
 // directory (`base`) for both of them (forward-rules.mjs); whichever carries this computer's commands offers them.
 // Adding a forward or turning forwarding on asks the person at the terminal, and nothing else can answer: a program
 // without one is refused, Claude over ssh among them, whose requests the desktop client puts to the user instead.

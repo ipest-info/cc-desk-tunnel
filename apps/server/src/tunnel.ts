@@ -9,7 +9,7 @@ import type { ClientHttp2Session, ClientHttp2Stream } from 'node:http2';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createWebSocketStream } from 'ws';
 import type { WebSocket } from 'ws';
-import { TUNNEL_TARGETS, TUNNEL_WINDOWS, forwardTarget } from '@cc-desk-tunnel/protocol';
+import { TUNNEL_TARGETS, TUNNEL_WINDOWS, forwardTarget } from '@cc-tunnel/protocol';
 import type {
   BgServiceSummary,
   DevicePlatform,
@@ -18,8 +18,8 @@ import type {
   McpServerSummary,
   ServerMessage,
   TunnelCredentials,
-} from '@cc-desk-tunnel/protocol';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { phrase, type Words } from '@cc-tunnel/i18n';
 import { systemShell } from './device-terms.ts';
 import { textOf } from './errors.ts';
 import { bgCommand, bgSocket } from './bg-command.ts';
@@ -187,16 +187,16 @@ const SCRIPT_FROM_STDIN =
   '[Console]::InputEncoding=[Text.UTF8Encoding]::new($false);[Console]::OutputEncoding=[Console]::InputEncoding;' +
   '$PSStyle.OutputRendering=[Management.Automation.OutputRendering]::PlainText;$s=[Console]::In.ReadToEnd();' +
   '$global:LASTEXITCODE=$null;& ([scriptblock]::Create($s));if($null -ne $LASTEXITCODE){exit $LASTEXITCODE};exit [int](-not $?)';
-const PWSH_COMMAND = `"%CC_DESK_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -Command "${SCRIPT_FROM_STDIN}"`;
+const PWSH_COMMAND = `"%CC_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -Command "${SCRIPT_FROM_STDIN}"`;
 // For `device-bash`: Git Bash reads its standard input as a script by itself and leaves with the status of its last
 // command. The console the commands of the SSH service share, one without a window, is first switched to UTF-8, as
 // setting [Console]::OutputEncoding does in PowerShell: Windows programs a script runs, cmd.exe and ping among them,
 // write in its code page, which is otherwise the system's, GBK on a Chinese Windows. The device names its Git Bash in
 // a variable as it does its PowerShell.
-const BASH_COMMAND = 'chcp.com 65001 >nul & "%CC_DESK_TUNNEL_BASH%" -s';
+const BASH_COMMAND = 'chcp.com 65001 >nul & "%CC_TUNNEL_BASH%" -s';
 // The same on a device with a POSIX shell: the user's own, which the device's SSH service names in a variable
 // as well.
-const POSIX_COMMAND = 'exec "$CC_DESK_TUNNEL_SHELL" -s';
+const POSIX_COMMAND = 'exec "$CC_TUNNEL_SHELL" -s';
 export const shellCommand = (device: DevicePlatform, shell: DeviceShell) =>
   device !== 'win32' ? POSIX_COMMAND : shell === 'bash' ? BASH_COMMAND : PWSH_COMMAND;
 // The shells a device's SSH service says it has that its system can have: Git Bash and PowerShell on Windows, the
@@ -240,8 +240,7 @@ export function sshProbe(configPath: string, host: string) {
       ['-F', configPath, host],
       { timeout: 20000, maxBuffer: 65536, encoding: 'buffer' },
       (error, stdout, stderr) => {
-        if (!error && stdout.toString('utf8').includes('CC_DESK_TUNNEL_SSH_READY'))
-          return resolve();
+        if (!error && stdout.toString('utf8').includes('CC_TUNNEL_SSH_READY')) return resolve();
         const said = probeOutput(Buffer.concat([stderr, stdout]));
         reject(
           new ProbeFailure(
@@ -257,7 +256,7 @@ export function sshProbe(configPath: string, host: string) {
     );
     child.stdin?.on('error', () => {});
     // `echo` is a command of PowerShell and of the POSIX shells alike.
-    child.stdin?.end('echo CC_DESK_TUNNEL_SSH_READY\n');
+    child.stdin?.end('echo CC_TUNNEL_SSH_READY\n');
   });
 }
 // Where the commands of one device share an SSH connection, or nothing when they cannot: the `ssh` of Windows,

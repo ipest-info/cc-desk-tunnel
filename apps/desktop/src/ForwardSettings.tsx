@@ -9,7 +9,7 @@ export type Forward = { id: string; name: string; port: number; target: string }
 type Kept = { enabled: boolean; forwards: Forward[] };
 
 // The forwards of the service at `url`, and whether forwarding is on, as kept on this computer for the desktop
-// client and ccdt alike: read again whenever either changes them.
+// client and cctun alike: read again whenever either changes them.
 function useForwards(url: string) {
   const [kept, setKept] = useState<Kept | null>(null);
   useEffect(() => {

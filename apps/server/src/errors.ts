@@ -1,4 +1,4 @@
-import { createI18n, wordsText, type Phrase, type Words } from '@cc-desk-tunnel/i18n';
+import { createI18n, wordsText, type Phrase, type Words } from '@cc-tunnel/i18n';
 
 // The service says its words as phrases, which each client puts in its own language. Where a text is wanted as
 // well — a log, a frame's `message` beside its phrase, a plugin's event — it is said in English, from the same

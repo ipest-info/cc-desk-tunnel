@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { UsagePage } from '@cc-desk-tunnel/protocol';
+import type { UsagePage } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 
 type Bucket = UsagePage['series'][number];

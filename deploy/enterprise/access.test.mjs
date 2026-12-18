@@ -13,7 +13,7 @@ import { startAdmin } from './admin.mjs';
 const password = 'example-password-for-testing';
 const credentials = (name) => ({ name, password });
 function fixture(t, demo = false) {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-console-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-console-'));
   const file = join(root, 'team.json');
   copyFileSync(new URL('workspaces.example.json', import.meta.url), file);
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -87,7 +87,7 @@ test('one-time setup persists accounts and audit across console restarts but nev
   assert.equal(result.events[2].role, 'admin');
   assert.equal(result.events[2].id, 'alice');
   assert.equal(result.events[2].status, 'healthy');
-  const persisted = JSON.stringify((await database.query('SELECT * FROM ccdt_accounts')).rows);
+  const persisted = JSON.stringify((await database.query('SELECT * FROM cctun_accounts')).rows);
   for (const value of [
     setup,
     token,
@@ -267,7 +267,7 @@ test('deleting a workspace clears its budget and grants, expires sessions and ke
   assert.ok(
     result.events.some((e) => e.action === 'remove' && e.id === 'bob' && e.status === 'saved'),
   );
-  assert.equal((await db.query('SELECT * FROM ccdt_budgets')).rows.length, 0);
+  assert.equal((await db.query('SELECT * FROM cctun_budgets')).rows.length, 0);
   await api('/list', token, undefined, 401);
   await api('/edit', admin, {
     kind: 'add',
@@ -329,7 +329,7 @@ test('rejected account and budget changes are audited as failed', async (t) => {
 });
 
 test('status checks never wait for a running change and shutdown waits for it', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-console-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-console-'));
   const file = join(root, 'team.json');
   copyFileSync(new URL('workspaces.example.json', import.meta.url), file);
   t.after(() => rmSync(root, { recursive: true, force: true }));

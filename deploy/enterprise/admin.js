@@ -109,6 +109,17 @@ const errors = {
   tls: 'TLS 握手失败。',
   certificate: '证书校验失败。',
 };
+// 「测试出网」 sends HEAD to the root of api.anthropic.com, which answers 404: that answer is the success.
+// Another status still proves the network path, but the service may be refusing. No account is checked.
+const egress = (http) =>
+  http === 404
+    ? '出网正常 · api.anthropic.com 已响应'
+    : `已连到 api.anthropic.com · 返回 HTTP ${http}`;
+const egressHelp = (http) =>
+  (http === 404
+    ? '检测请求返回 HTTP 404 属正常。'
+    : '网络和代理已打通，但返回码不是常见的 404，请再确认服务的访问权限或可用性。') +
+  '未验证 Claude 账号、模型或额度。';
 let data,
   report,
   tab = 'employees',
@@ -418,7 +429,11 @@ function draw() {
         state.append(node('span', states[status] || status, 'badge ' + status));
         if (changed) state.append(node('span', '待应用', 'badge pending'));
         if (info.stage) state.append(node('small', errors[info.stage] || '检查失败'));
-        if (info.http) state.append(node('small', `端点响应 HTTP ${info.http}`));
+        if (info.http) {
+          const egressed = node('small', egress(info.http));
+          egressed.title = egressHelp(info.http);
+          state.append(egressed);
+        }
         const actions = node('div', '', 'actions');
         if (canEdit() && data.networks) actions.append(button('编辑', () => edit(row)));
         if ((personal() || (canEdit() && data.networks)) && status === 'healthy' && !changed) {
@@ -517,19 +532,19 @@ function draw() {
         ? '停用员工账号会停止对应工作空间并轮换凭据。离职时还需撤销网关和企业授权。'
         : tab === 'servers'
           ? '同步镜像通过 SSH 传输，可能需要几分钟。移除记录不会删除远端数据。'
-          : '服务健康仅代表 CCDT 实例运行正常。请在员工端验证账号与模型可用性。';
+          : '服务健康仅代表 CCTUN 实例运行正常。请在员工端验证账号与模型可用性。';
 }
 function handoff({ id, host, mode, browserProxy }) {
   const steps = [
-    `${data.demo ? '【演示示例，无法实际连接】\n' : ''}CCDT 工作空间 · ${id}`,
+    `${data.demo ? '【演示示例，无法实际连接】\n' : ''}CCTUN 工作空间 · ${id}`,
     `wss://${host}/ws`,
     `https://${host}/`,
     '',
-    '1. 在 CCDT 桌面端使用上方地址和单独收到的连接凭据，进入「设置 → 账号与额度」。',
+    '1. 在 CCTUN 桌面端使用上方地址和单独收到的连接凭据，进入「设置 → 账号与额度」。',
   ];
   if (mode === 'terminal') {
     steps.push(
-      `2. 在 RoxyBrowser 打开本人窗口，${browserProxy ? `选择代理「${browserProxy}」` : '选择工作空间对应的网络代理'}并测试网络。`,
+      `2. 在「客户端下载」获取 RoxyBrowser 登录助手，或手动配置本人窗口，${browserProxy ? `选择代理「${browserProxy}」` : '选择工作空间对应的网络代理'}并测试网络。`,
       '3. 从向导打开官方 Claude Code 终端，按提示或输入 /login，在本人窗口完成授权。验证码只填入发起授权的原终端。',
       '4. 回到向导点击「重新检查」，核对登录账号或组织。',
     );
@@ -624,7 +639,11 @@ function act(id, op) {
     } else {
       if (op === 'check') statuses.set(id, { ...statuses.get(id), http: result.http });
       else statuses.set(id, result);
-      message(`${id} · ${labels[op]}完成${result.http ? ` · HTTP ${result.http}` : ''}`);
+      message(
+        op === 'check' && result.http
+          ? `${id} · ${egress(result.http)}。${egressHelp(result.http)}`
+          : `${id} · ${labels[op]}完成`,
+      );
     }
     draw();
   });
@@ -995,8 +1014,8 @@ function signIn() {
   $('#login-title').textContent = entry === 'login' ? '登录工作空间' : labels[entry];
   $('#login-note').textContent =
     entry === 'login'
-      ? '使用你的 CCDT 后台账号。请勿输入 Claude 账号密码。'
-      : '设置独立的 CCDT 后台密码，至少 12 个字符。';
+      ? '使用你的 CCTUN 后台账号。请勿输入 Claude 账号密码。'
+      : '设置独立的 CCTUN 后台密码，至少 12 个字符。';
   $('#username').readOnly = activating;
   $('#username').value = activating ? params.get('name') || '' : '';
   $('#password').autocomplete = entry === 'login' ? 'current-password' : 'new-password';

@@ -17,7 +17,7 @@ import {
   type BgRequest,
   type BgServiceSummary,
   type ServerMessage,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import {
   HELP_TEXT,
   bgSocket,
@@ -719,8 +719,8 @@ test('services wait resolves on state change, survives transient reconnects, and
   // and reconnect, then report exitCode 7.
   const relayPath =
     process.platform === 'win32'
-      ? `\\\\.\\pipe\\ccdt-bg-relay-${randomUUID()}`
-      : join(tmpdir(), `ccdt-bg-relay-${randomUUID().slice(0, 8)}.sock`);
+      ? `\\\\.\\pipe\\cctun-bg-relay-${randomUUID()}`
+      : join(tmpdir(), `cctun-bg-relay-${randomUUID().slice(0, 8)}.sock`);
   let markWaitSent!: () => void;
   const waitSent = new Promise<void>((resolveSent) => {
     markWaitSent = resolveSent;
@@ -971,7 +971,7 @@ test('window and browser connections can view bg.log and send bg.stop, desktop w
 test('services held by two clients of one computer are all listed, and each is stopped where it runs', async (t) => {
   const fx = await serverFixture(t);
   const deviceId = randomUUID();
-  // `ccdt online` started a service, then the desktop client of the same computer took the commands over.
+  // `cctun online` started a service, then the desktop client of the same computer took the commands over.
   const online = await fx.connectPeer({ deviceName: 'WorkPC', deviceId });
   const service = (name: string): BgServiceSummary => ({
     name,

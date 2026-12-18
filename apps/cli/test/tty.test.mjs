@@ -13,7 +13,7 @@ const terminal = pathToFileURL(join(import.meta.dirname, '../src/terminal.mjs'))
 const secret = pathToFileURL(join(import.meta.dirname, '../src/secret.mjs')).href;
 
 // What only a real terminal shows, on Linux and macOS: keys arrive as they are typed, Ctrl+C among them as a key for
-// Claude Code rather than a signal that ends ccdt, and a change of the window's size is passed on. The terminal shown
+// Claude Code rather than a signal that ends cctun, and a change of the window's size is passed on. The terminal shown
 // is a stand-in service's. Windows' console was checked end to end instead.
 test(
   'in a real terminal, keys go through raw and a resize is passed on',
@@ -29,7 +29,7 @@ test(
             0o755,
           );
         } catch {}
-    const directory = mkdtempSync(join(tmpdir(), 'ccdt-tty-'));
+    const directory = mkdtempSync(join(tmpdir(), 'cctun-tty-'));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
     const sent = join(directory, 'sent.jsonl');
     const script = join(directory, 'shown.mjs');
@@ -71,7 +71,7 @@ process.stdout.write('DONE ' + result.how + '\\r\\n');
         await new Promise((r) => setTimeout(r, 100));
       assert.match(screen, pattern);
     };
-    // READY is on the screen before ccdt has sent anything: until it does, there is no file of what it sent.
+    // READY is on the screen before cctun has sent anything: until it does, there is no file of what it sent.
     const sentOf = () => {
       let text;
       try {
@@ -105,23 +105,23 @@ process.stdout.write('DONE ' + result.how + '\\r\\n');
   },
 );
 
-// `ccdt config` in a terminal, without a service to reach: this computer's settings are gone through with the arrow
+// `cctun config` in a terminal, without a service to reach: this computer's settings are gone through with the arrow
 // keys, a wait typed in and kept.
 test(
-  'in a real terminal, ccdt config changes a setting typed in',
+  'in a real terminal, cctun config changes a setting typed in',
   { skip: process.platform === 'win32' },
   async (t) => {
     const pty = require('node-pty');
-    const directory = mkdtempSync(join(tmpdir(), 'ccdt-config-'));
+    const directory = mkdtempSync(join(tmpdir(), 'cctun-config-'));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
     const child = pty.spawn(
       process.execPath,
-      [join(import.meta.dirname, '../bin/ccdt.mjs'), 'config'],
+      [join(import.meta.dirname, '../bin/cctun.mjs'), 'config'],
       {
         cols: 110,
         rows: 20,
         cwd: directory,
-        env: { ...process.env, CCDT_CONFIG_DIR: directory, CCDT_TOKEN: '' },
+        env: { ...process.env, CCTUN_CONFIG_DIR: directory, CCTUN_TOKEN: '' },
         name: 'xterm-256color',
       },
     );
@@ -135,9 +135,9 @@ test(
         await new Promise((r) => setTimeout(r, 100));
       assert.match(screen, pattern);
     };
-    await until(/ccdt 设置/);
+    await until(/cctun 设置/);
     assert.match(screen, /只能改本机的设置/);
-    // Down past ccdt's language, the compose box's two settings and the wait for the server, to the wait for this
+    // Down past cctun's language, the compose box's two settings and the wait for the server, to the wait for this
     // computer's SSH service.
     for (let i = 0; i < 4; i++) {
       child.write('\x1b[B');
@@ -157,27 +157,27 @@ test(
   },
 );
 
-// `ccdt login` in a terminal, to a self-signed service and without a fingerprint: the fingerprint is asked for, one
+// `cctun login` in a terminal, to a self-signed service and without a fingerprint: the fingerprint is asked for, one
 // mistyped is asked for again, and the line openssl prints is taken as it is pasted, then kept with the service.
 test(
-  'in a real terminal, ccdt login asks for the fingerprint of a self-signed certificate',
+  'in a real terminal, cctun login asks for the fingerprint of a self-signed certificate',
   { skip: process.platform === 'win32' },
   async (t) => {
     const pty = require('node-pty');
     const service = await selfSignedService(t);
-    const directory = mkdtempSync(join(tmpdir(), 'ccdt-pin-'));
+    const directory = mkdtempSync(join(tmpdir(), 'cctun-pin-'));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
     const child = pty.spawn(
       process.execPath,
-      [join(import.meta.dirname, '../bin/ccdt.mjs'), 'login', service.url, '--no-save'],
+      [join(import.meta.dirname, '../bin/cctun.mjs'), 'login', service.url, '--no-save'],
       {
         cols: 200,
         rows: 30,
         cwd: directory,
         env: {
           ...process.env,
-          CCDT_CONFIG_DIR: directory,
-          CCDT_TOKEN: 's'.repeat(32),
+          CCTUN_CONFIG_DIR: directory,
+          CCTUN_TOKEN: 's'.repeat(32),
           APPDATA: directory,
           XDG_CONFIG_HOME: directory,
         },
@@ -196,7 +196,7 @@ test(
     };
     await until(/服务证书指纹（SHA256，Esc 取消）：/);
     assert.match(screen, /服务证书不是受信任的机构签发的。/);
-    assert.match(screen, /sudo cc-desk-tunnel connection/);
+    assert.match(screen, /sudo cc-tunnel connection/);
     assert.doesNotMatch(screen, /已登录/);
     child.write('AB:CD\r');
     await until(/这不是 SHA256 指纹/);
@@ -220,7 +220,7 @@ test(
   },
   async () => {
     const { protect, reveal, discard } = await import(secret);
-    const server = `wss://ccdt-test-${process.pid}.invalid/ws`;
+    const server = `wss://cctun-test-${process.pid}.invalid/ws`;
     const kept = protect(server, 'keychain-token');
     try {
       assert.deepEqual(kept, { store: 'keychain' });

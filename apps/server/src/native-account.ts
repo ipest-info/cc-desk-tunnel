@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
 import { spawn as spawnPty } from 'node-pty';
 import headless from '@xterm/headless';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
-import type { AccountState } from '@cc-desk-tunnel/protocol';
+import { phrase, type Words } from '@cc-tunnel/i18n';
+import type { AccountState } from '@cc-tunnel/protocol';
 import { DomainError } from './errors.ts';
 import { definedEnvironment } from './native-terminal.ts';
 import type { TerminalSpawner } from './native-terminal.ts';
