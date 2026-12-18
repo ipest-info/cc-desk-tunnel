@@ -5,7 +5,7 @@ import { X509Certificate, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:https';
 import { WebSocketServer } from 'ws';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { defaultCertificate } from '../../../server/test/fixtures/web-certificates.ts';
 
 export async function selfSignedService(t, refusal) {

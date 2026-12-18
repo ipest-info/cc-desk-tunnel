@@ -38,7 +38,7 @@ declare global {
       newLoginWindow: () => Promise<void>;
       // What the window's service calls itself, kept with the connection for the other windows and the title.
       setIdentity?: (
-        identity: import('@cc-desk-tunnel/protocol').ServiceIdentity | null,
+        identity: import('@cc-tunnel/protocol').ServiceIdentity | null,
       ) => Promise<void>;
       chooseProject: () => Promise<string | null>;
       asOnDisk: (path: string) => Promise<string>;
@@ -164,8 +164,8 @@ declare global {
       loadSchedules: (initial: string) => Promise<{ path: string; text: string }>;
       saveSchedules: (text: string) => Promise<void>;
       onSchedulesChanged: (callback: (text: string) => void) => () => void;
-      // The user's forwards to a service, kept on this computer for this client and ccdt (ForwardSettings.tsx);
-      // a forward without an ID is given one. `onChanged` hears of changes made here or by ccdt.
+      // The user's forwards to a service, kept on this computer for this client and cctun (ForwardSettings.tsx);
+      // a forward without an ID is given one. `onChanged` hears of changes made here or by cctun.
       forwards: {
         load: (
           url: string,
@@ -178,7 +178,7 @@ declare global {
         remove: (url: string, id: string) => Promise<boolean>;
         onChanged: (callback: () => void) => () => void;
       };
-      // Local MCP servers on this computer (McpSettings.tsx), kept once per computer and shared with ccdt.
+      // Local MCP servers on this computer (McpSettings.tsx), kept once per computer and shared with cctun.
       // Only redacted configs and live hub statuses cross IPC; secrets never enter the renderer.
       mcp: {
         // Each call but the preview names the window's service, whose view of the entries it is.
@@ -253,7 +253,7 @@ declare global {
       // The notes of a released version, read from its page on GitHub.
       releaseNotes: (version: string) => Promise<string>;
       // This computer as the service knows it.
-      device: () => Promise<import('@cc-desk-tunnel/protocol').Device>;
+      device: () => Promise<import('@cc-tunnel/protocol').Device>;
       // Fetches and runs an installer: the one the connected service holds, or, given a version, that
       // version's from the release page. Ends `cancelled` when stopped with `cancelUpdate`; otherwise the
       // client quits for the installer.
@@ -292,12 +292,12 @@ declare global {
         version?: string;
         error?: string;
         // What the service said, when it said it as a phrase; `error` is the text it sent with it, if any.
-        phrase?: import('@cc-desk-tunnel/protocol').Phrase;
+        phrase?: import('@cc-tunnel/protocol').Phrase;
         code?: string;
       }>;
-      // Opens the session in ccdt, the terminal client, signed in to this window's service with its token; says
-      // instead when ccdt is not installed, or not of this client's release.
-      openInCcdt: (request: {
+      // Opens the session in cctun, the terminal client, signed in to this window's service with its token; says
+      // instead when cctun is not installed, or not of this client's release.
+      openInCctun: (request: {
         url: string;
         fingerprint: string;
         token: string;
@@ -305,7 +305,7 @@ declare global {
         projectPath?: string;
       }) => Promise<{ status: 'opened' | 'missing' } | { status: 'outdated'; installed: string }>;
       onServiceUpgrade: (
-        callback: (update: import('@cc-desk-tunnel/protocol').ServiceUpdate) => void,
+        callback: (update: import('@cc-tunnel/protocol').ServiceUpdate) => void,
       ) => () => void;
       connectProxy: (config: {
         url: string;

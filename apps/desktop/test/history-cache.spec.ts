@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createProxyServer } from '../../server/src/server.ts';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 import { connectionArgs, connectionWindow, screenshots, sessionAction } from './helpers.ts';
 
 // About 320 KB of reply: a page of history holds one or two such turns.

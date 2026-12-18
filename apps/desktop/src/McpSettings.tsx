@@ -180,7 +180,7 @@ function parseHeaderLines(
   return Object.keys(headers).length > 0 ? { headers } : {};
 }
 
-// Local MCP servers and live statuses from the main process, refreshed whenever the user, ccdt, or
+// Local MCP servers and live statuses from the main process, refreshed whenever the user, cctun, or
 // an upstream changes state.
 // The entries as the service at `url` has them.
 function useLocalMcps(url: string) {

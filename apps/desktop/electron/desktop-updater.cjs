@@ -17,11 +17,11 @@ async function clearOld(directory, pattern, oldest) {
   }
 }
 async function downloadDirectory(temporaryDirectory) {
-  const root = join(temporaryDirectory, 'cc-desk-tunnel-updates');
+  const root = join(temporaryDirectory, 'cc-tunnel-updates');
   await mkdir(root, { recursive: true, mode: 0o700 });
   const oldest = Date.now() - 7 * 24 * 60 * 60 * 1000;
   await clearOld(root, /^download-[a-zA-Z0-9]{6}$/, oldest);
-  await clearOld(temporaryDirectory, /^cc-desk-tunnel-update-[a-zA-Z0-9]{6}$/, oldest);
+  await clearOld(temporaryDirectory, /^cc-tunnel-update-[a-zA-Z0-9]{6}$/, oldest);
   return mkdtemp(join(root, 'download-'));
 }
 

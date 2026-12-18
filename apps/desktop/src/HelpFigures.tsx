@@ -145,7 +145,7 @@ export default function Figure({
           </div>
           <pre>
             <span className="t-dim">PS D:\work\web-app&gt; </span>
-            <span className="t-cmd">ccdt</span>
+            <span className="t-cmd">cctun</span>
             {'\n'}
             <span className="t-dim">{t('help:figures.terminal.session')}</span>
             {'\n\n'}
@@ -159,7 +159,7 @@ export default function Figure({
           </pre>
         </div>
       );
-    // ccdt's compose box under Claude Code, as the terminal draws it: a bar of hints in reverse video, the draft.
+    // cctun's compose box under Claude Code, as the terminal draws it: a bar of hints in reverse video, the draft.
     case 'compose':
       return (
         <div className="fig fig-terminal" aria-hidden="true">
@@ -299,8 +299,8 @@ export default function Figure({
               <small>{t('help:figures.agents.callersExamples')}</small>
             </div>
             <div className="fig-arrow">
-              <code>ccdt -p</code>
-              <code>ccdt acp</code>
+              <code>cctun -p</code>
+              <code>cctun acp</code>
               <ArrowRight />
             </div>
             <div className="fig-box accent">
@@ -389,7 +389,7 @@ export default function Figure({
           </div>
           <div className="fig-quota-row">
             <span>
-              <SquareTerminal /> ccdt
+              <SquareTerminal /> cctun
             </span>
             <div className="fig-quota-bar">
               <i className="lean" style={{ width: '42%' }} />

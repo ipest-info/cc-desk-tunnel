@@ -1,5 +1,5 @@
 [Unit]
-Description=Check CCDT administration certificate twice daily
+Description=Check CCTUN administration certificate twice daily
 
 [Timer]
 OnCalendar=*-*-* 00,12:00:00

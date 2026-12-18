@@ -4,7 +4,7 @@ Ubuntu amd64 优先；arm64 为实验性支持：镜像构建、部署自测和�
 
 ## 准备
 
-最省事的方式是一条命令。脚本检查 git、Docker 等依赖（缺少时给出安装命令，不代为安装），把本仓库的 `main` 分支克隆到 `/opt/cc-desk-tunnel`，随后进入下面的交互安装；已有部署时改为获取分支的最新提交，询问后重新构建。镜像总在服务器上用这份源码构建，不拉取预构建镜像；首次构建需要几分钟，期间联网下载系统包、Node.js、Claude Code 和 npm 依赖。
+最省事的方式是一条命令。脚本检查 git、Docker 等依赖（缺少时给出安装命令，不代为安装），把本仓库的 `main` 分支克隆到 `/opt/cc-tunnel`，随后进入下面的交互安装；已有部署时改为获取分支的最新提交，询问后重新构建。镜像总在服务器上用这份源码构建，不拉取预构建镜像；首次构建需要几分钟，期间联网下载系统包、Node.js、Claude Code 和 npm 依赖。
 
 ```sh
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
@@ -14,25 +14,25 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
 
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
-| `CC_DESK_TUNNEL_REF` | `main` | 安装的分支或标签；之后的 `upgrade` 跟随它 |
-| `CC_DESK_TUNNEL_REPO` | `ipest-info/cc-desk-tunnel` | GitHub 上的仓库，`所有者/仓库` |
-| `CC_DESK_TUNNEL_GIT_URL` | `https://github.com/<仓库>.git` | 其他 git 地址，例如镜像站，或 root 能读取的私有仓库 |
-| `CC_DESK_TUNNEL_DIR` | `/opt/cc-desk-tunnel` | 程序目录 |
-| `CC_DESK_TUNNEL_LANG` | 中文 | `en` 让脚本和管理命令改说英文，之后的命令沿用；`zh` 改回中文 |
+| `CC_TUNNEL_REF` | `main` | 安装的分支或标签；之后的 `upgrade` 跟随它 |
+| `CC_TUNNEL_REPO` | `ipest-info/cc-desk-tunnel` | GitHub 上的仓库，`所有者/仓库` |
+| `CC_TUNNEL_GIT_URL` | `https://github.com/<仓库>.git` | 其他 git 地址，例如镜像站，或 root 能读取的私有仓库 |
+| `CC_TUNNEL_DIR` | `/opt/cc-tunnel` | 程序目录 |
+| `CC_TUNNEL_LANG` | 中文 | `en` 让脚本和管理命令改说英文，之后的命令沿用；`zh` 改回中文 |
 
 例如安装另一个分支（脚本也取自那个分支）：
 
 ```sh
-sudo env CC_DESK_TUNNEL_REF=分支名 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/分支名/deploy/install-source.sh)"
+sudo env CC_TUNNEL_REF=分支名 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/分支名/deploy/install-source.sh)"
 ```
 
 这样安装的部署：
 
 - 服务端不跟随发布页升级（数据目录的 `config/service.env` 里写有 `PROXY_RELEASE_REPO='none'`）：客户端不会提示升级服务端，服务端也不下载 Windows 安装包，下文“从客户端升级”不适用。
-- `sudo cc-desk-tunnel upgrade` 获取所跟随分支的最新提交，在本机重新构建镜像并替换容器。程序目录里改过的已跟踪文件不会被覆盖，升级停下并给出提示；在那里做的提交留在原来的分支上。
-- 同一目录里原先是 `install.sh` 从发布页安装的部署时（有 `deploy/manage.sh`，没有 `.git`），脚本接管它：部署配置和数据保留，原来的程序目录改名为 `/opt/cc-desk-tunnel.release-日期时间` 留作备份，原来的预构建镜像删除，从客户端装过的新版程序不再运行。数据运行过比这份源码更新的版本时拒绝安装：数据只能向前迁移。
+- `sudo cc-tunnel upgrade` 获取所跟随分支的最新提交，在本机重新构建镜像并替换容器。程序目录里改过的已跟踪文件不会被覆盖，升级停下并给出提示；在那里做的提交留在原来的分支上。
+- 同一目录里原先是 `install.sh` 从发布页安装的部署时（有 `deploy/manage.sh`，没有 `.git`），脚本接管它：部署配置和数据保留，原来的程序目录改名为 `/opt/cc-tunnel.release-日期时间` 留作备份，原来的预构建镜像删除，从客户端装过的新版程序不再运行。数据运行过比这份源码更新的版本时拒绝安装：数据只能向前迁移。
 
-以 root 安装后多一个命令 `/usr/local/bin/cc-desk-tunnel`，就是 `deploy/manage.sh` 的快捷方式，下文的 `sudo bash deploy/manage.sh …` 都可以写成 `sudo cc-desk-tunnel …`，在任何目录下运行。卸载时一并删除。
+以 root 安装后多一个命令 `/usr/local/bin/cc-tunnel`，就是 `deploy/manage.sh` 的快捷方式，下文的 `sudo bash deploy/manage.sh …` 都可以写成 `sudo cc-tunnel …`，在任何目录下运行。卸载时一并删除。
 
 服务器上已有本仓库的检出（自己 `git clone` 的，或 `npm run package:server` 生成的程序包解开后的目录）时，在其中运行脚本，直接安装那份源码，不再克隆。之后 `upgrade` 按那里现有的源码重新构建，更新源码（例如 `git pull`）由你自己做。
 
@@ -50,7 +50,7 @@ sudo bash deploy/install-source.sh
 # 获取所跟随分支的最新提交，在本机重新构建镜像并替换容器；数据、账号和配置不动
 sudo bash deploy/manage.sh upgrade
 # 把 Windows 安装包交给服务端；已连接的旧客户端下次连接时在左下角连接菜单看到“升级到 x.y.z”
-sudo bash deploy/manage.sh client /path/CC-Desk-Tunnel-Setup-X.Y.Z-x64.exe
+sudo bash deploy/manage.sh client /path/CC-Tunnel-Setup-X.Y.Z-x64.exe
 # 更换服务凭据（留空则随机生成）并重启；已保存旧凭据的客户端需重新填写
 sudo bash deploy/manage.sh token
 # 随时重看汇总
@@ -62,13 +62,13 @@ nginx 模式需按示例配置反代 `/client/installer`，客户端自升级才
 ### 从客户端升级
 
 > [!NOTE]
-> 本节只适用于跟随发布页的部署。用 `install-source.sh` 从源码安装的部署不查询发布页，升级在服务器上执行 `sudo cc-desk-tunnel upgrade`。
+> 本节只适用于跟随发布页的部署。用 `install-source.sh` 从源码安装的部署不查询发布页，升级在服务器上执行 `sudo cc-tunnel upgrade`。
 
-服务端每 6 小时查询一次项目的 GitHub 发布页；有人在用客户端（图形客户端的窗口开在前台，或 `ccdt` 的终端开着）时，客户端在上一次查询满 1 小时后请服务端再查一次，同时在线的客户端再多也是约每小时一次。客户端连接菜单里的“检查更新”立即查询一次。有新版本时：
+服务端每 6 小时查询一次项目的 GitHub 发布页；有人在用客户端（图形客户端的窗口开在前台，或 `cctun` 的终端开着）时，客户端在上一次查询满 1 小时后请服务端再查一次，同时在线的客户端再多也是约每小时一次。客户端连接菜单里的“检查更新”立即查询一次。有新版本时：
 
-- 菜单出现“升级服务端到 x.y.z”：确认后服务端下载程序包并按清单校验、安装依赖、取回同版本的客户端安装包，然后重启，全程几分钟；重启后重新连接，客户端按提示升级自己。有会话正在运行（正在回答、等你确认，或 `ccdt` 里的 Claude Code 正在执行）时，菜单项会注明几个会话在运行，点了会列出它们，确认后强行升级，正在运行的会被中断；只是开着 `ccdt` 终端、或在等后台任务的，不挡升级，它们随重启结束，会话本身保留。账号正在登录时也要等登录结束或强行升级。
+- 菜单出现“升级服务端到 x.y.z”：确认后服务端下载程序包并按清单校验、安装依赖、取回同版本的客户端安装包，然后重启，全程几分钟；重启后重新连接，客户端按提示升级自己。有会话正在运行（正在回答、等你确认，或 `cctun` 里的 Claude Code 正在执行）时，菜单项会注明几个会话在运行，点了会列出它们，确认后强行升级，正在运行的会被中断；只是开着 `cctun` 终端、或在等后台任务的，不挡升级，它们随重启结束，会话本身保留。账号正在登录时也要等登录结束或强行升级。
 - 客户端比服务端新、登录页提示“此客户端较新”时：点登录页的“升级服务端”，服务端同样升级到最新的正式版并重启，然后照常连接。多个连接各连一台服务端时，从其中一台升级客户端后，其余服务端都这样升级。
-- 菜单显示“服务端 x.y.z 需在服务器上升级”：新版本需要更新的镜像（Node.js 或系统组件有变化），在服务器上运行 `sudo cc-desk-tunnel upgrade`；还没有这个命令的旧部署，重新运行上面的一键安装命令，它会识别已有部署并升级。
+- 菜单显示“服务端 x.y.z 需在服务器上升级”：新版本需要更新的镜像（Node.js 或系统组件有变化），在服务器上运行 `sudo cc-tunnel upgrade`；还没有这个命令的旧部署，重新运行上面的一键安装命令，它会识别已有部署并升级。
 
 升级后的程序放在数据目录的 `program/` 下，镜像不变。容器启动时比较两处的版本，运行较新的一个：重建或替换容器不会回到旧版本，用更新的程序包重建镜像后则以镜像为准。升级后的程序连续三次启动失败时退回镜像里的版本，日志里有一行说明。失败的升级不改动正在运行的程序，原因显示在客户端。
 
@@ -89,7 +89,7 @@ sudo bash deploy/manage.sh release-token /path/token.txt   # 不带参数则移�
 ```sh
 # 在检出里运行；单独运行时写成 sudo bash -c "$(curl -fsSL …/deploy/install-source.sh)" _ init --host VPS_IP
 sudo bash deploy/install-source.sh init --host VPS_IP
-# 上一步打印数据目录；默认 sudo 安装为 /srv/cc-desk-tunnel
+# 上一步打印数据目录；默认 sudo 安装为 /srv/cc-tunnel
 # 按需编辑 <数据目录>/config/provider.json，不把 API key 放进镜像。
 # up 先在本机构建镜像，再启动
 sudo bash deploy/manage.sh up
@@ -108,15 +108,15 @@ nginx 模式下服务按 `X-Real-IP` 区分来源地址做登录限速，请保�
 
 ```sh
 # 无域名：自签证书，客户端明确固定 SHA256 指纹
-sudo bash deploy/manage.sh init --host VPS_IP --data /srv/cc-desk-tunnel
+sudo bash deploy/manage.sh init --host VPS_IP --data /srv/cc-tunnel
 
 # 真实域名证书：检查证书/私钥配对、到期及域名，复制进私有数据目录
 sudo bash deploy/manage.sh init --host proxy.example.com --mode certificate \
-  --cert /path/fullchain.pem --key /path/privkey.pem --data /srv/cc-desk-tunnel
+  --cert /path/fullchain.pem --key /path/privkey.pem --data /srv/cc-tunnel
 
 # 已有 nginx：只将上游 HTTP 发布至宿主回环，WSS 证书由 nginx 管理
 sudo bash deploy/manage.sh init --host proxy.example.com --mode nginx \
-  --url wss://proxy.example.com/ws --data /srv/cc-desk-tunnel
+  --url wss://proxy.example.com/ws --data /srv/cc-tunnel
 ```
 
 nginx 的配置步骤、检查方法和常见问题见[用 nginx 反代](nginx.md)。容器内监听 `0.0.0.0:8787` 是为 Docker bridge 接入，不是宿主公网 HTTP。同一 Docker 网络的可信边界也需考虑；不要把未知容器接入此网络。nginx 模式默认宿主 `127.0.0.1:8787`、公网 `443`；已有 nginx 入口端口由用户决定。不自动申请证书或改现有 nginx。
@@ -148,7 +148,7 @@ sudo bash deploy/manage.sh up
 sudo bash deploy/manage.sh restart
 sudo bash deploy/manage.sh upgrade
 sudo bash deploy/manage.sh backup
-sudo bash deploy/manage.sh restore cc-desk-tunnel-backup-….tar.gz
+sudo bash deploy/manage.sh restore cc-tunnel-backup-….tar.gz
 sudo bash deploy/manage.sh uninstall
 ```
 
@@ -162,9 +162,9 @@ Compose 崩溃 / 主机重启恢复，`tini -g` 管理信号与孤儿进程；�
 
 ### 备份、还原与迁移
 
-`sudo cc-desk-tunnel backup` 把整个数据目录打成一个压缩包，放在当前目录，文件名带主机名和时间，例如 `cc-desk-tunnel-backup-vm-0-12-20261118-153012.tar.gz`；也可以给一个目录或完整文件名。包里有原生 Claude Code 的登录、设置和记忆，全部会话与工作目录，服务凭据、证书和本项目的设置；不含临时 SSH 凭据、缓存和升级时留下的会话库副本（`state/backups`）。备份期间服务暂停，保证 SQLite / WAL 与原生数据一致，结束后恢复原来的运行状态。备份**含 token、API / 账号秘密、证书私钥和历史**，权限 0600，需安全离线保存。
+`sudo cc-tunnel backup` 把整个数据目录打成一个压缩包，放在当前目录，文件名带主机名和时间，例如 `cc-tunnel-backup-vm-0-12-20261118-153012.tar.gz`；也可以给一个目录或完整文件名。包里有原生 Claude Code 的登录、设置和记忆，全部会话与工作目录，服务凭据、证书和本项目的设置；不含临时 SSH 凭据、缓存和升级时留下的会话库副本（`state/backups`）。备份期间服务暂停，保证 SQLite / WAL 与原生数据一致，结束后恢复原来的运行状态。备份**含 token、API / 账号秘密、证书私钥和历史**，权限 0600，需安全离线保存。
 
-`sudo cc-desk-tunnel restore 备份文件` 用备份替换这台服务器上的数据。它先列出备份来源和要覆盖的目录，输入 `yes` 才继续；覆盖之前把现有数据另存为备份文件旁边的 `…-before-restore.tar.gz`，还原后自动启动服务并打印部署汇总。脚本里调用加 `--yes`。比当前程序新的版本做的备份会被拒绝，先升级再还原。
+`sudo cc-tunnel restore 备份文件` 用备份替换这台服务器上的数据。它先列出备份来源和要覆盖的目录，输入 `yes` 才继续；覆盖之前把现有数据另存为备份文件旁边的 `…-before-restore.tar.gz`，还原后自动启动服务并打印部署汇总。脚本里调用加 `--yes`。比当前程序新的版本做的备份会被拒绝，先升级再还原。
 
 还原保留这台服务器自己的入口：访问地址、端口、入口方式和证书都不变，服务凭据、账号和会话来自备份。两边都是自签证书（指纹模式）时证书也来自备份，客户端记下的指纹不用改。
 

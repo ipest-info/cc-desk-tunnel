@@ -34,7 +34,7 @@
     "already": "客户端已经在升级了。",
     "connectFirst": "请先连接服务。",
     "othersOpen": "其他连接的窗口没有退出，请先退出它们再升级。",
-    "title": "正在升级 CC Desk Tunnel",
+    "title": "正在升级 CC Tunnel",
     "body": "安装完成后会自动重新打开。",
     "macPrepareFailed": "准备 macOS 更新失败（{{reason}}）。当前应用仍可使用，请重试。",
     "macInstallLocation": "应用所在位置无法自动更新。请将应用安装到你有写入权限的“应用程序”目录后重试。",
@@ -49,11 +49,11 @@
     "copy": "复制",
     "paste": "粘贴",
     "selectAll": "全选",
-    "about": "关于 CC Desk Tunnel",
-    "hide": "隐藏 CC Desk Tunnel",
+    "about": "关于 CC Tunnel",
+    "hide": "隐藏 CC Tunnel",
     "hideOthers": "隐藏其他",
     "unhide": "全部显示",
-    "quit": "退出 CC Desk Tunnel",
+    "quit": "退出 CC Tunnel",
     "edit": "编辑",
     "window": "窗口",
     "develop": "开发"
@@ -63,7 +63,7 @@
     "newLogin": "新的登录窗口",
     "stayInBackground": "关闭窗口时留在后台",
     "quit": "退出",
-    "backgroundTitle": "CC Desk Tunnel 仍在后台运行",
+    "backgroundTitle": "CC Tunnel 仍在后台运行",
     "backgroundBody": "点击托盘图标恢复窗口；右键图标选择“退出”才会结束连接。"
   },
   "bridge": {
@@ -186,8 +186,8 @@
     "blocked": "{{name}} 被 Windows 或安全软件拦截，无法启动（系统错误 {{code}}）。\n{{hint}}",
     "cannotStart": "{{name}} 无法启动（系统错误 {{code}}）。\n请重新安装本应用；仍然出现时检查安全软件的拦截记录。",
     "exitCode": "（退出代码 {{code}}）",
-    "sshdSaid": "内置的 OpenSSH 服务（ccdt-sshd.exe）已退出{{code}}。\n它的输出：{{said}}",
-    "sshdExited": "内置的 OpenSSH 服务（ccdt-sshd.exe）已退出{{code}}。\n请重新连接；反复出现时重新安装本应用。",
+    "sshdSaid": "内置的 OpenSSH 服务（cctun-sshd.exe）已退出{{code}}。\n它的输出：{{said}}",
+    "sshdExited": "内置的 OpenSSH 服务（cctun-sshd.exe）已退出{{code}}。\n请重新连接；反复出现时重新安装本应用。",
     "notStartedSaid": "本机的 SSH 服务没能启动。\n它的输出：{{said}}",
     "exitedSaid": "本机的 SSH 服务已退出。\n它的输出：{{said}}",
     "notStarted": "本机的 SSH 服务没能启动。\n常见原因是内置的 PowerShell 或 OpenSSH 被安全软件拦截。{{hint}}",
@@ -248,7 +248,7 @@
     "upgradeRefused": "服务端拒绝了升级。",
     "declined": "没有升级服务端。",
     "upgradeFailed": "服务端升级失败。",
-    "manual": "服务端 {{version}} 需要更新镜像，请在服务器上执行 sudo cc-desk-tunnel upgrade；没有这个命令的旧部署重新运行安装命令即可。",
+    "manual": "服务端 {{version}} 需要更新镜像，请在服务器上执行 sudo cc-tunnel upgrade；没有这个命令的旧部署重新运行安装命令即可。",
     "noNewer": "服务端没有找到更新的正式版本。",
     "closed": "与服务端的连接断开了；稍后重新连接，查看它是否已经升级。",
     "unreachable": "连不上服务端：{{reason}}"
@@ -263,12 +263,12 @@
     "noServer": "服务端没有提供文件访问。",
     "unreachable": "这台电脑现在连不上：它可能不在线，或执行通道尚未就绪。"
   },
-  "ccdt": {
-    "said": "ccdt：{{said}}",
-    "failed": "ccdt 没有运行成功：{{reason}}",
-    "noTerminal": "没有找到可以打开的终端程序：请在终端里运行 ccdt open。",
+  "cctun": {
+    "said": "cctun：{{said}}",
+    "failed": "cctun 没有运行成功：{{reason}}",
+    "noTerminal": "没有找到可以打开的终端程序：请在终端里运行 cctun open。",
     "terminalFailed": "打开终端失败：{{reason}}",
-    "badAddress": "这个连接的地址不能交给 ccdt。"
+    "badAddress": "这个连接的地址不能交给 cctun。"
   },
   "connections": {
     "nameTooLong": "名称最多 {{max}} 个字。",

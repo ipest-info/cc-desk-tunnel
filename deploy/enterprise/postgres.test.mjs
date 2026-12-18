@@ -9,7 +9,7 @@ import { config, memoryDatabase, schema, checkLegacy, transaction } from './post
 import { saveSettings, migrate } from './setup-db.mjs';
 
 function temp(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-pg-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-pg-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
@@ -19,7 +19,7 @@ test(
   (t) => {
     const root = temp(t);
     const file = join(root, 'postgres.json');
-    saveSettings(root, 'external', 'db.example.org\n5432\nccdt\nadmin\nyes\n !:#@/? abc \\ \n');
+    saveSettings(root, 'external', 'db.example.org\n5432\ncctun\nadmin\nyes\n !:#@/? abc \\ \n');
     assert.equal(config(root).password, ' !:#@/? abc \\ ');
     assert.equal(config(root).ssl, true);
     assert.equal(statSync(file).mode & 0o777, 0o600);
@@ -49,11 +49,11 @@ test(
     await migrate(db, path);
     await checkLegacy(db, file);
     assert.equal(
-      Buffer.from((await db.query('SELECT hash FROM ccdt_accounts')).rows[0].hash).toString('hex'),
+      Buffer.from((await db.query('SELECT hash FROM cctun_accounts')).rows[0].hash).toString('hex'),
       '0304',
     );
-    assert.equal((await db.query('SELECT revision FROM ccdt_budgets')).rows[0].revision, 4);
-    assert.equal((await db.query('SELECT actor FROM ccdt_audit')).rows[0].actor, 'owner');
+    assert.equal((await db.query('SELECT revision FROM cctun_budgets')).rows[0].revision, 4);
+    assert.equal((await db.query('SELECT actor FROM cctun_audit')).rows[0].actor, 'owner');
     await assert.rejects(migrate(db, path), /已完成/);
     await assert.rejects(schema(db, 'wrong.example.org'), /域名/);
   },
@@ -63,16 +63,16 @@ test('existing PostgreSQL employee bindings migrate once and revoked grants stay
   const db = await memoryDatabase();
   t.after(() => db.close());
   await db.query(
-    `CREATE TABLE ccdt_accounts(name TEXT PRIMARY KEY,role TEXT NOT NULL,workspace TEXT UNIQUE,CHECK((role='employee') = (workspace IS NOT NULL)))`,
+    `CREATE TABLE cctun_accounts(name TEXT PRIMARY KEY,role TEXT NOT NULL,workspace TEXT UNIQUE,CHECK((role='employee') = (workspace IS NOT NULL)))`,
   );
-  await db.query("INSERT INTO ccdt_accounts VALUES('staff','employee','alice')");
+  await db.query("INSERT INTO cctun_accounts VALUES('staff','employee','alice')");
   await schema(db, 'ai.example.org');
-  assert.deepEqual((await db.query('SELECT * FROM ccdt_grants')).rows, [
+  assert.deepEqual((await db.query('SELECT * FROM cctun_grants')).rows, [
     { name: 'staff', workspace: 'alice' },
   ]);
-  await db.query('DELETE FROM ccdt_grants');
+  await db.query('DELETE FROM cctun_grants');
   await schema(db, 'ai.example.org');
-  assert.deepEqual((await db.query('SELECT * FROM ccdt_grants')).rows, []);
+  assert.deepEqual((await db.query('SELECT * FROM cctun_grants')).rows, []);
 });
 
 test('a connection dropped mid-transaction rejects the call instead of crashing the process', async () => {

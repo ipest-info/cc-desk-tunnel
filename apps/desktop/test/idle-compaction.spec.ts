@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { IdleCompaction, Session } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { IdleCompaction, Session } from '@cc-tunnel/protocol';
 import { screenshots } from './helpers.ts';
 
 const shots = resolve(screenshots, 'idle-compaction');

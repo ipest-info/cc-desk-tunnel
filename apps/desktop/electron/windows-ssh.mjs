@@ -102,7 +102,7 @@ function sweep(powershell) {
   const folder = tmpdir().replaceAll("'", "''");
   const script = [
     `$live = @(Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }) -join [char]10`,
-    `Get-ChildItem -LiteralPath '${folder}' -Directory -Filter 'cc-desk-tunnel-ssh-*' |`,
+    `Get-ChildItem -LiteralPath '${folder}' -Directory -Filter 'cc-tunnel-ssh-*' |`,
     `  Where-Object { $_.LastWriteTime -lt (Get-Date).AddMinutes(-10) -and -not $live.Contains($_.Name) } |`,
     `  ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }`,
   ].join('\n');
@@ -133,7 +133,7 @@ export async function startWindowsSsh(
   keys = undefined,
 ) {
   if (process.platform !== 'win32') throw new Error('Windows OpenSSH requires Windows.');
-  const directory = await mkdtemp(join(tmpdir(), 'cc-desk-tunnel-ssh-'));
+  const directory = await mkdtemp(join(tmpdir(), 'cc-tunnel-ssh-'));
   const powershell = binaries.powershell ?? 'pwsh.exe';
   sweep(powershell);
   const bash = binaries.gitBash === undefined ? await findGitBash() : binaries.gitBash;
@@ -165,7 +165,7 @@ export async function startWindowsSsh(
     const child = spawn(file, args, {
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, ...binaries.environment, CC_DESK_TUNNEL_BASH: bash ?? undefined },
+      env: { ...process.env, ...binaries.environment, CC_TUNNEL_BASH: bash ?? undefined },
     });
     const started = Date.now();
     let output = '';
@@ -184,8 +184,8 @@ export async function startWindowsSsh(
   }
   try {
     check();
-    await access(join(binaries.openssh, 'ccdt-sshd.exe')).catch(() => {
-      throw failureOf(missingComponent('ccdt-sshd.exe'));
+    await access(join(binaries.openssh, 'cctun-sshd.exe')).catch(() => {
+      throw failureOf(missingComponent('cctun-sshd.exe'));
     });
     const port = await availablePort();
     if (keys)

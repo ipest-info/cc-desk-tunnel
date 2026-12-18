@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { customerRegistry } from './fleet-customers.mjs';
 import { workspaceIdSchema as id } from '../../packages/protocol/src/workspace.ts';
 
-const fileFormat = 'ccdt-node-v1';
-const pushFormat = 'ccdt-heartbeat-v1';
+const fileFormat = 'cctun-node-v1';
+const pushFormat = 'cctun-heartbeat-v1';
 export class ReportError extends Error {}
 
 const address = z.strictObject({ tenant: id, node: id });

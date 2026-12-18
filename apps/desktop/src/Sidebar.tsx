@@ -15,8 +15,8 @@ import {
   SquarePen,
   X,
 } from 'lucide-react';
-import { projectOf } from '@cc-desk-tunnel/protocol';
-import type { Project, Session } from '@cc-desk-tunnel/protocol';
+import { projectOf } from '@cc-tunnel/protocol';
+import type { Project, Session } from '@cc-tunnel/protocol';
 import { localeOf, useT } from './i18n.ts';
 import type { T } from './i18n.ts';
 import type { ConnectedDevice } from './client.ts';
@@ -387,7 +387,7 @@ export default function Sidebar({
   return (
     <aside className="sidebar" ref={aside}>
       <div className="sidebar-brand">
-        <span className="brand">CC Desk Tunnel</span>
+        <span className="brand">CC Tunnel</span>
         <NoticeBell
           notifications={notifications}
           open={select}

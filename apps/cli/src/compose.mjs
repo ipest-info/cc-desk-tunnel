@@ -1,11 +1,11 @@
 import { failureText, t } from './i18n.mjs';
 
-// The compose box: its key (Ctrl+], or the one chosen in `ccdt config`) opens a few rows at the bottom of the terminal where a message is written locally, without
+// The compose box: its key (Ctrl+], or the one chosen in `cctun config`) opens a few rows at the bottom of the terminal where a message is written locally, without
 // a round trip per key, and Enter sends it with `terminal.send`. Claude Code goes on above it in a scroll region, its
 // terminal made as many rows shorter. The terminal itself keeps Claude Code's cursor meanwhile: saved (ESC 7) after
 // each piece of its output, restored (ESC 8) before the next, so that its output is written as it comes and never
 // read, but for whether a piece stops inside an escape sequence. Nothing but cursor saving and positioning, a scroll
-// region, line erasing and reverse video is used, which every terminal ccdt runs in has, Windows' included.
+// region, line erasing and reverse video is used, which every terminal cctun runs in has, Windows' included.
 
 const graphemes = new Intl.Segmenter();
 const wide =
@@ -74,7 +74,7 @@ export function keyOf(token) {
 // F2 as terminals send it: SS3 Q, CSI Q or CSI 12 ~, with the modifiers field the kitty protocol adds (nothing held but
 // a lock key, and not the key's release), and CSI [ B from the Linux console.
 const f2 = /^\x1b(?:OQ|\[\[B|\[(?:1;(\d+)(?::([123]))?)?Q|\[12(?:;(\d+)(?::([123]))?)?~)$/;
-// The keys that open and close the box, by the names `ccdt config` has for them, with how each reads on screen. Only a
+// The keys that open and close the box, by the names `cctun config` has for them, with how each reads on screen. Only a
 // chunk of input that is the key and nothing else counts. The key chosen is kept from Claude Code, the others go to it:
 // Ctrl+] is one of its own shortcuts (it opens the session's last artifact again), F2 is none.
 export const OPENERS = {
@@ -173,7 +173,7 @@ export class Draft {
 
 // Where a piece of output leaves the terminal's parser, from where the one before left it: 0 between sequences, 1
 // after ESC (and any intermediates), 2 inside a CSI, 3 inside a string such as an OSC, 4 after an ESC in a string.
-// Nothing of ccdt's may be written while it is not 0, lest it end up inside Claude Code's sequence.
+// Nothing of cctun's may be written while it is not 0, lest it end up inside Claude Code's sequence.
 export function stops(state, data) {
   for (let i = 0; i < data.length; i++) {
     const c = data.charCodeAt(i);

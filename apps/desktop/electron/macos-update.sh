@@ -20,10 +20,10 @@ report_failure() {
   fi
 }
 # ps comm includes the path to the executable (not the user's arguments). Include independent launchers,
-# Electron helpers and bundled ccdt processes. Filenames with spaces remain one field after stripping the PID.
+# Electron helpers and bundled cctun processes. Filenames with spaces remain one field after stripping the PID.
 processes() {
-  /bin/ps -axww -o pid= -o comm= | CCDT_APP_PREFIX="$application/Contents/" /usr/bin/awk '
-    { pid=$1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, ""); if (index($0, ENVIRON["CCDT_APP_PREFIX"]) == 1) print pid }
+  /bin/ps -axww -o pid= -o comm= | CCTUN_APP_PREFIX="$application/Contents/" /usr/bin/awk '
+    { pid=$1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, ""); if (index($0, ENVIRON["CCTUN_APP_PREFIX"]) == 1) print pid }
   '
 }
 wait_for_exit() {
@@ -48,8 +48,8 @@ open_old() { /usr/bin/open -n -a "$application" --args "$@"; }
 # Readiness for releases predating our renderer receipt. Only count the actual app executable in this
 # installation and require that Launch Services saw the same responsive process for five seconds.
 main_pids() {
-  /bin/ps -axww -o pid= -o comm= | CCDT_APP_EXECUTABLE="$application/Contents/MacOS/$executable" /usr/bin/awk '
-    { pid=$1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, ""); if ($0 == ENVIRON["CCDT_APP_EXECUTABLE"]) print pid }
+  /bin/ps -axww -o pid= -o comm= | CCTUN_APP_EXECUTABLE="$application/Contents/MacOS/$executable" /usr/bin/awk '
+    { pid=$1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, ""); if ($0 == ENVIRON["CCTUN_APP_EXECUTABLE"]) print pid }
   '
 }
 healthy_pid() {
@@ -86,7 +86,7 @@ quit_candidate() {
   /usr/bin/osascript -l JavaScript -e '
     ObjC.import("AppKit");
     function run(paths) {
-      const items = $.NSRunningApplication.runningApplicationsWithBundleIdentifier("io.github.ccdesktunnel.desktop");
+      const items = $.NSRunningApplication.runningApplicationsWithBundleIdentifier("io.github.cctunnel.desktop");
       for (let i = 0; i < items.count; ++i) {
         const app = items.objectAtIndex(i);
         if (ObjC.unwrap(app.bundleURL.URLByResolvingSymlinksInPath.path) === paths[0]) app.terminate;
@@ -112,7 +112,7 @@ if [[ "$(identity "$application")" != "$original" ]] || ! swap_apps; then
   if [[ "$(identity "$application")" == "$original" ]]; then open_old "$@"; fi
   exit 1
 fi
-if /usr/bin/open -n -a "$application" --args "$@" "--ccdt-update-receipt=$receipt" && wait_for_ready && still_ours; then
+if /usr/bin/open -n -a "$application" --args "$@" "--cctun-update-receipt=$receipt" && wait_for_ready && still_ours; then
   if [[ "$mode" == launchservices ]]; then
     if ! /bin/mv "$candidate" "$directory/Previous.app"; then
       echo "Startup confirmed by Launch Services. Previous application retained at $candidate."

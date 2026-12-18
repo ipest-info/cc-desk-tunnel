@@ -10,7 +10,7 @@ function componentProcesses(
   resources: string,
 ): Promise<{ ProcessId: number; Name: string; CommandLine: string }[]> {
   const script = `$root = '${resources.replaceAll("'", "''")}'; ConvertTo-Json -Compress -InputObject @(
-    Get-CimInstance Win32_Process -Filter "Name = 'pwsh.exe' OR Name = 'ccdt-sshd.exe'" |
+    Get-CimInstance Win32_Process -Filter "Name = 'pwsh.exe' OR Name = 'cctun-sshd.exe'" |
     Where-Object { $_.CommandLine -and $_.CommandLine.Contains($root) } |
     Select-Object ProcessId,Name,CommandLine
   )`;
@@ -105,7 +105,7 @@ test('packaged exe runs without development dependencies and reclaims bundled re
       ).toBe(1);
       const components = await componentProcesses(resources);
 
-      expect(components.some((row) => row.Name === 'ccdt-sshd.exe')).toBe(true);
+      expect(components.some((row) => row.Name === 'cctun-sshd.exe')).toBe(true);
       expect(
         components.some(
           (row) => row.Name === 'pwsh.exe' && row.CommandLine.includes('vendor\\pwsh'),
@@ -114,9 +114,7 @@ test('packaged exe runs without development dependencies and reclaims bundled re
       const host = components.find(
         (row) => row.Name === 'pwsh.exe' && row.CommandLine.includes('component-host.ps1'),
       )!;
-      const runtime = host.CommandLine.match(
-        /-Runtime\s+"?([^"]*?cc-desk-tunnel-ssh-[^\s"]+)/,
-      )?.[1];
+      const runtime = host.CommandLine.match(/-Runtime\s+"?([^"]*?cc-tunnel-ssh-[^\s"]+)/)?.[1];
       expect(runtime && existsSync(runtime)).toBeTruthy();
       await page.getByRole('button', { name: '设置与账号', exact: true }).click();
       await page.getByRole('menuitem', { name: /^账号/ }).click();

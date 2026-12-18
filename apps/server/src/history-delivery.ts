@@ -1,5 +1,5 @@
-import type { ServerMessage } from '@cc-desk-tunnel/protocol';
-import { phrase } from '@cc-desk-tunnel/i18n';
+import type { ServerMessage } from '@cc-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
 import { DomainError } from './errors.ts';
 
 // One page at a time per window. Pulling each part keeps a slow history from filling the

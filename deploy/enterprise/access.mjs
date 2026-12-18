@@ -47,9 +47,9 @@ export async function createAccess(team, now = Date.now, supplied) {
 }
 async function openAccess(team, now, db, close) {
   const get = async (user, tx = db) =>
-    (await tx.query('SELECT * FROM ccdt_accounts WHERE name=$1', [user])).rows[0];
+    (await tx.query('SELECT * FROM cctun_accounts WHERE name=$1', [user])).rows[0];
   const empty = async (tx = db) =>
-    !(await tx.query('SELECT 1 FROM ccdt_accounts LIMIT 1')).rows.length;
+    !(await tx.query('SELECT 1 FROM cctun_accounts LIMIT 1')).rows.length;
   const sessions = new Map();
   const bootstrap = secret();
   const setupUntil = now() + hour / 4;
@@ -61,32 +61,32 @@ async function openAccess(team, now, db, close) {
     });
   async function record(actor, action, id, status, tx = db) {
     const result = await tx.query(
-      'INSERT INTO ccdt_audit(time,actor,role,action,id,status) VALUES($1,$2,$3,$4,$5,$6) RETURNING seq',
+      'INSERT INTO cctun_audit(time,actor,role,action,id,status) VALUES($1,$2,$3,$4,$5,$6) RETURNING seq',
       [new Date(now()).toISOString(), actor.name, actor.role, action, id, status],
     );
     return result.rows[0].seq;
   }
   async function begin(actor, action, id) {
     const seq = await record(actor, action, id, 'unconfirmed');
-    return (status) => db.query('UPDATE ccdt_audit SET status=$1 WHERE seq=$2', [status, seq]);
+    return (status) => db.query('UPDATE cctun_audit SET status=$1 WHERE seq=$2', [status, seq]);
   }
   async function events() {
     return (
       await db.query(
-        'SELECT time,actor,role,action,id,status FROM ccdt_audit ORDER BY seq DESC LIMIT 100',
+        'SELECT time,actor,role,action,id,status FROM cctun_audit ORDER BY seq DESC LIMIT 100',
       )
     ).rows;
   }
   async function budgets() {
     return new Map(
-      (await db.query('SELECT id,cents,revision FROM ccdt_budgets')).rows.map(
+      (await db.query('SELECT id,cents,revision FROM cctun_budgets')).rows.map(
         ({ id, ...budget }) => [id, budget],
       ),
     );
   }
   async function budget(id, tx = db) {
     return (
-      (await tx.query('SELECT cents,revision FROM ccdt_budgets WHERE id=$1', [id])).rows[0] ?? {
+      (await tx.query('SELECT cents,revision FROM cctun_budgets WHERE id=$1', [id])).rows[0] ?? {
         cents: null,
         revision: 0,
       }
@@ -103,7 +103,7 @@ async function openAccess(team, now, db, close) {
         fail('stale');
       if (!current.rows.some((row) => row.id === id && row.mode === 'api-key')) fail('invalid');
       await tx.query(
-        `INSERT INTO ccdt_budgets(id,cents,revision) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET cents=excluded.cents,revision=excluded.revision`,
+        `INSERT INTO cctun_budgets(id,cents,revision) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET cents=excluded.cents,revision=excluded.revision`,
         [id, cents, revision + 1],
       );
       await record(actor, cents === null ? 'clearBudget' : 'budget', id, 'saved', tx);
@@ -114,24 +114,24 @@ async function openAccess(team, now, db, close) {
   function clearWorkspace(id) {
     return transaction(async (tx) => {
       await tx.query(
-        'UPDATE ccdt_accounts SET generation=generation+1 WHERE name IN (SELECT name FROM ccdt_grants WHERE workspace=$1)',
+        'UPDATE cctun_accounts SET generation=generation+1 WHERE name IN (SELECT name FROM cctun_grants WHERE workspace=$1)',
         [id],
       );
-      await tx.query('DELETE FROM ccdt_grants WHERE workspace=$1', [id]);
-      await tx.query('DELETE FROM ccdt_budgets WHERE id=$1', [id]);
+      await tx.query('DELETE FROM cctun_grants WHERE workspace=$1', [id]);
+      await tx.query('DELETE FROM cctun_budgets WHERE id=$1', [id]);
     });
   }
   async function grants(name, tx = db) {
     return (
-      await tx.query('SELECT workspace FROM ccdt_grants WHERE name=$1 ORDER BY workspace', [name])
+      await tx.query('SELECT workspace FROM cctun_grants WHERE name=$1 ORDER BY workspace', [name])
     ).rows.map((row) => row.workspace);
   }
   async function accounts() {
     return (
       await db.query(
-        `SELECT name,role,ARRAY(SELECT workspace FROM ccdt_grants g WHERE g.name=a.name ORDER BY workspace) AS workspaces,CASE WHEN disabled=1 THEN 'disabled'
+        `SELECT name,role,ARRAY(SELECT workspace FROM cctun_grants g WHERE g.name=a.name ORDER BY workspace) AS workspaces,CASE WHEN disabled=1 THEN 'disabled'
     WHEN hash IS NOT NULL THEN 'active' WHEN expires>$1 THEN 'invited' ELSE 'expired' END AS status
-    FROM ccdt_accounts a ORDER BY name`,
+    FROM cctun_accounts a ORDER BY name`,
         [now()],
       )
     ).rows;
@@ -185,7 +185,7 @@ async function openAccess(team, now, db, close) {
       const user = await get(name, tx);
       if (kind === 'invite') {
         if (user) fail('duplicate');
-        await tx.query('INSERT INTO ccdt_accounts(name,role) VALUES($1,$2)', [name, role]);
+        await tx.query('INSERT INTO cctun_accounts(name,role) VALUES($1,$2)', [name, role]);
       } else if (!user) fail('missing');
       if (kind === 'grant' || (kind === 'invite' && role === 'employee')) {
         if (kind === 'grant' && user.role !== 'employee') fail('invalid');
@@ -194,17 +194,17 @@ async function openAccess(team, now, db, close) {
         const rows = team.list().rows;
         if (ids.some((id) => !rows.some((r) => r.id === id && !r.blocked))) fail('missing');
         const old = await grants(name, tx);
-        await tx.query('DELETE FROM ccdt_grants WHERE name=$1', [name]);
+        await tx.query('DELETE FROM cctun_grants WHERE name=$1', [name]);
         for (const id of ids) {
           const added = await tx.query(
-            'INSERT INTO ccdt_grants(name,workspace) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING workspace',
+            'INSERT INTO cctun_grants(name,workspace) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING workspace',
             [name, id],
           );
           if (!added.rows.length) fail('duplicate');
         }
         if (kind === 'grant') {
           await revoke(old.filter((id) => !ids.includes(id)));
-          await tx.query('UPDATE ccdt_accounts SET generation=generation+1 WHERE name=$1', [name]);
+          await tx.query('UPDATE cctun_accounts SET generation=generation+1 WHERE name=$1', [name]);
           await record(actor, kind, `${name} · ${old.join(',')} → ${ids.join(',')}`, 'ok', tx);
           return {};
         }
@@ -214,16 +214,16 @@ async function openAccess(team, now, db, close) {
         if (user.disabled) fail('state');
         if (user.role === 'employee') await revoke(await grants(name, tx));
         await tx.query(
-          'UPDATE ccdt_accounts SET disabled=1,generation=generation+1,invite=NULL,expires=NULL WHERE name=$1',
+          'UPDATE cctun_accounts SET disabled=1,generation=generation+1,invite=NULL,expires=NULL WHERE name=$1',
           [name],
         );
       } else if (kind === 'restore' && user.disabled && user.hash) {
-        await tx.query('UPDATE ccdt_accounts SET disabled=0 WHERE name=$1', [name]);
+        await tx.query('UPDATE cctun_accounts SET disabled=0 WHERE name=$1', [name]);
       } else {
         if (kind === 'restore' ? !user.disabled : user && (user.disabled || user.hash))
           fail('state');
         code = secret();
-        await tx.query('UPDATE ccdt_accounts SET disabled=0,invite=$1,expires=$2 WHERE name=$3', [
+        await tx.query('UPDATE cctun_accounts SET disabled=0,invite=$1,expires=$2 WHERE name=$3', [
           digest(code),
           now() + 24 * hour,
           name,
@@ -305,10 +305,10 @@ async function openAccess(team, now, db, close) {
       const account = await transaction(async (tx) => {
         if (!(await allowed(tx)) || (login && !timingSafeEqual(hash, user.hash))) return;
         if (setup)
-          await tx.query("INSERT INTO ccdt_accounts(name,role) VALUES($1,'admin')", [name]);
+          await tx.query("INSERT INTO cctun_accounts(name,role) VALUES($1,'admin')", [name]);
         if (!login)
           await tx.query(
-            'UPDATE ccdt_accounts SET hash=$1,salt=$2,invite=NULL,expires=NULL WHERE name=$3',
+            'UPDATE cctun_accounts SET hash=$1,salt=$2,invite=NULL,expires=NULL WHERE name=$3',
             [hash, salt, name],
           );
         const actor = await get(name, tx);
@@ -324,12 +324,12 @@ async function openAccess(team, now, db, close) {
   }
   let fragment = (await empty()) ? `setup=${bootstrap}` : '';
   if (team.demo) {
-    await db.query("INSERT INTO ccdt_accounts(name,role,hash) VALUES('demo-admin','admin',$1)", [
+    await db.query("INSERT INTO cctun_accounts(name,role,hash) VALUES('demo-admin','admin',$1)", [
       randomBytes(64),
     ]);
     for (const row of team.list().rows)
       if (row.mode === 'api-key')
-        await db.query('INSERT INTO ccdt_budgets VALUES($1,10000,1)', [row.id]);
+        await db.query('INSERT INTO cctun_budgets VALUES($1,10000,1)', [row.id]);
     fragment = issue(await get('demo-admin'));
   }
   return {

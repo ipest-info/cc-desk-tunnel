@@ -19,7 +19,7 @@ import {
   bgAnswerSchema,
   bgOfferSchema,
   jsonByteLength,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import {
   BgServiceManager,
   readPosixProcessStart,
@@ -70,11 +70,11 @@ test('sanitizeServiceEnvironment strips client credentials and internal variable
     {
       PATH: '/usr/bin',
       HOME: '/home/dev',
-      CCDT_TOKEN: 'secret-token',
-      CC_DESK_TUNNEL_START: '{"token":"secret"}',
-      CC_DESK_TUNNEL_PWSH: 'C:\\pwsh.exe',
-      CC_DESK_TUNNEL_BASH: 'C:\\bash.exe',
-      CC_DESK_TUNNEL_FILES: 'server',
+      CCTUN_TOKEN: 'secret-token',
+      CC_TUNNEL_START: '{"token":"secret"}',
+      CC_TUNNEL_PWSH: 'C:\\pwsh.exe',
+      CC_TUNNEL_BASH: 'C:\\bash.exe',
+      CC_TUNNEL_FILES: 'server',
       PROXY_TOKEN: 'proxy-secret',
       ELECTRON_RUN_AS_NODE: '1',
       ELECTRON_CUSTOM_FLAG: 'yes',
@@ -82,16 +82,16 @@ test('sanitizeServiceEnvironment strips client credentials and internal variable
       OPENSSH_POSIX_FD_STATE: 'fd',
       USER_CUSTOM: 'kept',
     },
-    { CC_DESK_TUNNEL_SERVICE: 'wss://example.test:8787/ws' },
+    { CC_TUNNEL_SERVICE: 'wss://example.test:8787/ws' },
   );
   assert.equal(cleaned.USER_CUSTOM, 'kept');
-  assert.equal(cleaned.CC_DESK_TUNNEL_SERVICE, 'wss://example.test:8787/ws');
+  assert.equal(cleaned.CC_TUNNEL_SERVICE, 'wss://example.test:8787/ws');
   for (const forbidden of [
-    'CCDT_TOKEN',
-    'CC_DESK_TUNNEL_START',
-    'CC_DESK_TUNNEL_PWSH',
-    'CC_DESK_TUNNEL_BASH',
-    'CC_DESK_TUNNEL_FILES',
+    'CCTUN_TOKEN',
+    'CC_TUNNEL_START',
+    'CC_TUNNEL_PWSH',
+    'CC_TUNNEL_BASH',
+    'CC_TUNNEL_FILES',
     'PROXY_TOKEN',
     'ELECTRON_RUN_AS_NODE',
     'ELECTRON_CUSTOM_FLAG',
@@ -109,8 +109,8 @@ test('BgServiceManager runs real processes, merges and rotates raw logs, kills o
   let allow = true;
   const unexpected = [];
 
-  const prevSecret = process.env.CCDT_TOKEN;
-  process.env.CCDT_TOKEN = 'must-never-leak-to-bg';
+  const prevSecret = process.env.CCTUN_TOKEN;
+  process.env.CCTUN_TOKEN = 'must-never-leak-to-bg';
   const manager = new BgServiceManager({
     baseDir: root,
     serviceUrl: 'wss://example.test:8787/ws',
@@ -123,8 +123,8 @@ test('BgServiceManager runs real processes, merges and rotates raw logs, kills o
 
   t.after(
     async () => {
-      if (prevSecret === undefined) delete process.env.CCDT_TOKEN;
-      else process.env.CCDT_TOKEN = prevSecret;
+      if (prevSecret === undefined) delete process.env.CCTUN_TOKEN;
+      else process.env.CCTUN_TOKEN = prevSecret;
       await manager.close(500);
       await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     },
@@ -161,8 +161,8 @@ test('BgServiceManager runs real processes, merges and rotates raw logs, kills o
         }
         process.stdout.write(JSON.stringify({
           cwd: process.cwd(),
-          leaked: Boolean(process.env.CCDT_TOKEN),
-          service: process.env.CC_DESK_TUNNEL_SERVICE,
+          leaked: Boolean(process.env.CCTUN_TOKEN),
+          service: process.env.CC_TUNNEL_SERVICE,
           stdinBytes: Buffer.concat(chunks).length,
         }) + '\\n');
       });
@@ -468,7 +468,7 @@ test(
   },
 );
 
-test('ccdt stayOnline stops running background services on exit and prints a summary line', async () => {
+test('cctun stayOnline stops running background services on exit and prints a summary line', async () => {
   useLanguage('zh-CN');
   const lines = [];
   let stopResolve;
@@ -509,7 +509,7 @@ test('ccdt stayOnline stops running background services on exit and prints a sum
 });
 
 test('BgServiceManager bounds log JSON bytes on CJK + ANSI lines and evicts oldest exited records when bg.offer exceeds byte budget', async (t) => {
-  const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'ccdt-bg-bytes-')));
+  const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'cctun-bg-bytes-')));
   const workDir = join(root, '中'.repeat(60));
   await mkdir(workDir, { recursive: true });
   const manager = new BgServiceManager({
@@ -616,7 +616,7 @@ test('BgServiceManager bounds log JSON bytes on CJK + ANSI lines and evicts olde
 });
 
 test('BgServiceManager keeps names unique and at most its limit running under concurrent starts, and frees a name whose start failed', async (t) => {
-  const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'ccdt-bg-race-')));
+  const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'cctun-bg-race-')));
   const manager = new BgServiceManager({
     baseDir: root,
     serviceUrl: 'wss://race.example.test/ws',
@@ -664,7 +664,7 @@ test('BgServiceManager keeps names unique and at most its limit running under co
 });
 
 test('BgServiceManager runs ~16K commands with CJK, quotes, $, and backticks via __CC_BG_CMD, truncates offer previews, and serves full command on log(command: true)', async (t) => {
-  const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'ccdt-bg-16k-')));
+  const root = realpathSync.native(await mkdtemp(join(tmpdir(), 'cctun-bg-16k-')));
   const manager = new BgServiceManager({
     baseDir: root,
     serviceUrl: 'wss://cmd16k.example.test/ws',
@@ -728,7 +728,7 @@ test('BgServiceManager runs ~16K commands with CJK, quotes, $, and backticks via
     // A command whose last statement fails ends in failure, as under `pwsh -Command`: a program not found gives 1,
     // a program that fails last gives its own code.
     for (const [name, command] of [
-      ['pwsh-missing', 'Write-Output start; nosuch-command-ccdt-test'],
+      ['pwsh-missing', 'Write-Output start; nosuch-command-cctun-test'],
       ['pwsh-native', 'Write-Output start; cmd /c exit 3'],
     ])
       assert.equal((await manager.run({ name, command, shell: 'pwsh', cwd: root })).ok, true);

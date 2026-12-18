@@ -23,7 +23,7 @@ const posix = { skip: process.platform === 'win32' };
 const script = fileURLToPath(new URL('install-admin.sh', import.meta.url));
 const read = (path) => readFileSync(path, 'utf8');
 function paths(t) {
-  const temp = mkdtempSync(join(tmpdir(), 'ccdt-install-'));
+  const temp = mkdtempSync(join(tmpdir(), 'cctun-install-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   return { temp, root: join(temp, 'workspaces') };
 }

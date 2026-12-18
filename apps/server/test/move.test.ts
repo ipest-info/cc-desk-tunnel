@@ -12,7 +12,7 @@ const device = { id: randomUUID(), name: '台式机' };
 // The device ID of the sessions the service owns.
 const server = randomUUID();
 function fixture(t: TestContext) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-move-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-move-'));
   let store = new SessionStore(directory);
   t.after(() => {
     store.close();
@@ -229,7 +229,7 @@ test('other shells on the device, or another one preferred, are told once with t
   const added = store.notice(session.id, server);
   assert.match(
     added,
-    /^\[CC Desk Tunnel: the shells the device runs scripts in changed\. This replaces/,
+    /^\[CC Tunnel: the shells the device runs scripts in changed\. This replaces/,
   );
   assert.match(added, /ssh device-bash <<'SH'/);
   assert.match(added, /Use whichever suits the task\./);

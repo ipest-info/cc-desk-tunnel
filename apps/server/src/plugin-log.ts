@@ -8,8 +8,8 @@ import {
   statSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { pluginRunSchema } from '@cc-desk-tunnel/protocol';
-import type { PluginRun } from '@cc-desk-tunnel/protocol';
+import { pluginRunSchema } from '@cc-tunnel/protocol';
+import type { PluginRun } from '@cc-tunnel/protocol';
 
 // How large a plugin's log grows before it is put aside, and how many of its runs are shown.
 const LIMIT = 1024 * 1024;

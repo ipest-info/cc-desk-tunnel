@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import type { EventPayload } from '@cc-desk-tunnel/protocol';
+import type { EventPayload } from '@cc-tunnel/protocol';
 import { ClaudeStream, shownToday } from '../src/claude-stream.ts';
 import { zhOf } from './fixtures/zh.ts';
 

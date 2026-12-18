@@ -1,4 +1,4 @@
-import { isWindowsPath } from '@cc-desk-tunnel/protocol';
+import { isWindowsPath } from '@cc-tunnel/protocol';
 
 // A file put in a message is its path in double quotes, where it was put (see MessageInput): Claude reads the file
 // from there. The window shows such a path as the file it is; what is sent, kept and copied is still the text.

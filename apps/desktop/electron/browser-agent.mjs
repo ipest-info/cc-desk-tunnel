@@ -287,7 +287,7 @@ const POINTER_PRESS = {
 // look at work, and without its name, which would lie over what the user reads. It never takes a click of the
 // user's (`pointer-events: none`).
 const pointerScript = (label, colour) => `(() => {
-  if (window.__ccdtPointer) return;
+  if (window.__cctunPointer) return;
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none';
@@ -343,7 +343,7 @@ const pointerScript = (label, colour) => `(() => {
     pointer.classList.toggle('left', nx > innerWidth - 84);
     x = nx; y = ny; placed = true;
   };
-  window.__ccdtPointer = {
+  window.__cctunPointer = {
     // Says how long the pointer takes to get there: it glides from where it is, shown or not.
     to(nx, ny, instant) {
       attach();
@@ -626,7 +626,7 @@ export function createBrowserAgent({
     try {
       const time = await contents.executeJavaScriptInIsolatedWorld(POINTER_WORLD, [
         {
-          code: `${pointerScript(pointer.label, pointer.colour)}; window.__ccdtPointer.${step(live ? 'false' : 'true')}`,
+          code: `${pointerScript(pointer.label, pointer.colour)}; window.__cctunPointer.${step(live ? 'false' : 'true')}`,
         },
       ]);
       return Number(time) || 0;
@@ -640,7 +640,7 @@ export function createBrowserAgent({
     if (!drawable(contents)) return Promise.resolve(null);
     return contents
       .executeJavaScriptInIsolatedWorld(POINTER_WORLD, [
-        { code: `window.__ccdtPointer ? window.__ccdtPointer.${code} : null` },
+        { code: `window.__cctunPointer ? window.__cctunPointer.${code} : null` },
       ])
       .catch(() => null);
   }

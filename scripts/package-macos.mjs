@@ -5,10 +5,10 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as electronBuild, Platform, Arch } from 'electron-builder';
 import {
-  ccdtResource,
-  checkCcdt,
+  cctunResource,
+  checkCctun,
   posixService,
-  stageCcdt,
+  stageCctun,
   stageDesktop,
 } from './package-desktop.mjs';
 import { usageDescriptions, usageResources } from './macos-usage.mjs';
@@ -16,8 +16,8 @@ import { usageDescriptions, usageResources } from './macos-usage.mjs';
 // Builds the macOS package: a disk image to install from and a ZIP of the same application. It is not signed
 // with a Developer ID and not notarized, so macOS asks the user to allow it on first start (see docs/macos.md),
 // while its own helper installs application updates. It carries no OpenSSH or shell of its own: the SSH
-// service runs inside the program, with the user's shell and the system's sftp-server. It carries ccdt, as its own package has it, which the
-// client links into ~/.local/bin when it starts from the Applications folder (apps/desktop/electron/ccdt.mjs).
+// service runs inside the program, with the user's shell and the system's sftp-server. It carries cctun, as its own package has it, which the
+// client links into ~/.local/bin when it starts from the Applications folder (apps/desktop/electron/cctun.mjs).
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 if (
@@ -34,16 +34,16 @@ const architecture = args.includes('--arm64')
 const unpacked = args.includes('--dir');
 const app = join(root, `.local/macos-package/${architecture}/app`);
 const output = join(root, 'artifacts/macos');
-const bundle = join(output, architecture === 'arm64' ? 'mac-arm64' : 'mac', 'CC Desk Tunnel.app');
+const bundle = join(output, architecture === 'arm64' ? 'mac-arm64' : 'mac', 'CC Tunnel.app');
 await stageDesktop(root, app, {
   description: 'macOS client for a native remote Claude Code session',
   ...posixService,
   files: [...posixService.files, 'macos-update.sh'],
 });
 const version = JSON.parse(readFileSync(join(root, 'apps/desktop/package.json'), 'utf8')).version;
-const ccdt = join(root, `.local/macos-package/${architecture}/ccdt`);
-rmSync(ccdt, { recursive: true, force: true });
-await stageCcdt(root, ccdt, { version, desktop: true, arch: architecture });
+const cctun = join(root, `.local/macos-package/${architecture}/cctun`);
+rmSync(cctun, { recursive: true, force: true });
+await stageCctun(root, cctun, { version, desktop: true, arch: architecture });
 const electron = JSON.parse(readFileSync(join(root, 'node_modules/electron/package.json'), 'utf8'));
 const electronDist = join(root, 'node_modules/electron/dist');
 const useInstalledElectron =
@@ -55,8 +55,8 @@ const results = await electronBuild({
   targets: Platform.MAC.createTarget(unpacked ? 'dir' : ['dmg', 'zip'], Arch[architecture]),
   publish: 'never',
   config: {
-    appId: 'io.github.ccdesktunnel.desktop',
-    productName: 'CC Desk Tunnel',
+    appId: 'io.github.cctunnel.desktop',
+    productName: 'CC Tunnel',
     electronVersion: electron.version,
     // The Electron installed here is of this machine's architecture; the other one is downloaded.
     ...(useInstalledElectron ? { electronDist } : {}),
@@ -65,7 +65,7 @@ const results = await electronBuild({
     asar: true,
     files: ['package.json', 'electron/**', 'dist/**', 'node_modules/**'],
     extraResources: [
-      ccdtResource(ccdt),
+      cctunResource(cctun),
       ...usageResources(join(root, `.local/macos-package/${architecture}/strings`)),
     ],
     // Electron ships its notices beside Electron.app. Preserve those for the target architecture
@@ -86,7 +86,7 @@ const results = await electronBuild({
       category: 'public.app-category.developer-tools',
       minimumSystemVersion: '13.0',
       icon: join(root, 'apps/desktop/public/assets/icon-512.png'),
-      artifactName: 'CC-Desk-Tunnel-${version}-mac-${arch}.${ext}',
+      artifactName: 'CC-Tunnel-${version}-mac-${arch}.${ext}',
       // Signed for this machine only ("ad hoc"), with no certificate. An application with no signature at
       // all is reported as damaged on Apple silicon once it has been downloaded; one signed this way is
       // reported as from an unidentified developer, which the user can allow.
@@ -94,7 +94,7 @@ const results = await electronBuild({
       hardenedRuntime: false,
       notarize: false,
       extendInfo: {
-        CCDTUpdateReceipt: true,
+        CCTUNUpdateReceipt: true,
         // The page talks to the bridge of its own main process over a loopback WebSocket.
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
         // What the system shows when a command first reaches into one of these places (macos-usage.mjs).
@@ -105,9 +105,9 @@ const results = await electronBuild({
   },
 });
 execFileSync('codesign', ['--verify', '--deep', '--strict', bundle], { stdio: 'inherit' });
-// A package of this machine's architecture is started, offline, before it counts as built, and so is its ccdt.
+// A package of this machine's architecture is started, offline, before it counts as built, and so is its cctun.
 if (architecture === process.arch)
-  checkCcdt(join(bundle, 'Contents/Resources/ccdt/bin/ccdt'), version);
+  checkCctun(join(bundle, 'Contents/Resources/cctun/bin/cctun'), version);
 if (architecture === process.arch)
   execFileSync(process.execPath, [join(root, 'scripts/smoke-posix-package.mjs'), bundle], {
     cwd: root,

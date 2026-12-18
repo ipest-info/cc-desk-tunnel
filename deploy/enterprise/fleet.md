@@ -13,13 +13,13 @@
 1. 每个节点初始化一次。使用尚不存在的目录，放在工作空间挂载范围之外。终端只输出 Ed25519 公钥，私钥保留在客户主机。通过双方认可的渠道核对代号和公钥，确保登记的是正确节点。
 
    ```sh
-   node deploy/enterprise/fleet.mjs init-node "$HOME/ccdt-signing" org-01 east-01
+   node deploy/enterprise/fleet.mjs init-node "$HOME/cctun-signing" org-01 east-01
    ```
 
-2. 使用手工交接时，从本机团队清单导出。选择定时上报时，可跳过文件交接，直接登记公钥。使用部署时相同的 `CCDT_WORKSPACE_ROOT`，默认为 `/srv/ccdt-workspaces`。下例中 `team.json` 代表已配置好的本机清单。每次指定新的输出文件名，工具拒绝覆盖文件。
+2. 使用手工交接时，从本机团队清单导出。选择定时上报时，可跳过文件交接，直接登记公钥。使用部署时相同的 `CCTUN_WORKSPACE_ROOT`，默认为 `/srv/cctun-workspaces`。下例中 `team.json` 代表已配置好的本机清单。每次指定新的输出文件名，工具拒绝覆盖文件。
 
    ```sh
-   npm run fleet -- export "$HOME/ccdt-signing" team.json east-01-001.local.json
+   npm run fleet -- export "$HOME/cctun-signing" team.json east-01-001.local.json
    ```
 
 3. 采用手工交接时，客户审核摘要后，仅通过批准的安全渠道交付生成的报告文件。报告包含格式版本、客户和节点代号、时间、工作空间总数、采样数、主机 CPU 和内存容量、清单总配额及签名。签名可以验证来源和内容完整性，文件内容仍可被持有人读取。不要交付签名目录、员工清单、模型凭据或工作空间数据目录。
@@ -29,7 +29,7 @@
 升级前建议先停止相关进程并备份服务商数据目录。首次打开旧数据库会为已登记的客户代号补建档案，保留节点及现有摘要。补建的档案显示「待设置」，在「编辑授权」中补齐信息即可。
 
 ```sh
-npm run fleet -- manage "$HOME/ccdt-provider"
+npm run fleet -- manage "$HOME/cctun-provider"
 ```
 
 使用受信任的本机运维账户运行。打开终端输出的完整链接，持有该链接即可管理所有客户。请勿转发、录屏展示或代理到公网。链接中的访问凭据会在加载后从地址栏清除，整页重载时需重新打开原链接，关闭服务后凭据失效。客户名称和管理员称呼会写入服务商本机数据库，请限制目录和备份的访问权限。
@@ -50,10 +50,10 @@ npm run fleet -- manage "$HOME/ccdt-provider"
 已在控制台登记的节点跳过 `register`。直接用命令行登记时，缺少的客户档案会自动补建。将下方 `PUBLIC_KEY` 替换为核对过的公钥。新数据库目录由工具创建。在 Linux 和 macOS 上，已有目录应归当前用户所有，权限为 `0700`。使用受信任的本机运维账户运行，目录访问权限决定谁可以登记和撤销节点。
 
 ```sh
-npm run fleet -- register "$HOME/ccdt-provider" org-01 east-01 PUBLIC_KEY
+npm run fleet -- register "$HOME/cctun-provider" org-01 east-01 PUBLIC_KEY
 # 只在使用手工交接时执行下一行
-npm run fleet -- import "$HOME/ccdt-provider" east-01-001.local.json
-npm run fleet -- view "$HOME/ccdt-provider" org-01
+npm run fleet -- import "$HOME/cctun-provider" east-01-001.local.json
+npm run fleet -- view "$HOME/cctun-provider" org-01
 ```
 
 打开终端给出的完整本机链接。链接含本次服务的只读访问凭据，页面载入后会清除地址栏中的凭据。用「刷新摘要」读取已接收的数据，页面可见时每 30 秒也会刷新。浏览器整页重载后需重新打开完整链接。停止进程会使访问凭据失效。
@@ -65,16 +65,16 @@ npm run fleet -- view "$HOME/ccdt-provider" org-01
 先按上文登记公钥。在服务商主机另开终端，使用与 `manage` 或 `view` 相同的数据目录启动接收服务。端口由运维人员选择，范围为 1024 至 65535。升级旧版本前建议备份数据库，首次打开时工具会为节点表增加接收时间字段，原有摘要按手工导入显示。
 
 ```sh
-npm run fleet -- receive "$HOME/ccdt-provider" 17891
+npm run fleet -- receive "$HOME/cctun-provider" 17891
 ```
 
 接收器只监听 `127.0.0.1`，只接受 `POST /v1/heartbeat`。跨主机使用时，服务商需要在受控网络内为该路径配置 HTTPS 入口，验证证书，限制请求频率和请求大小。入口仅转发到接收端口，保留路径和响应码，避免记录请求体。请勿转发 `manage`、`view`、工作空间管理后台和 Docker 接口。上报不会开启客户侧入站端口。
 
-在客户节点上，先确认清单和 `CCDT_WORKSPACE_ROOT` 对应本机的部署目录。将下方的示例域名替换为双方确认的 HTTPS 地址，仅填写协议、主机名和可选端口。单机联调可用 `http://127.0.0.1:17891`。上报客户端不接受 URL 中的账号、查询参数或额外路径，也不会跟随重定向。
+在客户节点上，先确认清单和 `CCTUN_WORKSPACE_ROOT` 对应本机的部署目录。将下方的示例域名替换为双方确认的 HTTPS 地址，仅填写协议、主机名和可选端口。单机联调可用 `http://127.0.0.1:17891`。上报客户端不接受 URL 中的账号、查询参数或额外路径，也不会跟随重定向。
 
 ```sh
-npm run fleet -- push "$HOME/ccdt-signing" team.json https://reports.example.com
-npm run fleet -- watch "$HOME/ccdt-signing" team.json https://reports.example.com
+npm run fleet -- push "$HOME/cctun-signing" team.json https://reports.example.com
+npm run fleet -- watch "$HOME/cctun-signing" team.json https://reports.example.com
 ```
 
 - `push` 发送一次签名摘要。确认成功后可运行 `watch`。`watch` 启动时立即上报，每次成功后等待 60 秒，再重新采样。前台运行，按 Ctrl+C 退出。每个节点只需运行一份。
@@ -91,5 +91,5 @@ npm run fleet -- watch "$HOME/ccdt-signing" team.json https://reports.example.co
 - 撤销后清除库中该节点的摘要，保留登记记录并拒绝新导入。此操作不会停用客户机器、撤销员工账号或清除已交接的文件。需要重新接入时，使用新节点代号和新的签名密钥。
 
 ```sh
-npm run fleet -- revoke "$HOME/ccdt-provider" org-01 east-01
+npm run fleet -- revoke "$HOME/cctun-provider" org-01 east-01
 ```

@@ -28,27 +28,27 @@ import { packageName, releasePage, version } from '../src/runtime.mjs';
 import { protect, reveal, revealLater } from '../src/secret.mjs';
 import { choices, entries, parse, readRemote, save, shown } from '../src/settings.mjs';
 import { download, install } from '../src/upgrade.mjs';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import { ccdtProcess } from './fixtures/ccdt.mjs';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import { cctunProcess } from './fixtures/cctun.mjs';
 import { selfSignedService } from './fixtures/self-signed-service.mjs';
 
 test('settings live where each system keeps them, beside the desktop client’s', () => {
   assert.deepEqual(directories({ APPDATA: 'C:\\A' }, 'win32', 'C:\\H'), {
-    cli: join('C:\\A', 'ccdt'),
-    desktop: join('C:\\A', 'CC Desk Tunnel'),
+    cli: join('C:\\A', 'cctun'),
+    desktop: join('C:\\A', 'CC Tunnel'),
   });
   assert.equal(
     directories({}, 'darwin', '/h').cli,
-    join('/h', 'Library', 'Application Support', 'ccdt'),
+    join('/h', 'Library', 'Application Support', 'cctun'),
   );
-  assert.equal(directories({}, 'linux', '/h').desktop, join('/h', '.config', 'CC Desk Tunnel'));
-  assert.equal(directories({ CCDT_CONFIG_DIR: '/c' }, 'linux', '/h').cli, '/c');
+  assert.equal(directories({}, 'linux', '/h').desktop, join('/h', '.config', 'CC Tunnel'));
+  assert.equal(directories({ CCTUN_CONFIG_DIR: '/c' }, 'linux', '/h').cli, '/c');
 });
 
-// Agents run several ccdt at once, and each one notes the service it used. On Windows, a file being replaced by one
+// Agents run several cctun at once, and each one notes the service it used. On Windows, a file being replaced by one
 // process cannot be replaced by another in the same instant.
-test('several ccdt saving their settings at once all succeed and leave whole settings', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-config-'));
+test('several cctun saving their settings at once all succeed and leave whole settings', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'cctun-config-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const paths = { cli: join(root, 'cli'), desktop: join(root, 'desktop') };
   new Config(paths).remember({ url: 'wss://a/ws', fingerprint: '' });
@@ -73,8 +73,8 @@ for (let i = 0; i < 40; i++) new Config(${JSON.stringify(paths)}).use('wss://a/w
   assert.equal(new Config(paths).server().url, 'wss://a/ws');
 });
 
-test('the desktop client’s device ID is the computer’s; without one ccdt keeps its own', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-config-'));
+test('the desktop client’s device ID is the computer’s; without one cctun keeps its own', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'cctun-config-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const paths = { cli: join(root, 'cli'), desktop: join(root, 'desktop') };
   const own = new Config(paths).device();
@@ -293,8 +293,8 @@ test('standing by, Enter opens the session again, s picks another, q quits, and 
   assert.equal(f.input.listenerCount('data'), 0);
 });
 
-test('ccdt login offers the services the desktop client signs in to, by their names or addresses, without their tokens', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-logins-'));
+test('cctun login offers the services the desktop client signs in to, by their names or addresses, without their tokens', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'cctun-logins-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const paths = { cli: join(root, 'cli'), desktop: join(root, 'desktop') };
   mkdirSync(join(paths.desktop, 'connections', 'abcdefgh'), { recursive: true });
@@ -334,7 +334,7 @@ test('ccdt login offers the services the desktop client signs in to, by their na
 
 // Three services signed in to, the desktop client calling one of them 公司.
 function signedIn(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-servers-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-servers-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const paths = { cli: join(root, 'cli'), desktop: join(root, 'desktop') };
   mkdirSync(paths.cli, { recursive: true });
@@ -347,7 +347,7 @@ function signedIn(t) {
     join(paths.desktop, 'shared', 'connections.json'),
     JSON.stringify([{ id: '', name: '公司' }]),
   );
-  // Written by a ccdt before services said when they were last used.
+  // Written by a cctun before services said when they were last used.
   writeFileSync(
     join(paths.cli, 'config.json'),
     JSON.stringify({
@@ -373,7 +373,7 @@ test('a service is named by its address, the desktop client’s name for it or i
   assert.deepEqual(urls('osaka'), []);
 });
 
-test('the service connected to last is the one used when none is named, whatever another ccdt wrote meanwhile', (t) => {
+test('the service connected to last is the one used when none is named, whatever another cctun wrote meanwhile', (t) => {
   const paths = signedIn(t);
   const config = new Config(paths);
   assert.equal(config.server().url, 'wss://tokyo.example.net/ws');
@@ -382,7 +382,7 @@ test('the service connected to last is the one used when none is named, whatever
   config.use('wss://tunnel.example.com/ws');
   const read = new Config(paths);
   assert.equal(read.server().url, 'wss://tunnel.example.com/ws');
-  assert.ok(read.find('osaka').length, 'a service another ccdt signed in to meanwhile is kept');
+  assert.ok(read.find('osaka').length, 'a service another cctun signed in to meanwhile is kept');
   assert.ok(read.find('tunnel')[0].usedAt);
   read.use('wss://tokyo-2.example.net/ws', false);
   const chosen = new Config(paths);
@@ -392,32 +392,32 @@ test('the service connected to last is the one used when none is named, whatever
 
 test('naming a service none or several answer, or choosing one away from a terminal, stops before connecting', async (t) => {
   const paths = signedIn(t);
-  const run = ccdtProcess(t);
-  const ccdt = (...args) =>
+  const run = cctunProcess(t);
+  const cctun = (...args) =>
     run(args, {
       env: {
-        CCDT_CONFIG_DIR: paths.cli,
+        CCTUN_CONFIG_DIR: paths.cli,
         APPDATA: join(paths.desktop, '..'),
-        CC_DESK_TUNNEL_SERVICE: '',
+        CC_TUNNEL_SERVICE: '',
       },
     });
-  const none = await ccdt('sessions', '--server', 'osaka');
+  const none = await cctun('sessions', '--server', 'osaka');
   assert.equal(none.status, 1);
   assert.match(none.stderr, /没有登录过 osaka/);
-  assert.match((await ccdt('sessions', '--server', 'tokyo')).stderr, /有几个服务端都符合 tokyo/);
-  assert.match((await ccdt('-s')).stderr, /选服务端需要在终端里运行/);
-  const listed = await ccdt('server');
+  assert.match((await cctun('sessions', '--server', 'tokyo')).stderr, /有几个服务端都符合 tokyo/);
+  assert.match((await cctun('-s')).stderr, /选服务端需要在终端里运行/);
+  const listed = await cctun('server');
   assert.equal(listed.status, 0);
   assert.match(listed.stderr, /tokyo\.example\.net .*（当前）/);
 });
 
 test('upgrading with no service saved says to log in, rather than failing inside the upgrade', () => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-upgrade-cli-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-upgrade-cli-'));
   try {
-    const result = spawnSync(process.execPath, ['apps/cli/bin/ccdt.mjs', 'upgrade'], {
+    const result = spawnSync(process.execPath, ['apps/cli/bin/cctun.mjs', 'upgrade'], {
       encoding: 'utf8',
       input: '',
-      env: { ...process.env, CCDT_CONFIG_DIR: join(root, 'cli'), APPDATA: join(root, 'appdata') },
+      env: { ...process.env, CCTUN_CONFIG_DIR: join(root, 'cli'), APPDATA: join(root, 'appdata') },
     });
     assert.equal(result.status, 1);
     assert.match(result.stderr + result.stdout, /还没有登录服务端/);
@@ -428,40 +428,40 @@ test('upgrading with no service saved says to log in, rather than failing inside
 });
 
 test('a token handed over by the desktop client is saved without connecting to check it', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-handover-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-handover-'));
   try {
-    const run = ccdtProcess(t);
-    const ccdt = (args, input = '') =>
+    const run = cctunProcess(t);
+    const cctun = (args, input = '') =>
       run(args, {
         input,
-        env: { CCDT_CONFIG_DIR: join(root, 'cli'), APPDATA: join(root, 'appdata') },
+        env: { CCTUN_CONFIG_DIR: join(root, 'cli'), APPDATA: join(root, 'appdata') },
       });
     // An address that resolves nowhere: connecting to it could only fail.
-    const login = await ccdt(
+    const login = await cctun(
       ['login', 'wss://nowhere.invalid/ws', '--token-stdin', '--no-verify', '--no-save'],
       's'.repeat(32),
     );
     assert.equal(login.status, 0, login.stderr);
     assert.match(login.stderr, /已登录 wss:\/\/nowhere\.invalid\/ws/);
     assert.doesNotMatch(login.stderr, /正在验证/);
-    assert.match((await ccdt(['server'])).stderr, /nowhere\.invalid/);
+    assert.match((await cctun(['server'])).stderr, /nowhere\.invalid/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
 // An installation without a domain serves a self-signed certificate. Where no terminal can be asked for its
-// fingerprint, ccdt says how to give it on the command line, not in the desktop client's words.
-test('ccdt login to a self-signed service without a fingerprint says to give one with --fingerprint', async (t) => {
+// fingerprint, cctun says how to give it on the command line, not in the desktop client's words.
+test('cctun login to a self-signed service without a fingerprint says to give one with --fingerprint', async (t) => {
   const service = await selfSignedService(t);
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-self-signed-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-self-signed-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const run = ccdtProcess(t);
+  const run = cctunProcess(t);
   const login = (...more) =>
     run(['login', service.url, '--token-stdin', '--no-save', ...more], {
       input: 's'.repeat(32),
       env: {
-        CCDT_CONFIG_DIR: join(root, 'cli'),
+        CCTUN_CONFIG_DIR: join(root, 'cli'),
         APPDATA: join(root, 'appdata'),
         XDG_CONFIG_HOME: root,
       },
@@ -470,7 +470,7 @@ test('ccdt login to a self-signed service without a fingerprint says to give one
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /服务证书不是受信任的机构签发的。/);
   assert.ok(
-    refused.stderr.includes(`ccdt login ${service.url} --fingerprint <指纹>`),
+    refused.stderr.includes(`cctun login ${service.url} --fingerprint <指纹>`),
     refused.stderr,
   );
   assert.doesNotMatch(refused.stderr, /“服务证书指纹”里/);
@@ -483,9 +483,9 @@ test('ccdt login to a self-signed service without a fingerprint says to give one
 // A build between two releases carries the number of the last one, so the numbers alone may read the same on both
 // sides: the protocols are said beside them, where the service says its own.
 test('a refused version is said with the protocols of both sides, and the same number with how to build', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-mismatch-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-mismatch-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const run = ccdtProcess(t);
+  const run = cctunProcess(t);
   const login = async (refusal) => {
     const service = await selfSignedService(t, refusal);
     return run(
@@ -493,14 +493,14 @@ test('a refused version is said with the protocols of both sides, and the same n
       {
         input: 's'.repeat(32),
         env: {
-          CCDT_CONFIG_DIR: join(root, 'cli'),
+          CCTUN_CONFIG_DIR: join(root, 'cli'),
           APPDATA: join(root, 'appdata'),
           XDG_CONFIG_HOME: root,
         },
       },
     );
   };
-  const mine = `这个 ccdt 是 ${version}（协议 ${PROTOCOL_VERSION}）`;
+  const mine = `这个 cctun 是 ${version}（协议 ${PROTOCOL_VERSION}）`;
 
   const built = await login({ service: version, protocol: PROTOCOL_VERSION + 1 });
   assert.equal(built.status, 1);
@@ -511,11 +511,11 @@ test('a refused version is said with the protocols of both sides, and the same n
     built.stderr,
   );
   assert.match(built.stderr, /npm run package:cli/);
-  assert.doesNotMatch(built.stderr, /运行 ccdt upgrade 升级/);
+  assert.doesNotMatch(built.stderr, /运行 cctun upgrade 升级/);
 
   const old = await login({ service: '0.3.20' });
   assert.equal(old.status, 1);
-  assert.ok(old.stderr.includes(`${mine}，服务端是 0.3.20：运行 ccdt upgrade 升级`), old.stderr);
+  assert.ok(old.stderr.includes(`${mine}，服务端是 0.3.20：运行 cctun upgrade 升级`), old.stderr);
   assert.ok(old.stderr.includes(releasePage('0.3.20')), old.stderr);
 
   const newer = await login({ service: '9.9.9', protocol: 99 });
@@ -544,7 +544,7 @@ test(
     skip: process.platform === 'win32',
   },
   async (t) => {
-    const directory = mkdtempSync(join(tmpdir(), 'ccdt-secret-'));
+    const directory = mkdtempSync(join(tmpdir(), 'cctun-secret-'));
     const path = process.env.PATH;
     t.after(() => {
       process.env.PATH = path;
@@ -569,7 +569,7 @@ test(
     const stored = protect('wss://a.test/ws', 'token-2', 'linux');
     assert.deepEqual(stored, { store: 'secret-service' });
     assert.equal(reveal('wss://a.test/ws', stored), 'token-2');
-    // Read without holding ccdt up, the same.
+    // Read without holding cctun up, the same.
     assert.equal(await revealLater('wss://a.test/ws', stored), 'token-2');
     assert.equal(
       await revealLater('wss://a.test/ws', { store: 'file', data: 'token-3' }),
@@ -586,16 +586,16 @@ test('a list entry is cut to the terminal, Chinese taking two columns and colour
   assert.equal(fit('ab\x1b[2mcdef\x1b[0m', 5), 'ab\x1b[2mcd\x1b[0m…');
 });
 
-test('each system has the ccdt package of its own name on the release page', () => {
-  assert.equal(packageName('0.3.9', 'win32-x64'), 'ccdt-0.3.9-windows-x64.zip');
-  assert.equal(packageName('0.3.9', 'darwin-arm64'), 'ccdt-0.3.9-mac-arm64.tar.gz');
-  assert.equal(packageName('0.3.9', 'linux-arm64'), 'ccdt-0.3.9-linux-arm64.tar.gz');
+test('each system has the cctun package of its own name on the release page', () => {
+  assert.equal(packageName('0.3.9', 'win32-x64'), 'cctun-0.3.9-windows-x64.zip');
+  assert.equal(packageName('0.3.9', 'darwin-arm64'), 'cctun-0.3.9-mac-arm64.tar.gz');
+  assert.equal(packageName('0.3.9', 'linux-arm64'), 'cctun-0.3.9-linux-arm64.tar.gz');
   assert.equal(packageName('0.3.9', 'win32-arm64'), undefined);
 });
 
 test("a downloaded package is used only when it matches the release's checksum", async () => {
   const body = Buffer.from('package');
-  const name = 'ccdt-0.3.9-linux-x64.tar.gz';
+  const name = 'cctun-0.3.9-linux-x64.tar.gz';
   const sum = createHash('sha256').update(body).digest('hex');
   const asked = [];
   const release =
@@ -630,42 +630,42 @@ test("a downloaded package is used only when it matches the release's checksum",
 });
 
 test('the package is put in place by the install script it carries', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-upgrade-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-upgrade-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const marker = join(root, 'installed');
-  mkdirSync(join(root, 'ccdt'));
+  mkdirSync(join(root, 'cctun'));
   const windows = process.platform === 'win32';
   const tar = windows
     ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
     : 'tar';
-  const name = windows ? 'ccdt.zip' : 'ccdt.tar.gz';
+  const name = windows ? 'cctun.zip' : 'cctun.tar.gz';
   // A stand-in for the script, which tells how it was run.
   if (windows)
     writeFileSync(
-      join(root, 'ccdt', 'install.ps1'),
+      join(root, 'cctun', 'install.ps1'),
       `Set-Content -LiteralPath '${marker.replaceAll("'", "''")}' -Value ran`,
     );
   else {
-    writeFileSync(join(root, 'ccdt', 'install.sh'), `#!/bin/sh\necho ran > '${marker}'\n`);
-    chmodSync(join(root, 'ccdt', 'install.sh'), 0o755);
+    writeFileSync(join(root, 'cctun', 'install.sh'), `#!/bin/sh\necho ran > '${marker}'\n`);
+    chmodSync(join(root, 'cctun', 'install.sh'), 0o755);
   }
   execFileSync(
     tar,
     windows
-      ? ['-a', '-cf', join(root, name), '-C', root, 'ccdt']
-      : ['-czf', join(root, name), '-C', root, 'ccdt'],
+      ? ['-a', '-cf', join(root, name), '-C', root, 'cctun']
+      : ['-czf', join(root, name), '-C', root, 'cctun'],
   );
   install({ name, body: readFileSync(join(root, name)) });
   assert.equal(readFileSync(marker, 'utf8').trim(), 'ran');
   // A script that fails says so.
-  if (windows) writeFileSync(join(root, 'ccdt', 'install.ps1'), "throw 'in use'");
-  else writeFileSync(join(root, 'ccdt', 'install.sh'), "#!/bin/sh\necho 'in use' >&2\nexit 1\n");
+  if (windows) writeFileSync(join(root, 'cctun', 'install.ps1'), "throw 'in use'");
+  else writeFileSync(join(root, 'cctun', 'install.sh'), "#!/bin/sh\necho 'in use' >&2\nexit 1\n");
   rmSync(join(root, name));
   execFileSync(
     tar,
     windows
-      ? ['-a', '-cf', join(root, name), '-C', root, 'ccdt']
-      : ['-czf', join(root, name), '-C', root, 'ccdt'],
+      ? ['-a', '-cf', join(root, name), '-C', root, 'cctun']
+      : ['-czf', join(root, name), '-C', root, 'cctun'],
   );
   assert.throws(
     () => install({ name, body: readFileSync(join(root, name)) }),
@@ -673,8 +673,8 @@ test('the package is put in place by the install script it carries', (t) => {
   );
 });
 
-test('ccdt’s settings: its own waits, the service’s and Claude Code’s with the desktop client’s words', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-settings-'));
+test('cctun’s settings: its own waits, the service’s and Claude Code’s with the desktop client’s words', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'cctun-settings-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const config = new Config({ cli: join(root, 'cli'), desktop: join(root, 'desktop') });
   const remote = {
@@ -726,47 +726,47 @@ test('ccdt’s settings: its own waits, the service’s and Claude Code’s with
   assert.throws(() => parse(named('connection.ssh'), '3'), /5–600/);
   assert.throws(() => parse(named('compaction.afterMinutes'), '42'), /可选/);
   assert.throws(() => parse(named('cli.instructions'), 'x'), /\/memory/);
-  // ccdt keeps its waits; the rest goes to the service as the desktop client sends it.
+  // cctun keeps its waits; the rest goes to the service as the desktop client sends it.
   const requests = [];
   const service = { request: async (command) => (requests.push(command), { type: 'response' }) };
   await save(named('connection.connect'), 30, { config, service });
   await save(named('connection.connect'), null, { config, service });
   await save(named('connection.ready'), 90, { config, service });
   assert.deepEqual(JSON.parse(readFileSync(config.path, 'utf8')).waits, { ready: 90 });
-  // ccdt's language is its own too, the system's until one is chosen, and is taken at once.
-  assert.equal(shown(named('ccdt.language')), '跟随系统');
-  assert.deepEqual(choices(named('ccdt.language')), [
+  // cctun's language is its own too, the system's until one is chosen, and is taken at once.
+  assert.equal(shown(named('cctun.language')), '跟随系统');
+  assert.deepEqual(choices(named('cctun.language')), [
     [null, '跟随系统'],
     ['zh-CN', '简体中文'],
     ['en', 'English'],
   ]);
-  assert.equal(parse(named('ccdt.language'), 'EN'), 'en');
-  assert.equal(parse(named('ccdt.language'), 'default'), null);
-  await save(named('ccdt.language'), 'en', { config, service });
+  assert.equal(parse(named('cctun.language'), 'EN'), 'en');
+  assert.equal(parse(named('cctun.language'), 'default'), null);
+  await save(named('cctun.language'), 'en', { config, service });
   assert.equal(new Config(config.paths).language, 'en');
   assert.equal(shown(entries({ language: 'en' })[0]), 'English');
-  assert.equal(entries()[0].title, 'ccdt language');
-  await save(named('ccdt.language'), null, { config, service });
+  assert.equal(entries()[0].title, 'cctun language');
+  await save(named('cctun.language'), null, { config, service });
   assert.equal(JSON.parse(readFileSync(config.path, 'utf8')).language, undefined);
-  assert.equal(entries()[0].title, 'ccdt 的语言');
+  assert.equal(entries()[0].title, 'cctun 的语言');
   // The compose box is on until switched off, and only off is kept.
-  await save(named('ccdt.compose'), parse(named('ccdt.compose'), 'off'), { config, service });
+  await save(named('cctun.compose'), parse(named('cctun.compose'), 'off'), { config, service });
   assert.equal(new Config(config.paths).compose, false);
   // Another key for it is kept by its name, Ctrl+] as nothing; and so is starting with the box open.
-  await save(named('ccdt.compose'), parse(named('ccdt.compose'), 'F2'), { config, service });
+  await save(named('cctun.compose'), parse(named('cctun.compose'), 'F2'), { config, service });
   assert.equal(new Config(config.paths).compose, 'f2');
   assert.equal(
-    shown(entries({ compose: 'f2' }).find((entry) => entry.name === 'ccdt.compose')),
+    shown(entries({ compose: 'f2' }).find((entry) => entry.name === 'cctun.compose')),
     'F2',
   );
-  await save(named('ccdt.compose'), parse(named('ccdt.compose'), 'ctrl+]'), { config, service });
+  await save(named('cctun.compose'), parse(named('cctun.compose'), 'ctrl+]'), { config, service });
   assert.equal(JSON.parse(readFileSync(config.path, 'utf8')).compose, undefined);
-  await save(named('ccdt.composeOpen'), parse(named('ccdt.composeOpen'), 'on'), {
+  await save(named('cctun.composeOpen'), parse(named('cctun.composeOpen'), 'on'), {
     config,
     service,
   });
   assert.equal(new Config(config.paths).composeOpen, true);
-  await save(named('ccdt.composeOpen'), false, { config, service });
+  await save(named('cctun.composeOpen'), false, { config, service });
   assert.equal(JSON.parse(readFileSync(config.path, 'utf8')).composeOpen, undefined);
   await save(named('compaction.afterMinutes'), 45, { config, service });
   await save(named('web.enabled'), false, { config, service });
@@ -782,9 +782,9 @@ test('ccdt’s settings: its own waits, the service’s and Claude Code’s with
       .filter((entry) => entry.kind !== 'pending')
       .map((entry) => entry.name),
     [
-      'ccdt.language',
-      'ccdt.compose',
-      'ccdt.composeOpen',
+      'cctun.language',
+      'cctun.compose',
+      'cctun.composeOpen',
       'connection.connect',
       'connection.ssh',
       'connection.ready',
@@ -792,7 +792,7 @@ test('ccdt’s settings: its own waits, the service’s and Claude Code’s with
   );
 });
 
-test('ccdt offers the shell Claude should prefer on Windows, Git Bash once the computer has it', async () => {
+test('cctun offers the shell Claude should prefer on Windows, Git Bash once the computer has it', async () => {
   const here = { id: 'x', name: 'pc', ready: true, shells: ['pwsh', 'bash'] };
   const shell = (device) =>
     entries({ here: device }).find((entry) => entry.name === 'device.shell');
@@ -870,7 +870,7 @@ async function online(connect) {
   return { said, marked, watched, stop: () => stop(), done };
 }
 
-test('ccdt online stays online without a terminal, signing in again after a loss until it is stopped', async () => {
+test('cctun online stays online without a terminal, signing in again after a loss until it is stopped', async () => {
   const given = [standIn(), standIn()];
   const asked = [];
   const run = await online(async (again) => {
@@ -892,11 +892,11 @@ test('ccdt online stays online without a terminal, signing in again after a loss
   assert.equal(await run.done, 0);
   assert.equal(given[1].ended, true);
   assert.equal(run.said.length, 3);
-  // Said online while it was, for the windows of ccdt to use its channel.
+  // Said online while it was, for the windows of cctun to use its channel.
   assert.deepEqual(run.marked, [true, false, true, false]);
 });
 
-test('ccdt online ends on a refused token, and where the channel does not get ready', async () => {
+test('cctun online ends on a refused token, and where the channel does not get ready', async () => {
   const lost = standIn();
   const refused = await online(async (again) => {
     if (!again) return lost;
@@ -911,7 +911,7 @@ test('ccdt online ends on a refused token, and where the channel does not get re
   assert.equal(stuck.ended, true);
 });
 
-test('ccdt online leaves the commands to the desktop client while it carries them, and takes them over after', async () => {
+test('cctun online leaves the commands to the desktop client while it carries them, and takes them over after', async () => {
   const desktop = standIn(true, false);
   const own = standIn();
   const asked = [];
@@ -924,7 +924,7 @@ test('ccdt online leaves the commands to the desktop client while it carries the
     run.said[0],
     'T 已在线（' + hostname() + '）：命令经桌面客户端执行，它断开后由这里接管。',
   );
-  // Not said online for the windows of ccdt: they find the desktop client's channel themselves.
+  // Not said online for the windows of cctun: they find the desktop client's channel themselves.
   assert.deepEqual(run.marked, []);
   assert.deepEqual(run.watched, [desktop]);
   // The desktop client went: the watch lets the connection go, and it is signed in again at once with a channel.
@@ -941,7 +941,7 @@ test('ccdt online leaves the commands to the desktop client while it carries the
   assert.deepEqual(run.watched, [desktop, 'unwatched']);
   run.stop();
   assert.equal(await run.done, 0);
-  // Where the desktop client's channel is not up after all, ccdt online opens its own at once.
+  // Where the desktop client's channel is not up after all, cctun online opens its own at once.
   const unready = standIn(false, false);
   const asked2 = [];
   const late = await online(async (again, mine) => {
@@ -959,10 +959,10 @@ test('ccdt online leaves the commands to the desktop client while it carries the
   assert.equal(await late.done, 0);
 });
 
-test('ccdt sees the execution channel of a desktop client of this computer, for the same service alone', async (t) => {
+test('cctun sees the execution channel of a desktop client of this computer, for the same service alone', async (t) => {
   const { desktopCarries } = await import('../src/online.mjs');
   const connections = createRequire(import.meta.url)('../../desktop/electron/connections.cjs');
-  const base = mkdtempSync(join(tmpdir(), 'ccdt-desktop-'));
+  const base = mkdtempSync(join(tmpdir(), 'cctun-desktop-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const url = 'wss://example.invalid/ws';
   assert.equal(desktopCarries(base, url), false);
@@ -990,9 +990,9 @@ test('ccdt sees the execution channel of a desktop client of this computer, for 
   assert.equal(desktopCarries(base, url), false);
 });
 
-test('a window of ccdt uses the channel of ccdt online while that runs, for the same service alone', async (t) => {
+test('a window of cctun uses the channel of cctun online while that runs, for the same service alone', async (t) => {
   const { markOnline, onlineAt } = await import('../src/online.mjs');
-  const directory = mkdtempSync(join(tmpdir(), 'ccdt-online-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cctun-online-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, 'online.json');
   const url = 'wss://example.invalid/ws';
@@ -1013,33 +1013,33 @@ test('a window of ccdt uses the channel of ccdt online while that runs, for the 
   assert.equal(existsSync(path), true);
 });
 
-test('target follows CC_DESK_TUNNEL_SERVICE when signed in, keeps --server/-s higher, and fails when not signed in', async (t) => {
+test('target follows CC_TUNNEL_SERVICE when signed in, keeps --server/-s higher, and fails when not signed in', async (t) => {
   const paths = signedIn(t);
   const config = new Config(paths);
 
   // Unset or blank env uses the current server.
   assert.equal((await target(config, {}, {})).url, 'wss://tokyo.example.net/ws');
   assert.equal(
-    (await target(config, {}, { CC_DESK_TUNNEL_SERVICE: '  ' })).url,
+    (await target(config, {}, { CC_TUNNEL_SERVICE: '  ' })).url,
     'wss://tokyo.example.net/ws',
   );
 
-  // Matching CC_DESK_TUNNEL_SERVICE (compared with sameService: case + default port) is chosen without changing current.
+  // Matching CC_TUNNEL_SERVICE (compared with sameService: case + default port) is chosen without changing current.
   const followed = await target(
     config,
     {},
-    { CC_DESK_TUNNEL_SERVICE: 'wss://TUNNEL.example.com:443/ws' },
+    { CC_TUNNEL_SERVICE: 'wss://TUNNEL.example.com:443/ws' },
   );
   assert.equal(followed.url, 'wss://tunnel.example.com/ws');
   assert.equal(config.current, 'wss://tokyo.example.net/ws');
 
-  // Explicit --server and -s still take precedence over CC_DESK_TUNNEL_SERVICE (signed in or not).
+  // Explicit --server and -s still take precedence over CC_TUNNEL_SERVICE (signed in or not).
   assert.equal(
     (
       await target(
         config,
         { server: 'tokyo-2' },
-        { CC_DESK_TUNNEL_SERVICE: 'wss://tunnel.example.com/ws' },
+        { CC_TUNNEL_SERVICE: 'wss://tunnel.example.com/ws' },
       )
     ).url,
     'wss://tokyo-2.example.net/ws',
@@ -1049,7 +1049,7 @@ test('target follows CC_DESK_TUNNEL_SERVICE when signed in, keeps --server/-s hi
       await target(
         config,
         { server: 'tokyo-2' },
-        { CC_DESK_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' },
+        { CC_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' },
       )
     ).url,
     'wss://tokyo-2.example.net/ws',
@@ -1057,19 +1057,19 @@ test('target follows CC_DESK_TUNNEL_SERVICE when signed in, keeps --server/-s hi
 
   if (!process.stdin.isTTY) {
     await assert.rejects(
-      target(config, { select: true }, { CC_DESK_TUNNEL_SERVICE: 'wss://tunnel.example.com/ws' }),
+      target(config, { select: true }, { CC_TUNNEL_SERVICE: 'wss://tunnel.example.com/ws' }),
       /选服务端需要在终端里运行/,
     );
     await assert.rejects(
-      target(config, { select: true }, { CC_DESK_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' }),
+      target(config, { select: true }, { CC_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' }),
       /选服务端需要在终端里运行/,
     );
   }
 
-  // Unsigned-in CC_DESK_TUNNEL_SERVICE fails directly without falling back to current.
+  // Unsigned-in CC_TUNNEL_SERVICE fails directly without falling back to current.
   await assert.rejects(
-    target(config, {}, { CC_DESK_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' }),
-    /ccdt 没有登录 osaka\.example\.net：用 --server 指定要用的服务端/,
+    target(config, {}, { CC_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' }),
+    /cctun 没有登录 osaka\.example\.net：用 --server 指定要用的服务端/,
   );
 
   // When the desktop client has a name for the unsigned-in caller service, the error uses that name.
@@ -1086,17 +1086,17 @@ test('target follows CC_DESK_TUNNEL_SERVICE when signed in, keeps --server/-s hi
     ]),
   );
   await assert.rejects(
-    target(config, {}, { CC_DESK_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' }),
-    /ccdt 没有登录 大阪：用 --server 指定要用的服务端/,
+    target(config, {}, { CC_TUNNEL_SERVICE: 'wss://osaka.example.net/ws' }),
+    /cctun 没有登录 大阪：用 --server 指定要用的服务端/,
   );
 });
 
-test('ccdt bin follows CC_DESK_TUNNEL_SERVICE without overwriting current, respects --server, and fails when caller is not signed in', async (t) => {
+test('cctun bin follows CC_TUNNEL_SERVICE without overwriting current, respects --server, and fails when caller is not signed in', async (t) => {
   const { X509Certificate, randomUUID } = await import('node:crypto');
   const { once } = await import('node:events');
   const { createServer: createHttpsServer } = await import('node:https');
   const { WebSocketServer } = await import('ws');
-  const { PROTOCOL_VERSION } = await import('@cc-desk-tunnel/protocol');
+  const { PROTOCOL_VERSION } = await import('@cc-tunnel/protocol');
   const { defaultCertificate } = await import('../../server/test/fixtures/web-certificates.ts');
 
   const fingerprint = new X509Certificate(defaultCertificate.cert).fingerprint256;
@@ -1146,10 +1146,10 @@ test('ccdt bin follows CC_DESK_TUNNEL_SERVICE without overwriting current, respe
   const serverA = await startMock('alpha');
   const serverB = await startMock('beta');
 
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-follow-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-follow-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const paths = directories(
-    { APPDATA: root, XDG_CONFIG_HOME: root, CCDT_CONFIG_DIR: join(root, 'ccdt') },
+    { APPDATA: root, XDG_CONFIG_HOME: root, CCTUN_CONFIG_DIR: join(root, 'cctun') },
     process.platform,
     root,
   );
@@ -1183,16 +1183,16 @@ test('ccdt bin follows CC_DESK_TUNNEL_SERVICE without overwriting current, respe
     }),
   );
 
-  const run = ccdtProcess(t);
-  const runCcdt = (args, extraEnv = {}) =>
+  const run = cctunProcess(t);
+  const runCctun = (args, extraEnv = {}) =>
     run(args, {
       env: {
         APPDATA: root,
         XDG_CONFIG_HOME: root,
         HOME: root,
         USERPROFILE: root,
-        CCDT_CONFIG_DIR: paths.cli,
-        CC_DESK_TUNNEL_SERVICE: '',
+        CCTUN_CONFIG_DIR: paths.cli,
+        CC_TUNNEL_SERVICE: '',
         ...extraEnv,
       },
     });
@@ -1200,89 +1200,92 @@ test('ccdt bin follows CC_DESK_TUNNEL_SERVICE without overwriting current, respe
   const savedCurrent = () =>
     JSON.parse(readFileSync(join(paths.cli, 'config.json'), 'utf8')).current;
 
-  // 1. Without CC_DESK_TUNNEL_SERVICE: connects to current (A).
-  const plain = await runCcdt(['sessions', '--all', '--json']);
+  // 1. Without CC_TUNNEL_SERVICE: connects to current (A).
+  const plain = await runCctun(['sessions', '--all', '--json']);
   assert.equal(plain.status, 0, plain.stderr);
   assert.equal(JSON.parse(plain.stdout)[0].title, 'session-alpha');
   assert.equal(plain.stderr, '');
   assert.equal(savedCurrent(), serverA.url);
 
-  // 2. With CC_DESK_TUNNEL_SERVICE=B (signed in): connects to B and does NOT overwrite current (stays A).
-  const followB = await runCcdt(['sessions', '--all', '--json'], {
-    CC_DESK_TUNNEL_SERVICE: `WSS://127.0.0.1:${serverB.port}/ws`,
+  // 2. With CC_TUNNEL_SERVICE=B (signed in): connects to B and does NOT overwrite current (stays A).
+  const followB = await runCctun(['sessions', '--all', '--json'], {
+    CC_TUNNEL_SERVICE: `WSS://127.0.0.1:${serverB.port}/ws`,
   });
   assert.equal(followB.status, 0, followB.stderr);
   assert.equal(JSON.parse(followB.stdout)[0].title, 'session-beta');
   assert.equal(followB.stderr, '');
   assert.equal(savedCurrent(), serverA.url);
 
-  // 3. With CC_DESK_TUNNEL_SERVICE=B and explicit --server alpha-srv: --server wins, current stays A.
-  const overrideA = await runCcdt(['--server', 'alpha-srv', 'sessions', '--all', '--json'], {
-    CC_DESK_TUNNEL_SERVICE: serverB.url,
+  // 3. With CC_TUNNEL_SERVICE=B and explicit --server alpha-srv: --server wins, current stays A.
+  const overrideA = await runCctun(['--server', 'alpha-srv', 'sessions', '--all', '--json'], {
+    CC_TUNNEL_SERVICE: serverB.url,
   });
   assert.equal(overrideA.status, 0, overrideA.stderr);
   assert.equal(JSON.parse(overrideA.stdout)[0].title, 'session-alpha');
   assert.equal(overrideA.stderr, '');
   assert.equal(savedCurrent(), serverA.url);
 
-  // 4. With CC_DESK_TUNNEL_SERVICE=A and explicit --server beta-srv: connects to B, current still stays A.
-  const overrideB = await runCcdt(['--server', 'beta-srv', 'sessions', '--all', '--json'], {
-    CC_DESK_TUNNEL_SERVICE: serverA.url,
+  // 4. With CC_TUNNEL_SERVICE=A and explicit --server beta-srv: connects to B, current still stays A.
+  const overrideB = await runCctun(['--server', 'beta-srv', 'sessions', '--all', '--json'], {
+    CC_TUNNEL_SERVICE: serverA.url,
   });
   assert.equal(overrideB.status, 0, overrideB.stderr);
   assert.equal(JSON.parse(overrideB.stdout)[0].title, 'session-beta');
   assert.equal(overrideB.stderr, '');
   assert.equal(savedCurrent(), serverA.url);
 
-  // 5. With unsigned-in CC_DESK_TUNNEL_SERVICE: fails directly without connecting or touching config.json.
+  // 5. With unsigned-in CC_TUNNEL_SERVICE: fails directly without connecting or touching config.json.
   const configBefore = readFileSync(join(paths.cli, 'config.json'), 'utf8');
   const hitsABefore = serverA.hits.length;
   const hitsBBefore = serverB.hits.length;
 
-  const unlogged = await runCcdt(['sessions', '--all', '--json'], {
-    CC_DESK_TUNNEL_SERVICE: 'wss://unlogged.example.net/ws',
+  const unlogged = await runCctun(['sessions', '--all', '--json'], {
+    CC_TUNNEL_SERVICE: 'wss://unlogged.example.net/ws',
   });
   assert.equal(unlogged.status, 1);
   assert.equal(unlogged.stdout, '');
   assert.match(
     unlogged.stderr,
-    /ccdt 没有登录 unlogged\.example\.net：用 --server 指定要用的服务端/,
+    /cctun 没有登录 unlogged\.example\.net：用 --server 指定要用的服务端/,
   );
   assert.equal(serverA.hits.length, hitsABefore);
   assert.equal(serverB.hits.length, hitsBBefore);
   assert.equal(readFileSync(join(paths.cli, 'config.json'), 'utf8'), configBefore);
 
   // Agent commands exit with code 5 (EXIT.connection), matching cli:server.noneLogin, and make no connection.
-  const unloggedAgent = await runCcdt(['status', 'abcd1234'], {
-    CC_DESK_TUNNEL_SERVICE: 'wss://unlogged.example.net/ws',
+  const unloggedAgent = await runCctun(['status', 'abcd1234'], {
+    CC_TUNNEL_SERVICE: 'wss://unlogged.example.net/ws',
   });
   assert.equal(unloggedAgent.status, 5);
   assert.equal(unloggedAgent.stdout, '');
   assert.match(
     unloggedAgent.stderr,
-    /ccdt 没有登录 unlogged\.example\.net：用 --server 指定要用的服务端/,
+    /cctun 没有登录 unlogged\.example\.net：用 --server 指定要用的服务端/,
   );
   assert.equal(serverA.hits.length, hitsABefore);
   assert.equal(serverB.hits.length, hitsBBefore);
   assert.equal(readFileSync(join(paths.cli, 'config.json'), 'utf8'), configBefore);
 
-  // Explicit --server still works when CC_DESK_TUNNEL_SERVICE is unsigned-in, without touching config.json.
-  const overrideUnlogged = await runCcdt(['--server', 'alpha-srv', 'sessions', '--all', '--json'], {
-    CC_DESK_TUNNEL_SERVICE: 'wss://unlogged.example.net/ws',
-  });
+  // Explicit --server still works when CC_TUNNEL_SERVICE is unsigned-in, without touching config.json.
+  const overrideUnlogged = await runCctun(
+    ['--server', 'alpha-srv', 'sessions', '--all', '--json'],
+    {
+      CC_TUNNEL_SERVICE: 'wss://unlogged.example.net/ws',
+    },
+  );
   assert.equal(overrideUnlogged.status, 0, overrideUnlogged.stderr);
   assert.equal(JSON.parse(overrideUnlogged.stdout)[0].title, 'session-alpha');
   assert.equal(overrideUnlogged.stderr, '');
   assert.equal(readFileSync(join(paths.cli, 'config.json'), 'utf8'), configBefore);
 
-  // 6. Without CC_DESK_TUNNEL_SERVICE and with --server beta-srv: normal terminal behavior updates current to B.
-  const normalSwitch = await runCcdt(['--server', 'beta-srv', 'sessions', '--all', '--json']);
+  // 6. Without CC_TUNNEL_SERVICE and with --server beta-srv: normal terminal behavior updates current to B.
+  const normalSwitch = await runCctun(['--server', 'beta-srv', 'sessions', '--all', '--json']);
   assert.equal(normalSwitch.status, 0, normalSwitch.stderr);
   assert.equal(JSON.parse(normalSwitch.stdout)[0].title, 'session-beta');
   assert.equal(savedCurrent(), serverB.url);
 });
 
-test('ccdt installs, chooses and uninstalls the custom Claude Code, waiting for the service as the desktop client does', async () => {
+test('cctun installs, chooses and uninstalls the custom Claude Code, waiting for the service as the desktop client does', async () => {
   const state = (change = {}) => ({
     type: 'claude.versions',
     available: true,

@@ -1,11 +1,11 @@
 import { mkdirSync, readFileSync, renameSync, watch, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { MAX_FORWARDS } from '@cc-desk-tunnel/protocol';
+import { MAX_FORWARDS } from '@cc-tunnel/protocol';
 import { failure } from './failure.cjs';
 
 // The user's forwards, kept on this computer for every program of it that connects to a service (the desktop client
-// and ccdt) in the desktop client's directory: whether forwarding is on, and for each service its forwards. A
+// and cctun) in the desktop client's directory: whether forwarding is on, and for each service its forwards. A
 // forward is an ID, a name, the port on the service's loopback, and the address it reaches from here, which never
 // leaves this computer: the service is told the ID and the port alone (`forward.offer`).
 //
@@ -15,7 +15,7 @@ import { failure } from './failure.cjs';
 export const forwardsFile = (base) => join(base, 'forwards.json');
 
 const idPattern = /^[a-z0-9]{1,16}$/;
-// A service as the desktop client and ccdt tell it (see `serviceKey` in connections.cjs and config.mjs).
+// A service as the desktop client and cctun tell it (see `serviceKey` in connections.cjs and config.mjs).
 const keyOf = (url) => {
   const text = String(url ?? '').trim();
   try {

@@ -51,7 +51,7 @@ test(
   'per-employee retry, state isolation, durable stop and explicit re-enable',
   { skip: process.platform === 'win32' },
   async (t) => {
-    const root = mkdtempSync(join(tmpdir(), 'ccdt-fleet-'));
+    const root = mkdtempSync(join(tmpdir(), 'cctun-fleet-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     for (const row of rows) saveProxy(root, row, { username: 'demo-user', password: 'test-only' });
     const calls = [];

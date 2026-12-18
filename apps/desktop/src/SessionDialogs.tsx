@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 import { Trans } from 'react-i18next';
 import { useT } from './i18n.ts';
 import { folderName } from './paths.ts';

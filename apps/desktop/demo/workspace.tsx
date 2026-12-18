@@ -24,7 +24,7 @@ function EmployeeDemo() {
       <header>
         <div>
           <Terminal size={26} />
-          CCDT <span>员工工作台</span>
+          CCTUN <span>员工工作台</span>
           <b>交互演示</b>
         </div>
       </header>

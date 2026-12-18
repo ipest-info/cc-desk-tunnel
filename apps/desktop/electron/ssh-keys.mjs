@@ -7,7 +7,7 @@ function generate(supervisor, path) {
   return new Promise((resolve, reject) => {
     const child = supervisor.spawn(
       '/usr/bin/ssh-keygen',
-      ['-q', '-t', 'ed25519', '-N', '', '-C', 'cc-desk-tunnel', '-f', path],
+      ['-q', '-t', 'ed25519', '-N', '', '-C', 'cc-tunnel', '-f', path],
       {
         stdio: 'ignore',
       },

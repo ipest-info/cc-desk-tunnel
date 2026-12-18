@@ -10,7 +10,7 @@ import { serverRegistry } from './servers.mjs';
 import { createTeam } from './team.mjs';
 import { plan, operate, connectionToken } from './runtime.mjs';
 function temp(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'ccdt-nodes-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cctun-nodes-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

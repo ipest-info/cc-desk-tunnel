@@ -59,7 +59,7 @@ function issue(dir, name, subject, issuer, extensions, serial) {
 }
 
 test('the certificate chain must be complete and in order', { skip: !openssl }, (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ccdt-tls-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cctun-tls-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   issue(dir, 'root', '/CN=Example Root', '', 'ca');
   issue(dir, 'int', '/CN=Example Intermediate', 'root', 'ca', 2);

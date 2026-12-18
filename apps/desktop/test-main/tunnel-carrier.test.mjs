@@ -9,7 +9,7 @@ import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, WebSocketServer, createWebSocketStream } from 'ws';
-import { TUNNEL_CLOSE, TUNNEL_TARGETS } from '@cc-desk-tunnel/protocol';
+import { TUNNEL_CLOSE, TUNNEL_TARGETS } from '@cc-tunnel/protocol';
 import { spawnSync } from 'node:child_process';
 import { bridgeStream } from '../electron/mcp-hub.mjs';
 import { openCarrier } from '../electron/tunnel-carrier.mjs';
@@ -313,7 +313,7 @@ test('closing ends the carrier and every local connection, and dials no more', a
   assert.equal(f.arrivals.length, 1);
 });
 
-// ccdt ends when nothing is left to do: a carrier closed from here leaves nothing behind that would keep it running.
+// cctun ends when nothing is left to do: a carrier closed from here leaves nothing behind that would keep it running.
 test('a program ends at once after closing its carrier', () => {
   const script = `
     import http2 from 'node:http2';

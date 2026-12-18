@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { phrase } from '@cc-desk-tunnel/i18n';
-import { permissionModeSchema } from '@cc-desk-tunnel/protocol';
-import type { Effort, EventPayload, PermissionMode } from '@cc-desk-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
+import { permissionModeSchema } from '@cc-tunnel/protocol';
+import type { Effort, EventPayload, PermissionMode } from '@cc-tunnel/protocol';
 
 const jsonObject = z.record(z.string(), z.unknown());
 // What a local command printed, for the page's Markdown. /context prints Markdown of its own; /usage and the like

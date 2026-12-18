@@ -6,14 +6,14 @@ import type {
   SDKResultMessage,
   SlashCommand,
 } from '@anthropic-ai/claude-agent-sdk';
-import { phrase, type Phrase } from '@cc-desk-tunnel/i18n';
-import { eventPayloadSchema } from '@cc-desk-tunnel/protocol';
+import { phrase, type Phrase } from '@cc-tunnel/i18n';
+import { eventPayloadSchema } from '@cc-tunnel/protocol';
 import type {
   AccountQuota,
   EventPayload,
   NativeCapabilities,
   NativeMetrics as Metrics,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 
 type ContextUsage = Awaited<ReturnType<Query['getContextUsage']>>;
 type UsageReading = Awaited<

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
-import type { UsagePage, UsageSummary } from '@cc-desk-tunnel/protocol';
+import type { UsagePage, UsageSummary } from '@cc-tunnel/protocol';
 import type { ProxyClient } from './client.ts';
 import { Trans } from 'react-i18next';
 import { localeOf, type T, useT } from './i18n.ts';

@@ -1,7 +1,7 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { serviceIdentitySchema } from '@cc-desk-tunnel/protocol';
-import type { ServiceIdentity } from '@cc-desk-tunnel/protocol';
+import { serviceIdentitySchema } from '@cc-tunnel/protocol';
+import type { ServiceIdentity } from '@cc-tunnel/protocol';
 
 const file = (directory: string) => join(directory, 'identity.json');
 

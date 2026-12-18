@@ -7,11 +7,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SessionStore } from '../src/store.ts';
-import type { EventPayload } from '@cc-desk-tunnel/protocol';
+import type { EventPayload } from '@cc-tunnel/protocol';
 import { saying } from './fixtures/zh.ts';
 
 function fixture(t: TestContext) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-history-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-history-'));
   const made = { store: new SessionStore(directory), directory };
   t.after(() => {
     made.store.close();
@@ -270,7 +270,7 @@ test('merging an old library keeps tool identities, stream distinctions and mess
 });
 
 test('legacy UTF-8 JSON is imported exactly once, kept intact and not resurrected after deletion', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-import-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-import-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const id = randomUUID(),
     now = new Date().toISOString();

@@ -1,4 +1,4 @@
-import type { Device, ServerMessage, Session } from '@cc-desk-tunnel/protocol';
+import type { Device, ServerMessage, Session } from '@cc-tunnel/protocol';
 
 // What the service knows of the name of one of the user's computers: the name it gives itself (`hostname`, as it
 // last said it), the one the user gave it, if any (`alias`), and the host name sessions reach it by (`host`), given
@@ -18,7 +18,7 @@ export function named<T extends Device>(device: T, entry: DeviceName | undefined
   } as T;
 }
 
-// The messages to a window or ccdt that name computers, with each named as above.
+// The messages to a window or cctun that name computers, with each named as above.
 export function namedMessage(
   message: ServerMessage,
   entryOf: (deviceId: string) => DeviceName | undefined,

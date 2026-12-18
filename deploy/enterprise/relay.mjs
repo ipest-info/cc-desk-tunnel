@@ -119,8 +119,8 @@ if (import.meta.main) {
   const { address } = await lookup('egress-only', { family: 4 });
   authenticatedRelay(UPSTREAM, auth).listen(3128, address);
   const inbound = createServer((client) => bridge(client, connect(8787, 'proxy')));
-  if (existsSync('/run/ccdt')) {
-    rmSync('/run/ccdt/web.sock', { force: true });
-    inbound.listen('/run/ccdt/web.sock');
+  if (existsSync('/run/cctun')) {
+    rmSync('/run/cctun/web.sock', { force: true });
+    inbound.listen('/run/cctun/web.sock');
   } else inbound.listen(8787, '0.0.0.0');
 }

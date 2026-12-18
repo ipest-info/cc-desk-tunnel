@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>企业管理平台 · CCDT</title>
+    <title>企业管理平台 · CCTUN</title>
     <link rel="stylesheet" href="/admin.css" />
     <link rel="stylesheet" href="/console.css" />
     <script type="module" src="/admin.js"></script>
@@ -15,7 +15,7 @@
           <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
             <rect width="32" height="32" rx="8" fill="#48d7bc" />
             <path stroke="#122e36" stroke-width="2.5" fill="none" d="m7 10 6 6-6 6m9 0h9" /></svg
-          >CCDT <span>企业管理平台</span>
+          >CCTUN <span>企业管理平台</span>
         </div>
         <div class="session">
           <span id="mode">连接中</span><span id="who"></span
@@ -208,7 +208,7 @@
         </div>
         <p id="message" role="status"></p>
         <section id="rows" aria-label="管理列表"></section>
-        <footer>服务健康仅代表 CCDT 实例运行正常。请在员工端验证账号与模型可用性。</footer>
+        <footer>服务健康仅代表 CCTUN 实例运行正常。请在员工端验证账号与模型可用性。</footer>
       </div>
     </main>
     <dialog id="server-dialog">
@@ -222,7 +222,7 @@
       <label class="wide">目标机 Ed25519 主机公钥<input name="hostKey" required placeholder="ssh-ed25519 AAAA…"/><small>通过可信终端读取 /etc/ssh/ssh_host_ed25519_key.pub，勿填写私钥。</small></label></fieldset>
       <p id="server-error" class="error" role="alert"></p><div class="buttons"><button type="button" id="server-close">取消</button><button class="primary">保存服务器</button></div></form>
     </dialog>
-    <dialog id="client-dialog"><div class="client-details"><h2 id="client-title">客户端参数</h2><p>桌面端与命令行共用 WSS 地址。运行 ccdt login 后按提示输入地址和连接凭据。网页端首次登录还需输入凭据和已启用的动态码。</p><div id="client-fields"></div><p id="secret-note" role="status"></p><div class="buttons"><button id="get-client">客户端下载</button><button id="get-help">登录教程</button><button id="client-close">关闭</button></div></div></dialog>
+    <dialog id="client-dialog"><div class="client-details"><h2 id="client-title">客户端参数</h2><p>桌面端与命令行共用 WSS 地址。运行 cctun login 后按提示输入地址和连接凭据。网页端首次登录还需输入凭据和已启用的动态码。</p><div id="client-fields"></div><p id="secret-note" role="status"></p><div class="buttons"><button id="get-client">客户端下载</button><button id="get-help">登录教程</button><button id="client-close">关闭</button></div></div></dialog>
     <dialog id="budget-dialog" aria-labelledby="budget-title">
       <form id="budget-form">
         <h2 id="budget-title">设置月度预算</h2>

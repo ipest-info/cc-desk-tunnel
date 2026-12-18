@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # The image as a deployment gets it from a registry: a failed pull, a pull and container replacement, and the
 # migration of older data on its first start, with a stale program from an in-app upgrade beside it. Synthetic data
-# only; no accounts or model calls. Run as root after building cc-desk-tunnel:local from this checkout.
+# only; no accounts or model calls. Run as root after building cc-tunnel:local from this checkout.
 set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-IMAGE="${PROXY_TEST_IMAGE:-cc-desk-tunnel:local}"
+IMAGE="${PROXY_TEST_IMAGE:-cc-tunnel:local}"
 TEMP="$(mktemp -d)"
 export PROXY_DEPLOY_CONFIG="$TEMP/deploy.env"
-registry="ccdt-registry-$$"
+registry="cctun-registry-$$"
 manage() { bash "$ROOT/deploy/manage.sh" "$@"; }
 cleanup() {
   manage uninstall >/dev/null 2>&1 || true
@@ -18,7 +18,7 @@ trap cleanup EXIT
 version="$(docker run --rm --entrypoint node "$IMAGE" -p "require('/app/apps/desktop/package.json').version")"
 docker run --rm --entrypoint bash "$IMAGE" -c '
   test ! -d /app/node_modules/electron
-  test -z "$(find /app /opt/runtime -type f \( -name "CC-Desk-Tunnel-Setup-*.exe" -o -name "*.dmg" -o -name "*.deb" \) -print -quit)"
+  test -z "$(find /app /opt/runtime -type f \( -name "CC-Tunnel-Setup-*.exe" -o -name "*.dmg" -o -name "*.deb" \) -print -quit)"
   test -s /app/apps/server/web/index.html
   test -s /app/apps/server/help/en/index.md
   test -s /app/apps/server/help/zh-CN/index.md
@@ -43,13 +43,13 @@ writeFileSync('/data/home/upgrade-marker', 'keep-account-data');
 writeFileSync('/data/workspace/upgrade-marker', 'keep-workspace');
 JS
 }
-sed -i "s|cc-desk-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
+sed -i "s|cc-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
 manage up
 source "$PROXY_DEPLOY_CONFIG"
 dc=(docker compose --env-file "$PROXY_DEPLOY_CONFIG" -p "$PROJECT_NAME" -f "$ROOT/deploy/compose.yml")
 before="$("${dc[@]}" ps -q proxy)"
 config_hash="$(sha256sum "$PROXY_DEPLOY_CONFIG")"
-if CC_DESK_TUNNEL_IMAGE=127.0.0.1:1/missing CC_DESK_TUNNEL_BUILD=0 manage upgrade >"$TEMP/failed-pull.log" 2>&1; then
+if CC_TUNNEL_IMAGE=127.0.0.1:1/missing CC_TUNNEL_BUILD=0 manage upgrade >"$TEMP/failed-pull.log" 2>&1; then
   echo 'A failed pull was accepted.' >&2; exit 1
 fi
 test "$config_hash" = "$(sha256sum "$PROXY_DEPLOY_CONFIG")"
@@ -63,10 +63,10 @@ for attempt in {1..30}; do
   if curl -fsS "http://127.0.0.1:$port/v2/" >/dev/null; then break; fi
   sleep 1
 done
-remote="127.0.0.1:$port/cc-desk-tunnel"
+remote="127.0.0.1:$port/cc-tunnel"
 docker tag "$IMAGE" "$remote:$version"
 docker push "$remote:$version"
-CC_DESK_TUNNEL_IMAGE="$remote" CC_DESK_TUNNEL_BUILD=0 manage upgrade >"$TEMP/upgrade.log" 2>&1
+CC_TUNNEL_IMAGE="$remote" CC_TUNNEL_BUILD=0 manage upgrade >"$TEMP/upgrade.log" 2>&1
 after="$("${dc[@]}" ps -q proxy)"
 test "$before" != "$after"
 test "$(docker inspect --format '{{.Config.Image}}' "$after")" = "$remote:$version"

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import type { SDKMessage, SDKResultMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { EventPayload } from '@cc-desk-tunnel/protocol';
+import type { EventPayload } from '@cc-tunnel/protocol';
 import { NativeInput } from '../src/native-input.ts';
 
 function fixture() {

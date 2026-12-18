@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { AccountState } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { AccountState } from '@cc-tunnel/protocol';
 import { screenshots } from './helpers.ts';
 
 test('setup token can be configured before any session, stays masked, and ordinary browser login still works after logout', async ({

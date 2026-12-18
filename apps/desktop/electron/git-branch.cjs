@@ -39,7 +39,7 @@ async function gitBranch(directory) {
 
 // The address of the `origin` remote of a directory's repository as its configuration has it, or null. A linked
 // working tree keeps its configuration in the main repository's directory, which its `commondir` names. The desktop
-// client and ccdt report it for the service to know a project wherever it is cloned (see proxy-bridge.mjs).
+// client and cctun report it for the service to know a project wherever it is cloned (see proxy-bridge.mjs).
 async function gitOrigin(directory) {
   const git = await gitDirectory(directory);
   if (!git) return null;

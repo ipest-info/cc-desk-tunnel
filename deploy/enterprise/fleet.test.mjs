@@ -13,7 +13,7 @@ import { initNode, openFleet, signHeartbeat, signReport } from './fleet-store.mj
 import { sampleNode, startFleet } from './fleet.mjs';
 
 function fixtures(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-fleet-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-fleet-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const first = join(root, 'first'),
     second = join(root, 'second'),
@@ -53,7 +53,7 @@ test('node exports only aggregate counts and capacity, including when collection
 });
 
 test('node capacity counts only local workspaces and tolerates ones awaiting proxy credentials', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ccdt-fleet-sample-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cctun-fleet-sample-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const data = JSON.parse(readFileSync(new URL('workspaces.example.json', import.meta.url)));
   data.networks.pending = {};
@@ -144,7 +144,7 @@ test('read-only provider view keeps its tenant scope on the server', async (t) =
 });
 
 test('CLI registers, exports, imports and revokes one node without touching customer data', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-fleet-cli-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-fleet-cli-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const dir = join(root, 'provider'),
     node = join(root, 'node'),

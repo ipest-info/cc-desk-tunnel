@@ -2,16 +2,16 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { McpHttpServerConfig } from '@anthropic-ai/claude-agent-sdk';
-import { mcpServerNameSchema } from '@cc-desk-tunnel/protocol';
-import type { McpServerSummary } from '@cc-desk-tunnel/protocol';
+import { mcpServerNameSchema } from '@cc-tunnel/protocol';
+import type { McpServerSummary } from '@cc-tunnel/protocol';
 
 // Claude tool names follow `mcp__<server>__<tool>` and are capped at 128 characters. Keeping the server
 // name at most 60 characters leaves at least 61 characters for the tool name (`5 + 60 + 2 = 67`).
 export const MAX_CC_MCP_NAME = 60;
-export const MCP_ROOT_HEADER = 'X-CCDT-Root';
+export const MCP_ROOT_HEADER = 'X-CCTUN-Root';
 // The conversation a request comes from: the session's id, as the clients know it. The built-in browser of a
 // computer keeps each conversation's tabs apart by it.
-export const MCP_SESSION_HEADER = 'X-CCDT-Session';
+export const MCP_SESSION_HEADER = 'X-CCTUN-Session';
 
 const DEVICE_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{0,15}$/;
 

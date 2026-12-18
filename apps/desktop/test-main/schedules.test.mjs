@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { typeIntoTerminal } from '../src/schedules.ts';
 
-// A scheduled message to a session open in a terminal of ccdt is typed there once the CLI is at rest at its prompt;
+// A scheduled message to a session open in a terminal of cctun is typed there once the CLI is at rest at its prompt;
 // until then it waits for the next tick, and only another failure is one.
 test('a due message is typed into the terminal holding its session, once that is at rest', async () => {
   const sent = [];

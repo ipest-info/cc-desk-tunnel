@@ -1,4 +1,4 @@
-import type { IdleCompaction, SessionEvent } from '@cc-desk-tunnel/protocol';
+import type { IdleCompaction, SessionEvent } from '@cc-tunnel/protocol';
 
 // As the service has it until it says otherwise.
 const DEFAULTS: IdleCompaction = { enabled: false, afterMinutes: 50, minTokens: 100_000 };

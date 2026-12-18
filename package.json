@@ -1,5 +1,5 @@
 {
-  "name": "cc-desk-tunnel-workspace",
+  "name": "cc-tunnel-workspace",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
@@ -27,10 +27,10 @@
     "pretest:ui": "npm run build",
     "test:ui": "playwright test",
     "dev": "node scripts/dev.mjs",
-    "dev:ui": "npm run dev --workspace @cc-desk-tunnel/desktop",
-    "server": "npm run start --workspace @cc-desk-tunnel/server",
-    "build": "npm run build --workspace @cc-desk-tunnel/desktop",
-    "setup:desktop": "npm run setup --workspace @cc-desk-tunnel/desktop",
+    "dev:ui": "npm run dev --workspace @cc-tunnel/desktop",
+    "server": "npm run start --workspace @cc-tunnel/server",
+    "build": "npm run build --workspace @cc-tunnel/desktop",
+    "setup:desktop": "npm run setup --workspace @cc-tunnel/desktop",
     "deploy:linux": "node scripts/deploy-linux.mjs",
     "package:server": "node scripts/package-server.mjs",
     "prepare:windows": "pwsh.exe -NoLogo -NoProfile -File scripts/prepare-windows.ps1",
@@ -40,7 +40,7 @@
     "package:linux": "node scripts/package-linux.mjs",
     "package:cli": "node scripts/package-cli.mjs",
     "release": "node scripts/release.mjs",
-    "desktop": "npm run start --workspace @cc-desk-tunnel/desktop"
+    "desktop": "npm run start --workspace @cc-tunnel/desktop"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",

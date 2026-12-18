@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import type { WebSocketRoute } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Session, Effort } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Session, Effort } from '@cc-tunnel/protocol';
 
 test('effort drag previews continuously, saves on release and keeps the menu open while saving', async ({
   page,

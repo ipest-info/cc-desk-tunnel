@@ -17,7 +17,7 @@ const { promisify } = require('node:util');
 const { failure } = require('./failure.cjs');
 
 const execute = promisify(execFile);
-const bundleId = 'io.github.ccdesktunnel.desktop';
+const bundleId = 'io.github.cctunnel.desktop';
 const invalid = () => failure('desktop:upgrade.macInvalidBundle');
 const location = () => failure('desktop:upgrade.macInstallLocation');
 
@@ -149,7 +149,7 @@ async function prepareMacUpdate({
     if ((await plist(application, 'CFBundleIdentifier')) !== bundleId) throw location();
 
     const original = await stat(application, { bigint: true });
-    const prefix = join(parent, '.' + basename(application) + '.ccdt-update');
+    const prefix = join(parent, '.' + basename(application) + '.cctun-update');
     lock = await acquireLock(prefix + '.lock');
     checkCancellation(signal);
     stage = await mkdtemp(prefix + '-');
@@ -164,7 +164,7 @@ async function prepareMacUpdate({
       );
       attached = true;
       checkCancellation(signal);
-      const source = join(await realpath(mount), 'CC Desk Tunnel.app');
+      const source = join(await realpath(mount), 'CC Tunnel.app');
       if (!(await lstat(source)).isDirectory() || (await realpath(source)) !== source)
         throw invalid();
       await execute('/usr/bin/ditto', ['--rsrc', '--extattr', source, staged], { signal });
@@ -204,7 +204,7 @@ async function prepareMacUpdate({
     )
       throw invalid();
     await execute('/usr/bin/codesign', ['--verify', '--deep', '--strict', staged], { signal });
-    const receipt = await plist(staged, 'CCDTUpdateReceipt').catch(() => '');
+    const receipt = await plist(staged, 'CCTUNUpdateReceipt').catch(() => '');
     await copyFile(join(__dirname, 'macos-update.sh'), join(stage, 'install.sh'));
     checkCancellation(signal);
 
@@ -282,7 +282,7 @@ async function applicationProcesses(application) {
     `
       ObjC.import('AppKit');
       function run(paths) {
-        const running = $.NSRunningApplication.runningApplicationsWithBundleIdentifier('io.github.ccdesktunnel.desktop');
+        const running = $.NSRunningApplication.runningApplicationsWithBundleIdentifier('io.github.cctunnel.desktop');
         const pids = [];
         for (let i = 0; i < running.count; i++) {
           const app = running.objectAtIndex(i);
@@ -300,7 +300,7 @@ async function applicationProcesses(application) {
 function writeUpdateReceipt(application, receipt, version) {
   if (!application || !receipt) return;
   const directory = dirname(receipt);
-  const prefix = `.${basename(application)}.ccdt-update-`;
+  const prefix = `.${basename(application)}.cctun-update-`;
   const suffix = basename(directory).slice(prefix.length);
   if (
     basename(receipt) !== 'ready' ||
@@ -321,8 +321,8 @@ function writeUpdateReceipt(application, receipt, version) {
 function macInstaller({ app, dialog, profile, otherConnections, programArguments, t }) {
   const application = realpathSync(resolve(dirname(app.getPath('exe')), '..', '..'));
   const failureFile = join(profile, 'macos-update-failure.txt');
-  const receiptArgument = process.argv.find((arg) => arg.startsWith('--ccdt-update-receipt='));
-  const receipt = receiptArgument?.slice('--ccdt-update-receipt='.length);
+  const receiptArgument = process.argv.find((arg) => arg.startsWith('--cctun-update-receipt='));
+  const receipt = receiptArgument?.slice('--cctun-update-receipt='.length);
   return {
     // The workbench and the sign-in window of a refused client both ask for the service's version.
     releaseOptions(version) {
@@ -333,7 +333,7 @@ function macInstaller({ app, dialog, profile, otherConnections, programArguments
       )
         throw failure('desktop:download.badVersion');
       if (!['arm64', 'x64'].includes(process.arch)) throw failure('desktop:upgrade.unsupported');
-      return { name: `CC-Desk-Tunnel-${version}-mac-${process.arch}.dmg` };
+      return { name: `CC-Tunnel-${version}-mac-${process.arch}.dmg` };
     },
     instances: () => applicationProcesses(application),
     async requestQuit(pid) {

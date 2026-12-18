@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Circle, CircleCheck, LoaderCircle } from 'lucide-react';
-import type { Task } from '@cc-desk-tunnel/protocol';
+import type { Task } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 
 // Claude Code's task list as it stands (see tasks.ts of the protocol), above the message box while some of it is

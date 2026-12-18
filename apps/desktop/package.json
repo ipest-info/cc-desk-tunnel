@@ -1,5 +1,5 @@
 {
-  "name": "@cc-desk-tunnel/desktop",
+  "name": "@cc-tunnel/desktop",
   "version": "0.3.31",
   "private": true,
   "license": "Apache-2.0",
@@ -12,8 +12,8 @@
     "start": "electron ."
   },
   "dependencies": {
-    "@cc-desk-tunnel/i18n": "0.0.0",
-    "@cc-desk-tunnel/protocol": "0.0.0",
+    "@cc-tunnel/i18n": "0.0.0",
+    "@cc-tunnel/protocol": "0.0.0",
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-cpp": "6.0.3",
     "@codemirror/lang-css": "6.3.1",

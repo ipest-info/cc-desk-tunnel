@@ -17,8 +17,8 @@ import type {
   AccountQuota,
   NativeCapabilities,
   UsageSummary,
-} from '@cc-desk-tunnel/protocol';
-import { wordsText } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { wordsText } from '@cc-tunnel/i18n';
 import { localeOf, type T, useT } from './i18n.ts';
 import UsagePanel, { dollars, tokens } from './UsagePanel.tsx';
 import { quotaName } from './quota.ts';

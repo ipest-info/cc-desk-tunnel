@@ -2,7 +2,7 @@ import { operate, connectionToken, plan } from './runtime.mjs';
 import { readFileSync } from 'node:fs';
 
 if (process.argv[2] !== 'check') {
-  const root = '/srv/ccdt-workspaces';
+  const root = '/srv/cctun-workspaces';
   const { row, action, auth } = JSON.parse(readFileSync(0, 'utf8'));
   const { host, proxy, proxyAuth, browserProxy, blocked, ...employee } = row;
   const allowLegacy = ['stop', 'status', 'revoke', 'remove'].includes(action);

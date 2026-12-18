@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-IMAGE="${PROXY_TEST_IMAGE:-cc-desk-tunnel:local}"
+IMAGE="${PROXY_TEST_IMAGE:-cc-tunnel:local}"
 HOST=127.0.0.1
 TEMP="$(mktemp -d)"
 export PROXY_DEPLOY_CONFIG="$TEMP/deploy.env"
@@ -22,7 +22,7 @@ for port in 19871 19873; do
   fi
 done
 manage init --host "$HOST" --data "$TEMP/data" --control-port 19871
-sed -i "s|cc-desk-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
+sed -i "s|cc-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
 if manage init --host "$HOST" 2>/dev/null; then echo "Duplicate init was accepted." >&2; exit 1; fi
 if manage backup "$TEMP/data/backup.tar.gz" 2>/dev/null; then echo "Backup inside data was accepted." >&2; exit 1; fi
 manage up
@@ -32,7 +32,7 @@ id="$("${compose[@]}" ps -q proxy)"
 docker exec "$id" bash -c 'test "$(id -u)" = 1000; test ! -w /app/apps/server/src/main.ts; test ! -w /opt/runtime/cli/bin/claude; printf native-memory > /data/home/deploy-marker; printf workspace-memory > /data/workspace/deploy-marker; node --version; claude --version; python3 --version; git --version; command -v ssh g++ make jq rg'
 # The service's Node does not open its inspector on SIGUSR1, which processes of the same user could send it.
 docker exec "$id" bash -c 'for p in /proc/[0-9]*; do tr "\0" " " < "$p/cmdline" 2>/dev/null; echo; done | grep -q "^node --disable-sigusr1 .*apps/server/src/main.ts"'
-curl --cacert "$TEMP/data/tls/control.crt" --resolve cc-desk-tunnel.local:19871:127.0.0.1 -fsS https://cc-desk-tunnel.local:19871/health
+curl --cacert "$TEMP/data/tls/control.crt" --resolve cc-tunnel.local:19871:127.0.0.1 -fsS https://cc-tunnel.local:19871/health
 manage renew
 manage backup "$TEMP/backup.tar.gz"
 [[ "$(stat -c %a "$TEMP/backup.tar.gz")" = 600 ]]
@@ -41,15 +41,15 @@ docker exec "$id" bash -c 'printf changed > /data/home/deploy-marker'
 if manage restore "$TEMP/backup.tar.gz" < /dev/null >/dev/null 2>&1; then echo "Restore went on unconfirmed." >&2; exit 1; fi
 manage restore "$TEMP/backup.tar.gz" --yes
 [[ "$(cat "$TEMP/data/home/deploy-marker")" = native-memory ]]
-ls "$TEMP"/cc-desk-tunnel-backup-*-before-restore.tar.gz >/dev/null
-curl --cacert "$TEMP/data/tls/control.crt" --resolve cc-desk-tunnel.local:19871:127.0.0.1 -fsS https://cc-desk-tunnel.local:19871/health
+ls "$TEMP"/cc-tunnel-backup-*-before-restore.tar.gz >/dev/null
+curl --cacert "$TEMP/data/tls/control.crt" --resolve cc-tunnel.local:19871:127.0.0.1 -fsS https://cc-tunnel.local:19871/health
 manage stop
 manage uninstall
 [[ -f "$TEMP/data/home/deploy-marker" ]]
 
 export PROXY_DEPLOY_CONFIG="$TEMP/restore.env"
 manage init --host "$HOST" --data "$TEMP/restored" --control-port 19871
-sed -i "s|cc-desk-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
+sed -i "s|cc-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
 manage restore "$TEMP/backup.tar.gz" --yes
 [[ "$(cat "$TEMP/restored/home/deploy-marker")" = native-memory ]]
 # Both self-signed: the certificate came along, and with it the fingerprint clients pinned.
@@ -60,7 +60,7 @@ manage uninstall
 
 export PROXY_DEPLOY_CONFIG="$TEMP/nginx.env"
 manage init --host "$HOST" --mode nginx --data "$TEMP/nginx" --control-port 19873
-sed -i "s|cc-desk-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
+sed -i "s|cc-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
 manage up
 source "$PROXY_DEPLOY_CONFIG"
 id="$(docker compose --env-file "$PROXY_DEPLOY_CONFIG" -p "$PROJECT_NAME" -f "$ROOT/deploy/docker/compose.yaml" ps -q proxy)"
@@ -81,7 +81,7 @@ if manage init --host mismatch.example --mode certificate --cert "$TEMP/cert.crt
   echo "Mismatched certificate hostname was accepted." >&2; exit 1
 fi
 manage init --host "$HOST" --mode certificate --cert "$TEMP/cert.crt" --key "$TEMP/cert.key" --data "$TEMP/cert" --control-port 19871
-sed -i "s|cc-desk-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
+sed -i "s|cc-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
 manage up
 curl --cacert "$TEMP/ca.crt" -fsS https://127.0.0.1:19871/health
 manage certificate "$TEMP/cert.crt" "$TEMP/cert.key"
@@ -89,10 +89,10 @@ manage uninstall
 
 export PROXY_DEPLOY_CONFIG="$TEMP/standalone.env"
 manage init --host "$HOST" --data "$TEMP/standalone" --control-port 19871
-sed -i "s|cc-desk-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
+sed -i "s|cc-tunnel:local|$IMAGE|" "$PROXY_DEPLOY_CONFIG"
 export PROXY_COMPOSE_FILE="$ROOT/deploy/compose.yml"
 manage up
-curl --cacert "$TEMP/standalone/tls/control.crt" --resolve cc-desk-tunnel.local:19871:127.0.0.1 -fsS https://cc-desk-tunnel.local:19871/health
+curl --cacert "$TEMP/standalone/tls/control.crt" --resolve cc-tunnel.local:19871:127.0.0.1 -fsS https://cc-tunnel.local:19871/health
 manage backup "$TEMP/standalone-backup.tar.gz"
 manage uninstall
 unset PROXY_COMPOSE_FILE

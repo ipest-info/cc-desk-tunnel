@@ -5,9 +5,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Phrase } from '@cc-desk-tunnel/protocol';
-import { createI18n, wordsText } from '@cc-desk-tunnel/i18n';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Phrase } from '@cc-tunnel/protocol';
+import { createI18n, wordsText } from '@cc-tunnel/i18n';
 
 const zh = createI18n('zh-CN').t;
 
@@ -52,7 +52,7 @@ async function mountDesktopMcpSettings(
   liveStatuses: Record<string, { state: string; tools?: number; error?: string }>,
 ) {
   const { createMcpIpc, mcpFile } = await loadMcpModules();
-  const base = mkdtempSync(resolve(tmpdir(), 'ccdt-mcp-ui-'));
+  const base = mkdtempSync(resolve(tmpdir(), 'cctun-mcp-ui-'));
   const hubListeners = new Set<() => void>();
   const mockHub = {
     getStatuses() {
@@ -568,7 +568,7 @@ test('browser and mobile show read-only per-computer MCP status from devices[].m
   const region = page.getByRole('region', { name: '各电脑 MCP' });
   await expect(region.getByRole('heading', { name: '各电脑 MCP', level: 1 })).toBeVisible();
   await expect(
-    region.getByText('在对应电脑的桌面客户端或用 ccdt mcp 管理，也可以让 Claude 代为添加。'),
+    region.getByText('在对应电脑的桌面客户端或用 cctun mcp 管理，也可以让 Claude 代为添加。'),
   ).toBeVisible();
 
   await expect(region.getByRole('heading', { name: '书房电脑', level: 2 })).toBeVisible();
@@ -611,7 +611,7 @@ test('desktop MCP failure notification obeys notification settings and jumps to 
   page,
 }) => {
   const { createMcpIpc, mcpFile } = await loadMcpModules();
-  const base = mkdtempSync(resolve(tmpdir(), 'ccdt-mcp-notify-'));
+  const base = mkdtempSync(resolve(tmpdir(), 'cctun-mcp-notify-'));
   const ipc = createMcpIpc({ base, getHub: () => null, notifyDebounceMs: 0 });
 
   await page.exposeFunction('__mcpNotifyLoad', (url: string) => invokeIpc(() => ipc.load(url)));

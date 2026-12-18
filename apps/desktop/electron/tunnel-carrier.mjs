@@ -1,7 +1,7 @@
 import http2 from 'node:http2';
 import { connect } from 'node:net';
 import { createWebSocketStream } from 'ws';
-import { TUNNEL_CLOSE, TUNNEL_WINDOWS } from '@cc-desk-tunnel/protocol';
+import { TUNNEL_CLOSE, TUNNEL_WINDOWS } from '@cc-tunnel/protocol';
 import { phrase } from './failure.cjs';
 
 // The device's side of the execution channel: one connection to the service, its carrier, signed in with the
@@ -140,7 +140,7 @@ export function openCarrier(
       if (stream.rstCode !== http2.constants.NGHTTP2_NO_ERROR || !stream.readableEnded) reset();
     });
     // What the SSH service sent before it ended goes on first; a stream that does not end as well is cut after a
-    // while. Closed from this side, nothing waits: no timer is left to keep a program that is ending (ccdt) running.
+    // while. Closed from this side, nothing waits: no timer is left to keep a program that is ending (cctun) running.
     local.once('close', () => {
       locals.delete(local);
       if (stream.closed) return;

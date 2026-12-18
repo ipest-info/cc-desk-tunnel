@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // where the service only runs under test.
 export function forwardSocket(dataDir: string) {
   return process.platform === 'win32'
-    ? `\\\\.\\pipe\\cc-desk-tunnel-forward-${createHash('sha256').update(dataDir).digest('hex').slice(0, 16)}`
+    ? `\\\\.\\pipe\\cc-tunnel-forward-${createHash('sha256').update(dataDir).digest('hex').slice(0, 16)}`
     : join(dataDir, 'devices', 'forward.sock');
 }
 
@@ -153,7 +153,7 @@ const said: Record<ForwardOutcome['outcome'], (request: AskedForward, name: stri
   timeout: () => 'No answer from the user within 5 minutes.',
   offline: (_request, name) => `${name} is not online.`,
   unasked: (_request, name) =>
-    `${name} has no desktop client open to ask the user. They can add the forward themselves, in the desktop client's settings or with ccdt forward add in a terminal there.`,
+    `${name} has no desktop client open to ask the user. They can add the forward themselves, in the desktop client's settings or with cctun forward add in a terminal there.`,
   busy: (_request, name) =>
     `Another forward request waits for the user on ${name}. Try again once it is answered.`,
   unknown: ({ device }) => `No computer online is reached as ${device}. Run devices to see them.`,

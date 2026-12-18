@@ -31,16 +31,16 @@ const operation = z.union([
   z.strictObject({ kind: z.enum(['test', 'prepare', 'remove']), id }),
   z.strictObject({ kind: z.literal('publicKey') }),
 ]);
-const image = 'cc-desk-tunnel:enterprise';
+const image = 'cc-tunnel:enterprise';
 const preflight = `test "$(uname -s)" = Linux && docker info >/dev/null && docker compose up --help | grep -q -- "--wait "`;
 // No browser-supplied command, shell fragment or remote path is accepted.
 const prepare = `set -eu
 umask 077
 ${preflight} || exit 1
 docker load >/dev/null
-install -d -m 700 /opt/ccdt-node /srv/ccdt-workspaces /srv/ccdt-workspaces/keys
-cd /opt/ccdt-node
-stage=$(mktemp -d /opt/ccdt-node/release.XXXXXXXX)
+install -d -m 700 /opt/cctun-node /srv/cctun-workspaces /srv/cctun-workspaces/keys
+cd /opt/cctun-node
+stage=$(mktemp -d /opt/cctun-node/release.XXXXXXXX)
 cid=$(docker create ${image})
 trap "docker rm $cid >/dev/null" EXIT
 docker cp "$cid:/app" "$stage/app"
@@ -48,7 +48,7 @@ docker cp "$cid:/opt/runtime/node/bin/node" "$stage/node"
 "$stage/node" "$stage/app/deploy/enterprise/worker.mjs" check
 ln -s "$stage" "$stage.link"
 mv -Tf "$stage.link" current`;
-const worker = 'cd /opt/ccdt-node/current && exec ./node app/deploy/enterprise/worker.mjs';
+const worker = 'cd /opt/cctun-node/current && exec ./node app/deploy/enterprise/worker.mjs';
 function sshArgs(target, dir, command) {
   const { id, host, port, user } = server.parse(target);
   return [
@@ -68,7 +68,7 @@ function sshArgs(target, dir, command) {
     '-o',
     `UserKnownHostsFile=${join(dir, id + '.hosts')}`,
     '-o',
-    `HostKeyAlias=ccdt-${id}`,
+    `HostKeyAlias=cctun-${id}`,
     '-o',
     'HostKeyAlgorithms=ssh-ed25519',
     '-o',
@@ -114,7 +114,7 @@ async function transport(target, dir, command, body) {
     if (child.exitCode === null) child.kill();
   }
 }
-export function serverRegistry(root = '/srv/ccdt-workspaces', demo = false, send = transport) {
+export function serverRegistry(root = '/srv/cctun-workspaces', demo = false, send = transport) {
   const dir = join(root, '.ssh-nodes'),
     file = join(dir, 'servers.json');
   let nodes =
@@ -127,7 +127,17 @@ export function serverRegistry(root = '/srv/ccdt-workspaces', demo = false, send
       throw new Error('private directory');
     const key = join(dir, 'deploy');
     if (!existsSync(key))
-      execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'ccdt-deploy', '-f', key]);
+      execFileSync('ssh-keygen', [
+        '-q',
+        '-t',
+        'ed25519',
+        '-N',
+        '',
+        '-C',
+        'cctun-deploy',
+        '-f',
+        key,
+      ]);
   }
   function save(next) {
     if (!demo) {
@@ -161,7 +171,7 @@ export function serverRegistry(root = '/srv/ccdt-workspaces', demo = false, send
       )
         throw new Error('duplicate');
       if (!demo)
-        writeFileSync(join(dir, n.id + '.hosts'), `ccdt-${n.id} ${n.hostKey}\n`, { mode: 0o600 });
+        writeFileSync(join(dir, n.id + '.hosts'), `cctun-${n.id} ${n.hostKey}\n`, { mode: 0o600 });
       save([...nodes, n]);
     } else {
       const target = get(edit.id);
@@ -180,7 +190,7 @@ export function serverRegistry(root = '/srv/ccdt-workspaces', demo = false, send
   function channel(row) {
     if (sessions >= 128) throw new Error('Gateway busy');
     const target = get(row.server);
-    const command = `cd /opt/ccdt-node/current && exec ./node app/deploy/enterprise/channel.mjs ${id.parse(row.id)} ${z.int().min(1024).max(65535).parse(row.httpsPort)}`;
+    const command = `cd /opt/cctun-node/current && exec ./node app/deploy/enterprise/channel.mjs ${id.parse(row.id)} ${z.int().min(1024).max(65535).parse(row.httpsPort)}`;
     const ssh = spawn('ssh', sshArgs(target, dir, command), { stdio: ['pipe', 'pipe', 'ignore'] });
     const stream = Duplex.from({ readable: ssh.stdout, writable: ssh.stdin });
     ssh.on('error', () => stream.destroy());

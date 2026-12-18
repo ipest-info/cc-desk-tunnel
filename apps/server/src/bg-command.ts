@@ -12,7 +12,7 @@ import { createConnection, createServer } from 'node:net';
 import type { Server, Socket } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { BgServiceSummary, DeviceShell } from '@cc-desk-tunnel/protocol';
+import type { BgServiceSummary, DeviceShell } from '@cc-tunnel/protocol';
 
 const MAX_RUNNING = 16;
 const MAX_COMMAND_LEN = 16 * 1024;
@@ -26,7 +26,7 @@ const SHELLS = new Set(['pwsh', 'bash', 'zsh']);
 
 export function bgSocket(dataDir: string) {
   return process.platform === 'win32'
-    ? `\\\\.\\pipe\\cc-desk-tunnel-bg-${createHash('sha256').update(dataDir).digest('hex').slice(0, 16)}`
+    ? `\\\\.\\pipe\\cc-tunnel-bg-${createHash('sha256').update(dataDir).digest('hex').slice(0, 16)}`
     : join(dataDir, 'devices', 'bg.sock');
 }
 

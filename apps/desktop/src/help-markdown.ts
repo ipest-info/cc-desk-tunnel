@@ -1,4 +1,4 @@
-import type { T } from '@cc-desk-tunnel/i18n';
+import type { T } from '@cc-tunnel/i18n';
 import { groupName, groups, helpArticles, newsOf } from './help-content.ts';
 import type { Article, Block, Target } from './help-content.ts';
 import { absoluteLinks, releaseSection } from './notes.ts';

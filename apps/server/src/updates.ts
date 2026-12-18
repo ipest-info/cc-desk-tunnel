@@ -4,8 +4,8 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync } fr
 import { open, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
-import type { ServiceUpdate } from '@cc-desk-tunnel/protocol';
+import { phrase, type Words } from '@cc-tunnel/i18n';
+import type { ServiceUpdate } from '@cc-tunnel/protocol';
 import { DomainError, wordsOf } from './errors.ts';
 
 const run = promisify(execFile);
@@ -149,7 +149,7 @@ export class ServiceUpdates {
     const response = await fetch(url, {
       headers: {
         Accept: accept,
-        'User-Agent': 'cc-desk-tunnel',
+        'User-Agent': 'cc-tunnel',
         'X-GitHub-Api-Version': '2022-11-28',
         ...(this.options.token ? { Authorization: `Bearer ${this.options.token}` } : {}),
         ...headers,
@@ -264,7 +264,7 @@ export class ServiceUpdates {
     await rename(partial, target);
   }
   private async installer(manifest: Manifest) {
-    const name = `CC-Desk-Tunnel-Setup-${manifest.version}-x64.exe`;
+    const name = `CC-Tunnel-Setup-${manifest.version}-x64.exe`;
     const target = join(this.options.clientDir, name);
     if (existsSync(target)) return;
     mkdirSync(this.options.clientDir, { recursive: true });
@@ -327,7 +327,7 @@ export class ServiceUpdates {
         await this.clearPrograms();
         mkdirSync(work, { recursive: true });
         const archive = join(root, `${version}.tar.gz`);
-        await this.download(manifest, `cc-desk-tunnel-server-${version}.tar.gz`, archive);
+        await this.download(manifest, `cc-tunnel-server-${version}.tar.gz`, archive);
         const { stdout } = await run('tar', ['-tzf', archive], { maxBuffer: 16 << 20 });
         if (
           stdout.split('\n').some((path) => path.startsWith('/') || /(^|\/)\.\.(\/|$)/.test(path))
@@ -339,12 +339,7 @@ export class ServiceUpdates {
         const options = { cwd: work, timeout: 900_000, maxBuffer: 16 << 20 };
         await run(
           'npm',
-          [
-            'ci',
-            '--omit=dev',
-            '--workspace=@cc-desk-tunnel/server',
-            '--workspace=@cc-desk-tunnel/protocol',
-          ],
+          ['ci', '--omit=dev', '--workspace=@cc-tunnel/server', '--workspace=@cc-tunnel/protocol'],
           options,
         );
         // The release names the Claude Code it was built against; the image's copy is used when it is that one.

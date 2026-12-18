@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { ClaudeUse, ClaudeUses } from '@cc-desk-tunnel/protocol';
+import type { ClaudeUse, ClaudeUses } from '@cc-tunnel/protocol';
 import { say, useT } from './i18n.ts';
 import type { ProxyClient } from './client.ts';
 import { Row, SettingsHeading } from './ui.tsx';

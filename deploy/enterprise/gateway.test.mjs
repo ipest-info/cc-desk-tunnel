@@ -26,7 +26,7 @@ test('shared certificate routes are opt-in for existing manifests and reserve a 
   assert.equal(row.host, 'ai.example.com:28001');
   const { relay, proxy } = compose('/srv/test', row).services;
   assert.ok(!relay.ports);
-  assert.ok(relay.volumes.some((path) => path.includes('/gateway:/run/ccdt')));
+  assert.ok(relay.volumes.some((path) => path.includes('/gateway:/run/cctun')));
   assert.ok(!proxy.volumes.join().includes('gateway'));
   data.employees[1].httpsPort = 28001;
   assert.throws(() => plan(data));
@@ -97,7 +97,8 @@ test(
       headers: {
         host: row.host,
         origin: `https://${row.host}`,
-        cookie: '__Host-ccdt-alice-cc_web_test=alice; __Host-ccdt-bob-cc_web_test=bob; admin=other',
+        cookie:
+          '__Host-cctun-alice-cc_web_test=alice; __Host-cctun-bob-cc_web_test=bob; admin=other',
         'x-real-ip': '192.0.2.1',
       },
     };
@@ -122,7 +123,7 @@ test(
     assert.equal(headers.host, row.host);
     assert.equal(headers['x-real-ip'], '127.0.0.1');
     assert.deepEqual(result.cookies, [
-      '__Host-ccdt-alice-cc_web_test=value; HttpOnly; Secure; Path=/; SameSite=Strict',
+      '__Host-cctun-alice-cc_web_test=value; HttpOnly; Secure; Path=/; SameSite=Strict',
     ]);
     const ws = new WebSocket(`wss://127.0.0.1:${port}/ws`, options);
     await once(ws, 'open');

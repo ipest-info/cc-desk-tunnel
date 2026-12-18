@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { replaceFile } from './replace-file.ts';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { INSTRUCTIONS_LIMIT } from '@cc-desk-tunnel/protocol';
-import { phrase } from '@cc-desk-tunnel/i18n';
+import { INSTRUCTIONS_LIMIT } from '@cc-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
 import { DomainError } from './errors.ts';
 
 // The official CLI's user instructions, CLAUDE.md in its configuration directory, which every session on this service

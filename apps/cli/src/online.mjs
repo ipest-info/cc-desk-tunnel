@@ -5,10 +5,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { sameService } from './config.mjs';
 import { t } from './i18n.mjs';
 
-// `ccdt online`: this computer stays online for Claude's commands without a terminal, as it is while a terminal of
-// ccdt is open; on a server without a screen it runs in the background. A lost connection is signed in again, at
+// `cctun online`: this computer stays online for Claude's commands without a terminal, as it is while a terminal of
+// cctun is open; on a server without a screen it runs in the background. A lost connection is signed in again, at
 // growing intervals up to a minute, until `stop` resolves; a refused token or another release ends it, as they
-// would end any other connection of ccdt. Each change is said on a line of its own, with the time, for a log.
+// would end any other connection of cctun. Each change is said on a line of its own, with the time, for a log.
 // While it carries this computer's commands it says so by `mark` (see `markOnline`).
 //
 // `connect(again, own)` opens an execution channel when `own` is set, and otherwise only where no desktop client of
@@ -84,13 +84,13 @@ export async function stayOnline({
   }
 }
 
-// Where `ccdt online` says it is online for the service at `url`: a file with its process and the service. Another
-// ccdt of this computer for that service then opens no execution channel of its own (see `onlineAt`).
+// Where `cctun online` says it is online for the service at `url`: a file with its process and the service. Another
+// cctun of this computer for that service then opens no execution channel of its own (see `onlineAt`).
 export function markOnline(path, url, pid = process.pid) {
   return (on) => {
     if (on) writeFileSync(path, JSON.stringify({ pid, url }), { mode: 0o600 });
     else {
-      // Only its own: another `ccdt online` may have written it since.
+      // Only its own: another `cctun online` may have written it since.
       try {
         if (JSON.parse(readFileSync(path, 'utf8')).pid !== pid) return;
       } catch {
@@ -100,7 +100,7 @@ export function markOnline(path, url, pid = process.pid) {
     }
   };
 }
-// Whether a `ccdt online` that is still running said it is online for the service at `url`.
+// Whether a `cctun online` that is still running said it is online for the service at `url`.
 export function onlineAt(path, url) {
   return said(path, (url_) => url_ === url);
 }

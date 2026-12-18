@@ -2,26 +2,26 @@
 
 管理员可在本机及多台 Linux 服务器部署工作空间。每个工作空间有独立的容器、工作目录和服务凭据，必须绑定带账密的出站代理，允许共用代理地址。个人版部署命令保持不变。
 
-服务商可用 `npm run fleet -- demo` 体验多客户管理。使用 `npm run fleet -- manage "$HOME/ccdt-provider"` 在本机维护客户档案、授权席位、期限与节点登记。原有 `view` 命令保留只读节点视图。真实节点支持定时上报和手工导入签名摘要，详见[服务商操作手册](fleet.md)。
+服务商可用 `npm run fleet -- demo` 体验多客户管理。使用 `npm run fleet -- manage "$HOME/cctun-provider"` 在本机维护客户档案、授权席位、期限与节点登记。原有 `view` 命令保留只读节点视图。真实节点支持定时上报和手工导入签名摘要，详见[服务商操作手册](fleet.md)。
 
 ## 一键安装企业管理后台
 
 Linux 服务器需要 systemd、本机 Docker Engine、支持 `up --wait` 的 Compose v2、Bash、curl 和 flock。脚本使用本机 Docker 套接字，安装时需要联网拉取镜像和项目依赖。建议使用独立的 x86_64 或 arm64 Linux 主机。首次安装前请确认仓库或安装包来源可信。脚本会以 root 运行，后台具备管理本机 Docker 的权限。
 
-先将域名解析到 Linux 主机，在仓库根目录运行安装向导。也可以把域名作为第一个参数传入。安装命令会构建工作空间镜像、提取 Node.js 24、安装后台、初始化 PostgreSQL 和证书，并启用 `ccdt-admin.service`。新清单不含示例工作空间。
+先将域名解析到 Linux 主机，在仓库根目录运行安装向导。也可以把域名作为第一个参数传入。安装命令会构建工作空间镜像、提取 Node.js 24、安装后台、初始化 PostgreSQL 和证书，并启用 `cctun-admin.service`。新清单不含示例工作空间。
 
 ```sh
 sudo bash deploy/enterprise/install-admin.sh
-sudo systemctl status ccdt-admin --no-pager
-sudo cat /run/ccdt-admin/admin-url
+sudo systemctl status cctun-admin --no-pager
+sudo cat /run/cctun-admin/admin-url
 ```
 
 1. 输入后台域名，例如 `ai.company.com`。后台监听 `0.0.0.0:17890`，远端浏览器访问 `https://ai.company.com:17890/`。建议仅对获准的管理网段或 VPN 放行 TCP 17890。浏览器需使用该域名，直接输入 IP 会被拒绝。无需 SSH 端口转发。
 2. 选择证书来源。默认用 Docker 运行 Certbot，输入邮箱、确认服务条款后使用 ACME HTTP-01 签发。确认域名的 DNS 记录指向本机，公网能访问 TCP 80，签发和续期时该端口空闲。如果已有 Web 服务占用端口，或后台使用内部域名，可以选择导入证书。先通过安全渠道把完整证书链和未加密私钥上传到服务器，再分别输入 PEM 文件绝对路径。安装会校验域名、有效期及密钥匹配情况。内部 CA 需要在用户设备安装信任链。
-3. 选择数据库。默认 Docker 模式使用 `postgres:16-alpine`、容器 `ccdt-admin-postgres`、卷 `ccdt-admin-pgdata`，仅映射 `127.0.0.1:15432`，自动生成密码。外部模式需要准备独立空库和有建表权限的用户。输入主机、端口（默认 5432）、库名（默认 `ccdt`）、用户名、TLS 选择和密码。默认验证数据库证书，密码不回显。每个团队单独使用一个库。
-4. 在私有终端执行上面的 `sudo cat` 命令，复制完整 HTTPS 链接。初始化链接有效 15 分钟，仅可使用一次。若过期且尚未创建管理员，执行 `sudo systemctl restart ccdt-admin` 后重新读取。创建管理员后，进入「工作空间管理」新增工作空间并绑定代理，在同一页开通实例。
+3. 选择数据库。默认 Docker 模式使用 `postgres:16-alpine`、容器 `cctun-admin-postgres`、卷 `cctun-admin-pgdata`，仅映射 `127.0.0.1:15432`，自动生成密码。外部模式需要准备独立空库和有建表权限的用户。输入主机、端口（默认 5432）、库名（默认 `cctun`）、用户名、TLS 选择和密码。默认验证数据库证书，密码不回显。每个团队单独使用一个库。
+4. 在私有终端执行上面的 `sudo cat` 命令，复制完整 HTTPS 链接。初始化链接有效 15 分钟，仅可使用一次。若过期且尚未创建管理员，执行 `sudo systemctl restart cctun-admin` 后重新读取。创建管理员后，进入「工作空间管理」新增工作空间并绑定代理，在同一页开通实例。
 
-**证书范围与续期**　ACME 签发后台域名。使用同域名端口的员工入口自动复用这张证书。选择独立域名如 `alice.ai.company.com` 时，需单独配置网关 DNS、证书和反向代理。ACME 模式会启用 `ccdt-admin-renew.timer`，每天检查两次。证书更新后重启后台，现有后台会话需要重新登录。用 `sudo journalctl -u ccdt-admin-renew.service -n 60` 排查续期。导入的证书需要自行续签，替换时可再次指定 `--cert`，切换为自动签发可指定 `--acme`。手动证书不会被自动续期任务覆盖。
+**证书范围与续期**　ACME 签发后台域名。使用同域名端口的员工入口自动复用这张证书。选择独立域名如 `alice.ai.company.com` 时，需单独配置网关 DNS、证书和反向代理。ACME 模式会启用 `cctun-admin-renew.timer`，每天检查两次。证书更新后重启后台，现有后台会话需要重新登录。用 `sudo journalctl -u cctun-admin-renew.service -n 60` 排查续期。导入的证书需要自行续签，替换时可再次指定 `--cert`，切换为自动签发可指定 `--acme`。手动证书不会被自动续期任务覆盖。
 
 ```sh
 # 首次安装直接选择外部 PostgreSQL 并导入服务器上的证书
@@ -38,7 +38,7 @@ sudo ./install-admin.sh
 
 | 运行方式 | 行为 |
 | --- | --- |
-| `sudo ./install-admin.sh` | 首次安装进入向导，检测到 `/opt/ccdt-admin/current` 时自动升级 |
+| `sudo ./install-admin.sh` | 首次安装进入向导，检测到 `/opt/cctun-admin/current` 时自动升级 |
 | `sudo ./install-admin.sh --upgrade` | 只允许升级，找不到已安装的版本时停止，适合运维脚本 |
 | `sudo ./install-admin.sh --upgrade --local` | 直接构建当前目录的源码。适合已审核的源码包、内网部署和本地分支。构建仍可能需要下载镜像与依赖 |
 | `sudo ./install-admin.sh --upgrade --with-workspaces` | 依次重建使用旧镜像的运行中员工容器，每个容器通过健康检查后再处理下一个。会中断任务，请安排维护窗口 |
@@ -52,9 +52,9 @@ sudo ./install-admin.sh
 
 ### 备份与故障处理
 
-- 脚本打印 `/opt/ccdt-admin/backups/` 下的本次备份目录。`complete` 表示备份步骤完成。`config/` 包含工作空间清单、后台证书、数据库连接配置、密钥与已有的 SQLite 旧库。`console.dump` 是 PostgreSQL 自定义格式备份。`units/`、`release`、`image` 分别记录原服务文件、程序路径和镜像标识。备份含敏感信息，限制访问并按公司策略做异机备份和清理。员工工作空间的项目、会话和数据卷需要单独备份。
+- 脚本打印 `/opt/cctun-admin/backups/` 下的本次备份目录。`complete` 表示备份步骤完成。`config/` 包含工作空间清单、后台证书、数据库连接配置、密钥与已有的 SQLite 旧库。`console.dump` 是 PostgreSQL 自定义格式备份。`units/`、`release`、`image` 分别记录原服务文件、程序路径和镜像标识。备份含敏感信息，限制访问并按公司策略做异机备份和清理。员工工作空间的项目、会话和数据卷需要单独备份。
 - 备份或迁移失败时，脚本尝试恢复原服务运行状态。新版启动或健康检查失败时，脚本尝试恢复旧程序、镜像、服务单元和被替换的证书。选择更新员工容器时，脚本也会尝试按记录的原镜像逆序恢复。脚本不会自动覆盖在线 PostgreSQL 数据或员工数据卷。
-- 用 `sudo systemctl status ccdt-admin --no-pager` 和 `sudo journalctl -u ccdt-admin -n 60` 核对恢复状态。需要恢复数据库时，将 `console.dump` 用 `pg_restore` 导入独立空库，核对数据后再切换连接。若首次迁移后回退到了旧版 SQLite 服务，请核对两库差异并为重试准备空目标库，避免遗漏回退期间的新增记录。
+- 用 `sudo systemctl status cctun-admin --no-pager` 和 `sudo journalctl -u cctun-admin -n 60` 核对恢复状态。需要恢复数据库时，将 `console.dump` 用 `pg_restore` 导入独立空库，核对数据后再切换连接。若首次迁移后回退到了旧版 SQLite 服务，请核对两库差异并为重试准备空目标库，避免遗漏回退期间的新增记录。
 
 本机体验可使用 `bash deploy/enterprise/install-admin.sh --demo`。模拟账号、预算和审计使用内存 PostgreSQL（PGlite）。`--prepare /绝对路径 ai.company.com` 只准备清单和密钥目录，可用于验证已有清单，目录应为本人所有且权限为 `0700`。
 
@@ -81,14 +81,14 @@ npm run workspaces -- demo deploy/enterprise/workspaces.example.json
 ## 开通前准备
 
 1. 准备可信 Linux 主机、Docker Engine、支持 `up --wait` 的 Compose v2、Node.js 24、域名和 TLS 证书。独立子域名方式还需要反向代理。用有 Docker 权限的管理员运行工具。本版宿主机按 root 或 UID 1000 部署，容器使用 UID 1000。使用本仓库源码构建匹配的服务端和桌面端，未包含这些改动的旧客户端不会显示向导。
-2. 在仓库以外建立私有工作目录，默认 `/srv/ccdt-workspaces`。可用环境变量 `CCDT_WORKSPACE_ROOT` 指定其他固定绝对路径。每次操作都要使用同一路径，项目名包含该路径的摘要。不要用共享目录、符号链接或把此目录挂载给员工。
+2. 在仓库以外建立私有工作目录，默认 `/srv/cctun-workspaces`。可用环境变量 `CCTUN_WORKSPACE_ROOT` 指定其他固定绝对路径。每次操作都要使用同一路径，项目名包含该路径的摘要。不要用共享目录、符号链接或把此目录挂载给员工。
 3. 复制并编辑[示例清单](workspaces.example.json)。示例域名和代理不可用于实际部署。`domain` 是公共域名后缀。员工 `id` 为 2 至 32 个小写字母、数字和连字符，以字母开头，以字母或数字结尾，保留 `keys`。端口在本机唯一，避开后台端口 `17890` 和数据库端口 `15432`。默认每人 1 核、2048 MiB、1 个并发任务。根据实际负载核对总量并给宿主机留余量，另行设置磁盘配额和备份。
 
 ```sh
-docker build -f deploy/docker/Dockerfile -t cc-desk-tunnel:enterprise .
-export CCDT_WORKSPACE_ROOT=/srv/ccdt-workspaces
-install -d -m 700 "$CCDT_WORKSPACE_ROOT" "$CCDT_WORKSPACE_ROOT/keys"
-install -m 600 deploy/enterprise/workspaces.example.json "$CCDT_WORKSPACE_ROOT/team.json"
+docker build -f deploy/docker/Dockerfile -t cc-tunnel:enterprise .
+export CCTUN_WORKSPACE_ROOT=/srv/cctun-workspaces
+install -d -m 700 "$CCTUN_WORKSPACE_ROOT" "$CCTUN_WORKSPACE_ROOT/keys"
+install -m 600 deploy/enterprise/workspaces.example.json "$CCTUN_WORKSPACE_ROOT/team.json"
 ```
 
 以上复制命令仅供首次初始化。示例中的 `proxyAuth` 只是演示占位符。`plan` 只校验清单结构。正式部署请先在管理后台逐个编辑工作空间并保存真实代理账密，后台会生成新的凭据引用。也可从空清单开始。
@@ -104,21 +104,21 @@ install -m 600 deploy/enterprise/workspaces.example.json "$CCDT_WORKSPACE_ROOT/t
 | `networks.*.proxy` | 每个工作空间绑定一个可共用的 HTTP / HTTPS 代理地址，必须带端口。在后台填写必需的账号和密码，清单中的地址仅保留协议、主机和端口 | 无需更改电脑系统代理 |
 | `networks.*.browserProxy` | 可选的 RoxyBrowser 已有代理名称 | 在本人窗口选择同一出口并测试，别名不会自动配置浏览器 |
 
-例如 `bob` 采用企业 API 时，用公司的秘密管理工具将该员工的单行密钥写入 `$CCDT_WORKSPACE_ROOT/keys/bob`，文件权限 `0600`，不要将其写入清单、命令行或代码。首次创建时会在实例 `data/state/credentials.json` 保存一份受文件权限保护的明文副本。现有实例再次 `apply` 不重新导入密钥。企业密钥会提供给实际运行的 CLI，按员工可接触自己实例的密钥来设计授权和额度，勿发放共享主密钥。需要轮换时先停用，撤销旧密钥后在受控维护窗口更换实例凭据，核对属主和权限再恢复。此版本没有托管密钥库和在线轮换。
+例如 `bob` 采用企业 API 时，用公司的秘密管理工具将该员工的单行密钥写入 `$CCTUN_WORKSPACE_ROOT/keys/bob`，文件权限 `0600`，不要将其写入清单、命令行或代码。首次创建时会在实例 `data/state/credentials.json` 保存一份受文件权限保护的明文副本。现有实例再次 `apply` 不重新导入密钥。企业密钥会提供给实际运行的 CLI，按员工可接触自己实例的密钥来设计授权和额度，勿发放共享主密钥。需要轮换时先停用，撤销旧密钥后在受控维护窗口更换实例凭据，核对属主和权限再恢复。此版本没有托管密钥库和在线轮换。
 
 ## 服务器管理
 
 1. 管理节点需有 `ssh` 和 `ssh-keygen`。远端使用同架构 Linux、Docker、支持 `up --wait` 的 Compose v2，以及 root 或可执行 `sudo -n sh` 的专用账户。请只接入受信任的专用机器。部署权限等同于目标机的 root 权限。
-2. 进入「服务器管理 → 添加服务器」，复制部署公钥。在目标机上将其单独追加为部署用户 `~/.ssh/authorized_keys` 的一行，目录权限 `0700`、文件权限 `0600`。建议限制来源为管理机。管理机私钥保存在 `/srv/ccdt-workspaces/.ssh-nodes`，该目录随升级备份，请保护备份。
+2. 进入「服务器管理 → 添加服务器」，复制部署公钥。在目标机上将其单独追加为部署用户 `~/.ssh/authorized_keys` 的一行，目录权限 `0700`、文件权限 `0600`。建议限制来源为管理机。管理机私钥保存在 `/srv/cctun-workspaces/.ssh-nodes`，该目录随升级备份，请保护备份。
 3. 通过可信的服务器控制台运行 `cat /etc/ssh/ssh_host_ed25519_key.pub`。把返回的主机公钥与目标机地址、SSH 端口和登录用户一起登记。后台校验主机密钥，SSH 失败时不会切换到本机。点击「测试 SSH」，确认通过后再点「同步镜像」。
-4. 后台用 SSH 传输本机企业镜像，在 `/opt/ccdt-node` 安装配套管理程序，数据保存在目标机的 `/srv/ccdt-workspaces`。API 密钥也要放在目标机。升级后逐台同步镜像，并在维护窗口重建实例。清理旧版本前请核实 `current` 指向。后台用量和容量采样目前仅支持本机，远端实例可查看运行状态。
+4. 后台用 SSH 传输本机企业镜像，在 `/opt/cctun-node` 安装配套管理程序，数据保存在目标机的 `/srv/cctun-workspaces`。API 密钥也要放在目标机。升级后逐台同步镜像，并在维护窗口重建实例。清理旧版本前请核实 `current` 指向。后台用量和容量采样目前仅支持本机，远端实例可查看运行状态。
 5. 默认方式在管理机放行员工 HTTPS 端口。独立子域名方式在目标机配置 DNS、证书和反向代理，转发整个站点和 WebSocket 到该机的回环端口。移除服务器记录不会删除远端文件，仍有工作空间绑定时禁止移除。退役时还需移除 `authorized_keys` 中的部署公钥。
 
 ## 员工 HTTPS 和 WebSocket 入口
 
 「工作空间管理 → 新增工作空间」默认选择「后台域名 + 独立 HTTPS 端口」。例如后台地址为 `https://ai.company.com:17890/`，分配 `28001` 后，网页入口为 `https://ai.company.com:28001/`，桌面和 CLI 地址为 `wss://ai.company.com:28001/ws`。无需为员工另配 DNS 或证书。只向允许的来源放行管理机对应的 TCP 端口，确保 DNS、云安全组和防火墙允许直接访问该端口。不要公开节点端口和数据库端口。
 
-- 清单中的 `employees[].httpsPort` 表示管理机上的公开 TLS 入口。端口不能与其他入口、节点端口、17890 或 15432 冲突。后台启动和保存清单时加载入口。显示「入口异常」时，检查端口占用，修改后重新保存。手工修改清单需重启 `ccdt-admin`。
+- 清单中的 `employees[].httpsPort` 表示管理机上的公开 TLS 入口。端口不能与其他入口、节点端口、17890 或 15432 冲突。后台启动和保存清单时加载入口。显示「入口异常」时，检查端口占用，修改后重新保存。手工修改清单需重启 `cctun-admin`。
 - TLS 私钥保留在管理机，自动续期后随管理服务重启加载。网关只转发到该工作空间的私有 Unix 套接字，远端工作空间通过已登记的 SSH 公钥通道连接。管理服务重启会中断现有连接，远端请求还依赖 SSH 可用性。浏览器会跨端口发送同域 Cookie，网关按工作空间筛选会话。请只在该域名下运行可信服务。
 - 旧清单省略 `httpsPort` 时保留原独立子域名。迁移时先执行 `sudo ./install-admin.sh --upgrade`，远程节点再同步镜像。停用工作空间，编辑访问方式并保存，应用配置后恢复。请员工重新从「客户端参数」获取地址，并清理旧网关路由。仅升级后台不会改动现有员工入口。
 - 选择「独立子域名」时，单域名证书 `ai.company.com` 无法覆盖 `alice.ai.company.com`。请在实际处理 TLS 的网关配置包含完整员工域名或 `*.ai.company.com` 的证书，并核对代理服务的边缘证书及源站配置。
@@ -129,7 +129,7 @@ install -m 600 deploy/enterprise/workspaces.example.json "$CCDT_WORKSPACE_ROOT/t
 - **共享数量**：手动输入相同地址也计入。按协议、主机和端口统计清单中的绑定数量，不按代理账号、出口 IP 或活跃连接数。包含停用和未开通的空间；待应用时以已保存的配置计数。表单显示当前和保存后数量，编辑不会重复计入自身。员工只能看到本人被授权的工作空间，不展示团队共享数量。
 - 「工作空间管理 → 新增工作空间」需要代理地址、代理账号和代理密码。可以分别填写，也可在地址栏粘贴 `https://user:password@proxy.example.com:8443`。URL 中的特殊字符请先做百分号编码，分栏填写时直接输入原文。账号不能含冒号，密码保留首尾空格。请优先选用 HTTPS 代理，HTTP 上游无法加密 Basic 认证信息。
 - 编辑工作空间时可保留原代理及账密，或选择「保留地址，更新账号和密码」。修改代理地址必须重新填写账密。保存后不会回显密码。运行容器只使用内部转发地址，转发服务为 HTTP 和 CONNECT 请求添加 Basic 认证。认证失败时「测试出网」会提示检查账号和密码。请在代理服务商处同时开启强制认证。
-- 管理机在 `$CCDT_WORKSPACE_ROOT/.proxy-secrets/` 保存独立凭据文件，清单只记录随机引用。远程开通和同步时通过 SSH 标准输入传递对应工作空间的凭据。节点的 `relay-auth.json` 仅以只读方式挂载给转发容器。凭据文件是 `0600` 权限的明文文件，升级备份含敏感信息，请限制主机和备份访问。员工端连接令牌与代理密码相互独立。
+- 管理机在 `$CCTUN_WORKSPACE_ROOT/.proxy-secrets/` 保存独立凭据文件，清单只记录随机引用。远程开通和同步时通过 SSH 标准输入传递对应工作空间的凭据。节点的 `relay-auth.json` 仅以只读方式挂载给转发容器。凭据文件是 `0600` 权限的明文文件，升级备份含敏感信息，请限制主机和备份访问。员工端连接令牌与代理密码相互独立。
 - 工作空间和代理在同一个表单保存。多个工作空间可使用同一代理地址。运行容器仅接入内部网络，独立转发容器只连接指定上游。代理不可用时，不会回退直连。请在「工作空间管理」逐个测试出网。
 - 升级不会自动中断旧容器。请先在「服务器管理」向远程节点同步新版镜像。维护窗口内停用旧实例，给直连的工作空间绑定带账密的代理，给无账密工作空间补齐账号和密码，然后执行「应用配置 → 恢复 → 测试出网」。完成前旧容器仍在使用原网络。新后台拒绝开通不合规工作空间，也不会为其交付凭据。
 - `--with-workspaces` 只适用于配置已更新的本机工作空间。跨版本首次升级建议先升级管理后台，再通过界面完成上述切换。
@@ -137,7 +137,7 @@ install -m 600 deploy/enterprise/workspaces.example.json "$CCDT_WORKSPACE_ROOT/t
 ## 日常管理
 
 ```sh
-TEAM="$CCDT_WORKSPACE_ROOT/team.json"
+TEAM="$CCTUN_WORKSPACE_ROOT/team.json"
 npm run workspaces -- plan "$TEAM"
 npm run workspaces -- admin "$TEAM"
 ```
@@ -179,7 +179,7 @@ npm run workspaces -- admin "$TEAM"
 1. 在「工作空间管理 → 新增工作空间」选择服务器，填写工作空间编号、端口、授权方式、资源和网络代理。按需填写 RoxyBrowser 中对应的代理名称。
 2. 检查目标机端口可用后保存，点击「开通 / 重试」创建实例。编号、目标机、端口和授权方式保存后固定。
 3. 编辑已开通员工的资源或网络后，在「待应用」筛选中找到受影响的实例。与员工约定停机时间，逐个执行「停用 → 应用配置 → 恢复」。停用会中断任务，配置应用后仍保持停用。筛选中条目消失时，切换「已停用」即可找到并恢复。按需检查状态并测试出网。
-4. 实例健康且配置已应用后，可查看交付指引。用户在「我的工作空间 → 客户端参数」获取桌面端和命令行连接地址，点击「获取连接凭据」单独读取令牌。网页版保留 CCDT 自身的登录和两步验证。
+4. 实例健康且配置已应用后，可查看交付指引。用户在「我的工作空间 → 客户端参数」获取桌面端和命令行连接地址，点击「获取连接凭据」单独读取令牌。网页版保留 CCTUN 自身的登录和两步验证。
 
 ### 删除与归档
 
@@ -189,7 +189,7 @@ npm run workspaces -- admin "$TEAM"
 
 ### 客户端和帮助
 
-「客户端下载」链接本仓库发布页上与后台同一版本号的桌面端、CLI 和 SHA256SUMS，并提供 RoxyBrowser 官网入口。原项目发布的客户端协议不同，连不上企业服务端。后台若从两次发布之间的代码构建，协议可能比同号的发布版新，`ccdt login` 会提示版本不一致；这时用同一份代码打包客户端（`npm run package:cli`）分发给员工。员工可在「客户端参数」直达下载和登录教程，或打开「帮助中心」搜索代理、登录、证书和连接问题。
+「客户端下载」链接本仓库发布页上与后台同一版本号的桌面端、CLI 和 SHA256SUMS，并提供 RoxyBrowser 官网入口。原项目发布的客户端协议不同，连不上企业服务端。后台若从两次发布之间的代码构建，协议可能比同号的发布版新，`cctun login` 会提示版本不一致；这时用同一份代码打包客户端（`npm run package:cli`）分发给员工。员工可在「客户端参数」直达下载和登录教程，或打开「帮助中心」搜索代理、登录、证书和连接问题。
 
 ### 命令行操作
 
@@ -208,12 +208,12 @@ npm run workspaces -- enable "$TEAM" alice
 
 - `apply` 按人逐项执行。单人失败后其余员工继续，修复后可按 ID 重试。已有实例的配置发生变化时拒绝覆盖，已停用的实例会跳过。运行时使用部署目录下的 `.lock` 及清单旁的 `team.json.edit-lock`。进程异常退出后须确认没有管理操作再清理遗留空锁目录。
 - `sync` 仅适用于已停用且容器已停止的单人实例。它验证 Compose 配置并更新部署文件，保留工作目录、服务凭据和模型凭据。变更节点端口、后台域名或授权方式需要单独迁移。可以切换员工访问方式及 HTTPS 端口。校验失败时保持原配置，如果写入中断，两份部署文件与清单不匹配时不能恢复。核对清单后重新执行 `sync`。
-- `status` 的 `healthy` 表示 CCDT 健康检查通过。`check` 在容器内向固定的 `https://api.anthropic.com/` 发起无身份信息的 HEAD 请求，只记录 HTTP 状态码或失败分类。收到 4xx/5xx 仅表明收到了 HTTP 响应。代理连通、浏览器访问、登录和实际可用额度需分别核对。旧容器必须应用新配置才具备网络隔离。
+- `status` 的 `healthy` 表示 CCTUN 健康检查通过。`check` 在容器内向固定的 `https://api.anthropic.com/` 发起无身份信息的 HEAD 请求，只记录 HTTP 状态码或失败分类。收到 4xx/5xx 仅表明收到了 HTTP 响应。代理连通、浏览器访问、登录和实际可用额度需分别核对。旧容器必须应用新配置才具备网络隔离。
 - `stop` 保留数据和停用标记。再次批量 `apply` 会跳过该员工，只有明确执行 `enable` 才会恢复。停机失败先检查 `status`，显示 `stop-pending` 时重试停用并立即关闭网关路由。删除清单行不会自动停机。离职时先停用并检查，再撤销网关访问、企业席位和密钥，按公司留存策略处理卷和备份。
 
 ## 交付给员工
 
-复用后台证书时直接复制「客户端参数」中的地址。独立子域名方式需在每个节点按 [Nginx 样例](../nginx.conf.example) 为各个工作空间配置独立域名。保留 Host、WebSocket 升级、TLS 和超时设置，禁止直接公开容器端口。员工点击「打开网页版」进入 `https://<工作空间域名>/`，桌面端与 `ccdt login` 使用 `wss://<工作空间域名>/ws`。凭据可以控制该工作空间及其连接的设备，请勿共享。
+复用后台证书时直接复制「客户端参数」中的地址。独立子域名方式需在每个节点按 [Nginx 样例](../nginx.conf.example) 为各个工作空间配置独立域名。保留 Host、WebSocket 升级、TLS 和超时设置，禁止直接公开容器端口。员工点击「打开网页版」进入 `https://<工作空间域名>/`，桌面端与 `cctun login` 使用 `wss://<工作空间域名>/ws`。凭据可以控制该工作空间及其连接的设备，请勿共享。
 
 员工在桌面端连接服务，进入「设置 → 账号与额度」。点击「测试出网」检查运行端网络。终端模式按向导启动 RoxyBrowser，可手动选择本人窗口，也可由本人通过本机接口确认打开已有窗口。请在该窗口测试代理。确认网络后打开官方终端，按提示或 `/login` 发起授权，在本人窗口完成验证。若需要输入一次性代码，只在发起授权的原终端中输入。回到向导点「重新检查」，核对组织，再自行发一条无敏感内容的消息验证用量。企业 API 模式直接确认管理员配置，首次请求可能计费。详见[员工登录与代理设计](../../docs/enterprise-onboarding.md)。
 

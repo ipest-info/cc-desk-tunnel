@@ -19,7 +19,7 @@ function forward(team, row, req, res, head) {
     (!res && req.headers.upgrade?.toLowerCase() !== 'websocket')
   )
     return reject(403);
-  const prefix = `__Host-ccdt-${row.id}-`;
+  const prefix = `__Host-cctun-${row.id}-`;
   const headers = { ...req.headers };
   for (const key of Object.keys(headers))
     if (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { NativeMetrics } from '@cc-desk-tunnel/protocol';
-import { wordsText } from '@cc-desk-tunnel/i18n';
+import type { NativeMetrics } from '@cc-tunnel/protocol';
+import { wordsText } from '@cc-tunnel/i18n';
 import { localeOf, useT } from './i18n.ts';
 import { usePopover } from './usePopover.ts';
 

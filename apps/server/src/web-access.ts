@@ -12,7 +12,7 @@ import {
   webCommandSchema,
   webLoginSchema,
   webStoredSettingsSchema,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import type {
   ServerMessage,
   WebCommand,
@@ -20,8 +20,8 @@ import type {
   WebProof,
   WebSession,
   WebSettingsState,
-} from '@cc-desk-tunnel/protocol';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { phrase, type Words } from '@cc-tunnel/i18n';
 import { DomainError, said } from './errors.ts';
 import { Throttle } from './throttle.ts';
 import { WebCertificates } from './web-certificate.ts';

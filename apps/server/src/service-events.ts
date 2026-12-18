@@ -1,4 +1,4 @@
-import { platformOf, terminalStatuses } from '@cc-desk-tunnel/protocol';
+import { platformOf, terminalStatuses } from '@cc-tunnel/protocol';
 import type {
   AccountQuota,
   Device,
@@ -8,7 +8,7 @@ import type {
   PluginEvent,
   Session,
   SessionEvent,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { textOf } from './errors.ts';
 
 // The contract with plugins, described in docs/plugins.md. It is apart from the protocol between client and service:
@@ -53,7 +53,7 @@ const told = (device: Device) => ({
 // Makes the service's events out of what its sessions record. They say what happened and where, and nothing of what
 // was said: no messages, no tool input or output. A session's events are not made while the user muted it, or while
 // a window in front of them shows it (`attended`): the user is told there, or asked not to be. What only the service
-// sees of a `ccdt` terminal, its turn ending or its waiting for a choice, is told to the clients as well (`notice`),
+// sees of a `cctun` terminal, its turn ending or its waiting for a choice, is told to the clients as well (`notice`),
 // by the same rules, whether or not a plugin is there.
 export class ServiceEvents {
   private runs = new Map<string, Followed>();
