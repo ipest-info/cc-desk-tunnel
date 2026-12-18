@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
 import { PROTOCOL_HISTORY, PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import { certificateMatches, connectService } from './proxy-bridge.mjs';
+import { certificateMatches, serviceConnection } from './proxy-bridge.mjs';
 import { failure, phrase } from './failure.cjs';
 import { say } from './words.mjs';
 
@@ -13,12 +13,7 @@ import { say } from './words.mjs';
 // `force` upgrades past on a service of FORCED_UPGRADE_SINCE or later).
 function open(address, fingerprint, resolveProxy) {
   return new WebSocket(address, {
-    createConnection: (_options, created) => {
-      connectService(address, { fingerprint }, resolveProxy).then(
-        (socket) => created(null, socket),
-        created,
-      );
-    },
+    createConnection: serviceConnection(address, { fingerprint }, resolveProxy),
   });
 }
 

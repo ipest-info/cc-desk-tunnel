@@ -7,6 +7,7 @@ import {
   connectionWaits,
   controlTlsOptions,
   openProxyBridge,
+  serviceConnection,
 } from '../electron/proxy-bridge.mjs';
 import { WebSocket } from 'ws';
 
@@ -112,6 +113,48 @@ test('a service named by its address has its certificate checked against that ad
   }
 });
 
+// Node 24 refuses a socket handed to a request with data already waiting on it. On a busy computer the service's
+// half of the TLS handshake waits there when the socket is handed over in the middle of it: the connection failed
+// as "socket hang up" before anything was sent. The service runs in a thread of its own so that it answers while
+// this one is held up.
+test('a WebSocket to the service is not refused when the computer is busy as its connection is handed over', async (t) => {
+  const { Worker } = await import('node:worker_threads');
+  const { once } = await import('node:events');
+  const { X509Certificate } = await import('node:crypto');
+  const { createRequire } = await import('node:module');
+  const fixtures = new URL('../../server/test/fixtures/web-certificates.ts', import.meta.url).href;
+  const { defaultCertificate } = await import(fixtures);
+  const service = new Worker(
+    `const { parentPort, workerData } = require('node:worker_threads');
+    const { createServer } = require('node:https');
+    const { WebSocketServer } = require(workerData.ws);
+    import(workerData.fixtures).then(({ defaultCertificate }) => {
+      const https = createServer(defaultCertificate);
+      new WebSocketServer({ server: https, path: '/ws' }).on('connection', (socket) => socket.send('hi'));
+      https.listen(0, '127.0.0.1', () => parentPort.postMessage(https.address().port));
+    });`,
+    { eval: true, workerData: { ws: createRequire(import.meta.url).resolve('ws'), fixtures } },
+  );
+  t.after(() => service.terminate());
+  const [port] = await once(service, 'message');
+  const address = new URL(`wss://127.0.0.1:${port}/ws`);
+  const connection = serviceConnection(address, {
+    fingerprint: new X509Certificate(defaultCertificate.cert).fingerprint256,
+  });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const socket = new WebSocket(address, {
+      createConnection: (options, created) =>
+        connection(options, (error, handed) => {
+          const until = Date.now() + 200;
+          while (Date.now() < until);
+          created(error, handed);
+        }),
+    });
+    const [message] = await once(socket, 'message');
+    assert.equal(String(message), 'hi');
+    socket.terminate();
+  }
+});
 test('proxy-bridge routes TUNNEL_TARGETS.mcp independently of user forwards and reports mcp.offer on ready and config changes', async (t) => {
   const { X509Certificate, randomUUID } = await import('node:crypto');
   const { once } = await import('node:events');
