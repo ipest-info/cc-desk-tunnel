@@ -9,13 +9,14 @@ export const proxyCredentials = z.strictObject({
   password: credential.max(1024),
 });
 
+// Windows has no POSIX permission bits to check, as in fleet-store and monitor.
+const exposed = (stat) => process.platform !== 'win32' && stat.mode & 0o077;
 function vault(root, create = false) {
   const dir = join(root, '.proxy-secrets');
   if (create) mkdirSync(dir, { recursive: true, mode: 0o700 });
   for (const path of [root, dir]) {
     const stat = lstatSync(path);
-    if (!stat.isDirectory() || stat.mode & 0o077)
-      throw new Error('Expected private proxy directory');
+    if (!stat.isDirectory() || exposed(stat)) throw new Error('Expected private proxy directory');
   }
   return dir;
 }
@@ -29,7 +30,7 @@ export function saveProxy(root, row, auth) {
 }
 function readPrivate(file) {
   const stat = lstatSync(file);
-  if (!stat.isFile() || stat.nlink !== 1 || stat.mode & 0o077 || stat.size > 16384)
+  if (!stat.isFile() || stat.nlink !== 1 || exposed(stat) || stat.size > 16384)
     throw new Error('Invalid proxy credential file');
   return JSON.parse(readFileSync(file, 'utf8'));
 }

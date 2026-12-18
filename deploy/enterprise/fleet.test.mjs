@@ -3,7 +3,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -12,9 +12,18 @@ import { reportNode, reportingEndpoint, startReceiver } from './fleet-reporting.
 import { initNode, openFleet, signHeartbeat, signReport } from './fleet-store.mjs';
 import { sampleNode, startFleet } from './fleet.mjs';
 
-function fixtures(t) {
-  const root = mkdtempSync(join(tmpdir(), 'cctun-fleet-'));
-  t.after(() => rmSync(root, { force: true, recursive: true }));
+// Each test closes its databases and servers in its own after hooks; directories are removed once every
+// test is done. Windows refuses to remove an open file, and a hook that throws skips the hooks after it.
+const roots = [];
+after(() => roots.forEach((root) => rmSync(root, { force: true, recursive: true })));
+const tempDir = (prefix) => {
+  const root = mkdtempSync(join(tmpdir(), prefix));
+  roots.push(root);
+  return root;
+};
+
+function fixtures() {
+  const root = tempDir('cctun-fleet-');
   const first = join(root, 'first'),
     second = join(root, 'second'),
     dir = join(root, 'provider');
@@ -52,9 +61,8 @@ test('node exports only aggregate counts and capacity, including when collection
   assert.equal((await sample(async () => new Map())).sampled, 0);
 });
 
-test('node capacity counts only local workspaces and tolerates ones awaiting proxy credentials', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'cctun-fleet-sample-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+test('node capacity counts only local workspaces and tolerates ones awaiting proxy credentials', async () => {
+  const dir = tempDir('cctun-fleet-sample-');
   const data = JSON.parse(readFileSync(new URL('workspaces.example.json', import.meta.url)));
   data.networks.pending = {};
   data.employees.push(
@@ -76,7 +84,7 @@ test('node capacity counts only local workspaces and tolerates ones awaiting pro
 });
 
 test('signed summaries bind a pinned key to one tenant and node and reject altered reports', (t) => {
-  const { store, first, key, other } = fixtures(t);
+  const { store, first, key, other } = fixtures();
   t.after(() => store.close());
   assert.throws(() => initNode(first, 'other', 'east-01'));
   assert.throws(() => store.register('other', 'ab', key));
@@ -104,7 +112,7 @@ test('signed summaries bind a pinned key to one tenant and node and reject alter
 });
 
 test('newest summary survives restart, stale imports and revocation', (t) => {
-  const { dir, store, first, second } = fixtures(t);
+  const { dir, store, first, second } = fixtures();
   const now = Date.now();
   const signed = (delta) => signReport(first, metrics, now + delta);
   store.ingest(signed(0), now);
@@ -122,7 +130,7 @@ test('newest summary survives restart, stale imports and revocation', (t) => {
 });
 
 test('read-only provider view keeps its tenant scope on the server', async (t) => {
-  const { store, first, second } = fixtures(t);
+  const { store, first, second } = fixtures();
   store.ingest(signReport(first, metrics));
   store.ingest(signReport(second, metrics));
   await assert.rejects(startFleet(store, 'nonexistent'), /Unknown tenant/);
@@ -144,8 +152,7 @@ test('read-only provider view keeps its tenant scope on the server', async (t) =
 });
 
 test('CLI registers, exports, imports and revokes one node without touching customer data', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'cctun-fleet-cli-'));
-  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const root = tempDir('cctun-fleet-cli-');
   const dir = join(root, 'provider'),
     node = join(root, 'node'),
     report = join(root, 'report.json');
@@ -175,7 +182,7 @@ test('CLI registers, exports, imports and revokes one node without touching cust
 });
 
 test('upgrade retains legacy files and only fresh, distinct, signed heartbeats update the receipt time', (t) => {
-  const { dir, store, first } = fixtures(t);
+  const { dir, store, first } = fixtures();
   const now = Date.now();
   const file = signReport(first, metrics, now - 300000);
   store.ingest(file, now);
@@ -216,7 +223,7 @@ test('upgrade retains legacy files and only fresh, distinct, signed heartbeats u
 });
 
 test('separate receiver accepts a CLI push and never returns node data or changes revoked records', async (t) => {
-  const { store, first, dir } = fixtures(t);
+  const { store, first, dir } = fixtures();
   const { server, origin } = await startReceiver(store);
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const reader = openFleet(dir);
@@ -273,7 +280,7 @@ test('separate receiver accepts a CLI push and never returns node data or change
 });
 
 test('reporter retries temporary failures with new samples, resets backoff and stops on cancellation', async (t) => {
-  const { store, first } = fixtures(t);
+  const { store, first } = fixtures();
   t.after(() => store.close());
   const responses = [503, 429, 204, 503];
   const requests = [];
@@ -315,7 +322,7 @@ test('reporting requires an explicit origin, secure outside loopback, and refuse
   ])
     assert.throws(() => reportingEndpoint(origin));
   assert.equal(reportingEndpoint('https://customer.example/').pathname, '/v1/heartbeat');
-  const { store, first } = fixtures(t);
+  const { store, first } = fixtures();
   t.after(() => store.close());
   const paths = [];
   const server = createServer((req, res) => {
