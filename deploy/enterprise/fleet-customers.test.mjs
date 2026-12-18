@@ -2,10 +2,20 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import { customerSummary, serviceDate } from './fleet-customers.mjs';
 import { initNode, openFleet, signHeartbeat } from './fleet-store.mjs';
 import { startFleet } from './fleet.mjs';
+
+// Each test closes its databases and servers in its own after hooks; directories are removed once every
+// test is done. Windows refuses to remove an open file, and a hook that throws skips the hooks after it.
+const roots = [];
+after(() => roots.forEach((root) => rmSync(root, { force: true, recursive: true })));
+const tempDir = (prefix) => {
+  const root = mkdtempSync(join(tmpdir(), prefix));
+  roots.push(root);
+  return root;
+};
 
 const profile = {
   tenant: 'sample',
@@ -15,12 +25,11 @@ const profile = {
   expires: '2027-01-01',
   revision: null,
 };
-function setup(t) {
-  const root = mkdtempSync(join(tmpdir(), 'fleet-customers-'));
+function setup() {
+  const root = tempDir('fleet-customers-');
   const dir = join(root, 'operator'),
     node = join(root, 'node');
   const key = initNode(node, 'sample', 'east');
-  t.after(() => rmSync(root, { force: true, recursive: true }));
   return { dir, key, node };
 }
 test('service dates are inclusive in China and use an exact fourteen-day renewal window', () => {
@@ -52,7 +61,7 @@ test('seat totals exclude revoked and stale reports, flag gaps and keep tenant c
   assert.deepEqual([b.nodes, b.missing, b.used, b.over], [1, 0, 60, false]);
 });
 test('legacy registrations, validation, competing edits and history survive restart', (t) => {
-  const { dir, key } = setup(t);
+  const { dir, key } = setup();
   const store = openFleet(dir);
   store.register('sample', 'east', key);
   assert.equal(store.customers()[0].revision, 0);
@@ -86,7 +95,7 @@ test('legacy registrations, validation, competing edits and history survive rest
   assert.ok(!JSON.stringify(db.events()).includes(profile.contact));
 });
 test('management writes only from the authenticated local console, read-only view omits private profiles', async (t) => {
-  const { dir, key, node } = setup(t);
+  const { dir, key, node } = setup();
   const store = openFleet(dir);
   await assert.rejects(startFleet(store, 'sample', true), /Unknown tenant/);
   const start = async (db, manage) => {
