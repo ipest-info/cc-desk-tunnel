@@ -1,4 +1,4 @@
-import { hostPath } from '@cc-desk-tunnel/protocol';
+import { hostPath } from '@cc-tunnel/protocol';
 
 // Claude Code refers to a file as its path in inline code, `src/app.ts:42`, as it is told to ("Reference code as
 // `file_path:line_number`"), and Codex is told the same. Such code reads as a link to the file, as a Markdown link

@@ -1,4 +1,4 @@
-import type { DevicePlatform, DeviceShell } from '@cc-desk-tunnel/protocol';
+import type { DevicePlatform, DeviceShell } from '@cc-tunnel/protocol';
 
 // How Claude's commands run on a device: its system, the shells it runs scripts in, and the one of them the user
 // prefers, if any.

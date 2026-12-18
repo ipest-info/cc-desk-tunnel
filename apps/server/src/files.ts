@@ -8,7 +8,7 @@ import ssh2 from 'ssh2';
 import type { ServerChannel } from 'ssh2';
 import { serverAlgorithms } from './ssh2-hardening.ts';
 import { located } from './confinement.ts';
-import { FILES_TARGET_ENV } from '@cc-desk-tunnel/protocol';
+import { FILES_TARGET_ENV } from '@cc-tunnel/protocol';
 
 // The file panel's way to the files of the service and of the user's online computers: SFTP, spoken by the
 // client's SSH library and by OpenSSH's own SFTP server, over one more connection to the service. That

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import type { ClaudeVersions as State } from '@cc-desk-tunnel/protocol';
+import type { ClaudeVersions as State } from '@cc-tunnel/protocol';
 import { ClaudeVersions } from '../src/claude-versions.ts';
 import { confinedCli, confinement, landlockAvailable } from '../src/confinement.ts';
 import { saying, zhOf } from './fixtures/zh.ts';

@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
-import { PROTOCOL_VERSION, TUNNEL_CLOSE, TUNNEL_TARGETS } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION, TUNNEL_CLOSE, TUNNEL_TARGETS } from '@cc-tunnel/protocol';
 import { createProxyServer } from '../src/server.ts';
 import { accept, playDevice } from './fixtures/carrier.ts';
 import { take, until } from './fixtures/wait.ts';
@@ -24,7 +24,7 @@ type Message = { type: string; [key: string]: unknown };
 // A service with the execution channel, and a device that signs in to it. The SSH probe is replaced: these
 // tests are about how connections are admitted and joined, and play both `ssh` and the SSH service themselves.
 async function fixture(t: TestContext, pairMs = 5000) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-channel-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-channel-'));
   const server = createProxyServer({
     token,
     dataDir: directory,

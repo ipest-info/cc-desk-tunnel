@@ -12,7 +12,7 @@ const desktop = { id: randomUUID(), name: '台式机' };
 const laptop = { id: randomUUID(), name: '笔记本' };
 const server = { id: randomUUID(), name: '服务端', platform: 'linux' as const };
 function fixture(t: TestContext) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-projects-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-projects-'));
   let store = new SessionStore(directory);
   t.after(() => {
     store.close();
@@ -37,7 +37,7 @@ test('a folder a session is made in becomes a project, but for a plain session',
   const { store } = fixture(t);
   const first = create(store, 'D:\\项目\\甲');
   create(store, 'd:/项目/甲/');
-  create(store, 'D:\\Documents\\CC Desk Tunnel\\2026-11-23\\101500', desktop, true);
+  create(store, 'D:\\Documents\\CC Tunnel\\2026-11-23\\101500', desktop, true);
   store.createOnServer(randomUUID(), '服务端会话', server);
   assert.deepEqual(listed(store), [['台式机', 'D:\\项目\\甲', null]]);
   // The project names the directory its sessions work in on the service.
@@ -48,7 +48,7 @@ test('a folder a session is made in becomes a project, but for a plain session',
 
 test('moving a session or forking it into a folder makes the folder a project; a fork beside its source does not', (t) => {
   const { store } = fixture(t);
-  const plain = create(store, 'D:\\Documents\\CC Desk Tunnel\\2026-11-23\\101500', desktop, true);
+  const plain = create(store, 'D:\\Documents\\CC Tunnel\\2026-11-23\\101500', desktop, true);
   store.fork(randomUUID(), plain.id, randomUUID(), '分叉', false, { device: desktop });
   assert.deepEqual(listed(store), []);
   store.move(plain.id, 'D:\\项目\\乙', desktop);
@@ -142,7 +142,7 @@ test('the projects start as the folders of the sessions there were, but for thos
   const later = create(store, 'D:\\项目\\乙');
   const earlier = create(store, 'D:\\项目\\甲');
   create(store, 'D:\\项目\\甲');
-  create(store, 'D:\\Documents\\CC Desk Tunnel\\2026-11-23\\101500', desktop, true);
+  create(store, 'D:\\Documents\\CC Tunnel\\2026-11-23\\101500', desktop, true);
   create(store, 'D:\\别处\\2026-11-23\\101502-1', laptop, true);
   store.createOnServer(randomUUID(), '服务端会话', server);
   const legacy = create(store, 'D:\\更早的项目');

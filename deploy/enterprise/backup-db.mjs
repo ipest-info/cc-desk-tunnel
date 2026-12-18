@@ -6,7 +6,7 @@ import { config, connectDatabase } from './postgres.mjs';
 export function dumpCommand(connection, major) {
   const { mode, host, port, database, user, password, ssl } = connection;
   if (mode === 'docker')
-    return { args: ['exec', 'ccdt-admin-postgres', 'pg_dump', '-U', 'ccdt', '-Fc', 'ccdt'] };
+    return { args: ['exec', 'cctun-admin-postgres', 'pg_dump', '-U', 'cctun', '-Fc', 'cctun'] };
   if (!Number.isInteger(major) || major < 10 || /[\r\n]/.test(password))
     throw new Error('请检查数据库版本和密码格式。');
   const env = {
@@ -37,15 +37,15 @@ export function dumpCommand(connection, major) {
 export async function backupDatabase(root, destination, domain, legacy) {
   const db = await connectDatabase(root);
   try {
-    const exists = (await db.query("SELECT to_regclass('ccdt_console') IS NOT NULL AS found"))
+    const exists = (await db.query("SELECT to_regclass('cctun_console') IS NOT NULL AS found"))
       .rows[0].found;
     if (!exists && !legacy) throw new Error('未找到原管理数据库，已停止升级。');
     if (exists) {
-      const meta = (await db.query('SELECT domain, migrated FROM ccdt_console')).rows[0];
+      const meta = (await db.query('SELECT domain, migrated FROM cctun_console')).rows[0];
       if (legacy && meta?.migrated)
         throw new Error('旧服务已恢复运行，请核对上次导入的 PostgreSQL 数据后再迁移。');
       if (meta?.domain !== domain) throw new Error('数据库与当前域名不匹配。');
-      await db.query('SELECT 1 FROM ccdt_accounts, ccdt_budgets, ccdt_audit LIMIT 0');
+      await db.query('SELECT 1 FROM cctun_accounts, cctun_budgets, cctun_audit LIMIT 0');
     }
     const major = Math.floor(
       Number((await db.query('SHOW server_version_num')).rows[0].server_version_num) / 10000,

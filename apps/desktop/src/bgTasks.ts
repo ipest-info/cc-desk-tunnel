@@ -1,4 +1,4 @@
-import type { BgServiceSummary } from '@cc-desk-tunnel/protocol';
+import type { BgServiceSummary } from '@cc-tunnel/protocol';
 import type { ConnectedDevice } from './client.ts';
 import type { T } from './i18n.ts';
 

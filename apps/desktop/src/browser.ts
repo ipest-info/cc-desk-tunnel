@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { SessionEvent } from '@cc-desk-tunnel/protocol';
+import type { SessionEvent } from '@cc-tunnel/protocol';
 
 // The built-in browser as the window's page sees it (see electron/browser.mjs): the pages are the main process's,
 // and what is drawn here is their tabs, the controls around the page in view, and what Claude is doing there.

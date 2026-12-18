@@ -695,7 +695,7 @@ test('Claude’s click is seen to press where it lands, and is waited for only w
   // seen apart from it; where no one watches it is not waited for, nor when the system asks for less motion.
   const waits = await ofPointer<number[]>(
     address,
-    `[0, 1, 2].map((step) => window.__ccdtPointer.press(200, 150, 'left', step === 2))`,
+    `[0, 1, 2].map((step) => window.__cctunPointer.press(200, 150, 'left', step === 2))`,
   );
   expect(waits[0]).toBeGreaterThanOrEqual(80);
   expect(waits[1]).toBeGreaterThanOrEqual(waits[0]! + 250);
@@ -703,7 +703,7 @@ test('Claude’s click is seen to press where it lands, and is waited for only w
   await browser.run(`await emulate({ reducedMotion: 'reduce' });`, { tab: mine });
   await sleep(600);
   expect(
-    await ofPointer<number>(address, `window.__ccdtPointer.press(200, 150, 'left', false)`),
+    await ofPointer<number>(address, `window.__cctunPointer.press(200, 150, 'left', false)`),
   ).toBe(0);
   await browser.run(`await emulate(null);`, { tab: mine });
 });

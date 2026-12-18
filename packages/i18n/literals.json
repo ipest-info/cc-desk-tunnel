@@ -29,7 +29,7 @@
       "count": 1,
       "reason": "主连接 is the name earlier desktop versions gave the first connection: compared when reading its profile, not shown."
     },
-    "apps/desktop/src/CcdtDialog.tsx": {
+    "apps/desktop/src/CctunDialog.tsx": {
       "count": 1,
       "reason": "The anchor of a heading of the README, which is written in Chinese: an address, not text."
     },

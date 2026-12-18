@@ -17,7 +17,7 @@ import { rollout, rollback } from './upgrade.mjs';
 import { dumpCommand } from './backup-db.mjs';
 
 function temp(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'ccdt-upgrade-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cctun-upgrade-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -26,7 +26,7 @@ test('external backup keeps secrets out of arguments and verifies database certi
   const c = {
     mode: 'external',
     host: 'sql.company.test',
-    database: 'ccdt',
+    database: 'cctun',
     port: 5432,
     user: 'owner',
     password: ' x $@/ z ',
@@ -38,7 +38,7 @@ test('external backup keeps secrets out of arguments and verifies database certi
   assert.ok(args.includes('PGSSLMODE=verify-full'));
   assert.ok(args.includes('postgres:16-alpine'));
   assert.throws(() => dumpCommand({ ...c, password: 'a\nb' }, 16));
-  assert.ok(dumpCommand({ mode: 'docker' }, 16).args.includes('ccdt-admin-postgres'));
+  assert.ok(dumpCommand({ mode: 'docker' }, 16).args.includes('cctun-admin-postgres'));
 });
 test('rollout skips disabled, stopped and absent workspaces and rolls back the original image', (t) => {
   const root = temp(t);
@@ -145,7 +145,7 @@ test(
       return true;
     });
     assert.deepEqual(readdirSync(app), []);
-    writeFileSync(script, 'cat "$(dirname "$0")/../../.ccdt-revision"\n');
+    writeFileSync(script, 'cat "$(dirname "$0")/../../.cctun-revision"\n');
     commit();
     assert.ok(update().includes(git('-C', upstream, 'rev-parse', 'HEAD')));
     assert.deepEqual(readdirSync(app), []);

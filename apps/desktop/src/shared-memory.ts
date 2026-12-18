@@ -1,7 +1,7 @@
-import { pathKey } from '@cc-desk-tunnel/protocol';
-import type { Project } from '@cc-desk-tunnel/protocol';
+import { pathKey } from '@cc-tunnel/protocol';
+import type { Project } from '@cc-tunnel/protocol';
 
-// A project's memory as the service keeps it (see docs/research/shared-memory.md), for the desktop client and ccdt
+// A project's memory as the service keeps it (see docs/research/shared-memory.md), for the desktop client and cctun
 // alike: the service decides; these read what it says.
 
 const same = (a: Project, b: Project) =>

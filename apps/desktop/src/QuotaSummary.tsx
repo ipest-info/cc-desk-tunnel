@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import type { AccountQuota } from '@cc-desk-tunnel/protocol';
+import type { AccountQuota } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { quotaFigures } from './quota.ts';
 import './quota-summary.css';

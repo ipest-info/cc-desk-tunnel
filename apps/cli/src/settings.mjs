@@ -6,13 +6,13 @@ import {
   waitFields,
   waitRange,
 } from '../../desktop/src/setting-fields.ts';
-import { languageNames, languages } from '@cc-desk-tunnel/i18n';
+import { languageNames, languages } from '@cc-tunnel/i18n';
 import { t, useLanguage, wordsOf } from './i18n.mjs';
 import { OPENERS } from './compose.mjs';
 
-// The settings ccdt changes, with the desktop client's words and choices: how this computer connects, which ccdt
+// The settings cctun changes, with the desktop client's words and choices: how this computer connects, which cctun
 // keeps for itself, and the service's own and Claude Code's, which the service keeps for every client. Each has a
-// name for `ccdt config <name> <value>`. What a terminal does not lend itself to is listed as not here yet, with
+// name for `cctun config <name> <value>`. What a terminal does not lend itself to is listed as not here yet, with
 // where to set it meanwhile.
 
 // What may be typed for on, off and the default: the words of either language are taken.
@@ -23,7 +23,7 @@ const onOff = (value) => (value ? t('cli:settings.on') : t('cli:settings.off'));
 const fallback = () => t('cli:settings.default');
 const list = (items) => items.join(t('cli:settings.separator'));
 
-// The service's settings that ccdt shows; one that cannot be read is left out, with why.
+// The service's settings that cctun shows; one that cannot be read is left out, with why.
 export async function readRemote(service) {
   const read = async (type) => {
     try {
@@ -77,9 +77,9 @@ function settled(service, versions, ms) {
   });
 }
 
-// Every setting with its current value. `waits`, `language` and `compose` are ccdt's own: the waits in seconds, a
+// Every setting with its current value. `waits`, `language` and `compose` are cctun's own: the waits in seconds, a
 // missing one taking the default, the language it writes in, none for the system's, `compose` false where the compose
-// box is off or the name of its key where that is not Ctrl+], and whether ccdt starts with it open. A language is named in itself, as the desktop client's settings name it.
+// box is off or the name of its key where that is not Ctrl+], and whether cctun starts with it open. A language is named in itself, as the desktop client's settings name it.
 export function entries({
   waits = {},
   language,
@@ -93,7 +93,7 @@ export function entries({
 } = {}) {
   const rows = [
     {
-      name: 'ccdt.language',
+      name: 'cctun.language',
       group: t('cli:settings.here'),
       title: t('cli:settings.language.title'),
       detail: t('cli:settings.language.detail'),
@@ -104,7 +104,7 @@ export function entries({
       read: String,
     },
     {
-      name: 'ccdt.compose',
+      name: 'cctun.compose',
       group: t('cli:settings.here'),
       title: t('cli:settings.compose.title'),
       detail: t('cli:settings.compose.detail'),
@@ -117,7 +117,7 @@ export function entries({
       read: String,
     },
     {
-      name: 'ccdt.composeOpen',
+      name: 'cctun.composeOpen',
       group: t('cli:settings.here'),
       title: t('cli:settings.composeOpen.title'),
       detail: t('cli:settings.composeOpen.detail'),
@@ -368,14 +368,14 @@ export function parse(entry, text) {
   return entry.read(word);
 }
 
-// Keeps a value: ccdt's own in its configuration, the service's by asking it, as the desktop client does. Returns
+// Keeps a value: cctun's own in its configuration, the service's by asking it, as the desktop client does. Returns
 // the value kept where it is not the one given: the version a custom one installed as the newest is.
 export async function save(entry, value, { config, service, tell = () => {} }) {
   const [scope, key] = [
     entry.name.slice(0, entry.name.indexOf('.')),
     entry.name.slice(entry.name.indexOf('.') + 1),
   ];
-  if (scope === 'ccdt') {
+  if (scope === 'cctun') {
     if (key === 'compose')
       config.compose = value === 'off' ? false : value && value !== 'ctrl+]' ? value : undefined;
     else if (key === 'composeOpen') config.composeOpen = value ? true : undefined;
@@ -400,7 +400,7 @@ export async function save(entry, value, { config, service, tell = () => {} }) {
       await service.request({ type: 'claude.versions.remove' });
       return undefined;
     }
-    // Installing takes a while in the service; ccdt waits for it, as the desktop client shows it.
+    // Installing takes a while in the service; cctun waits for it, as the desktop client shows it.
     tell(t('cli:settings.claude.installing'));
     const versions = await settled(
       service,

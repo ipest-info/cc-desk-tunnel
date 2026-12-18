@@ -4,7 +4,7 @@ import { copyFile, lstat, mkdir, mkdtemp, readdir, rename, rm, stat } from 'node
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { FILES_TARGET_ENV } from '@cc-desk-tunnel/protocol';
+import { FILES_TARGET_ENV } from '@cc-tunnel/protocol';
 import { failure, failureOf } from './failure.cjs';
 
 // A transfer that was stopped: the panel shows it as stopped, not as a failure.
@@ -444,7 +444,7 @@ export function createFiles({ open }) {
           // Resuming, or between two targets that are not this computer: the stream's way, from where it stopped.
           if (source && destination && start === 0) {
             // Through a file here, so that both legs go at SFTP's parallel speed.
-            temporary ??= await mkdtemp(path.join(tmpdir(), 'cc-desk-tunnel-copy-'));
+            temporary ??= await mkdtemp(path.join(tmpdir(), 'cc-tunnel-copy-'));
             const between = path.join(temporary, 'part');
             await call((done_) =>
               source.fastGet(item.file, between, { step: (_all, chunk) => step(chunk / 2) }, done_),

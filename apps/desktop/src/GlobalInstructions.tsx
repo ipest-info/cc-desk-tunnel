@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { INSTRUCTIONS_LIMIT } from '@cc-desk-tunnel/protocol';
+import { INSTRUCTIONS_LIMIT } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import type { ProxyClient } from './client.ts';
 import { Page } from './ui.tsx';

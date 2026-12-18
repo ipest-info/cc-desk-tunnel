@@ -24,7 +24,7 @@ export function removalReason(removal: Removal) {
 
 // What Claude reads of a removal refused: that it did not run, that no one can let it, and what to do instead.
 export function removalRefusal(removal: Removal) {
-  return `${removalReason(removal)}. CC Desk Tunnel refuses this removal on the user's computers in every permission mode: it was not run, and it cannot be approved. Do not try to run it another way. If the user wants it done, tell them what it would remove and that they can run it themselves on that computer.`;
+  return `${removalReason(removal)}. CC Tunnel refuses this removal on the user's computers in every permission mode: it was not run, and it cannot be approved. Do not try to run it another way. If the user wants it done, tell them what it would remove and that they can run it themselves on that computer.`;
 }
 
 // The answer for a Bash or Monitor call, from the hook's input: `projectPath` is the session's project on its computer.

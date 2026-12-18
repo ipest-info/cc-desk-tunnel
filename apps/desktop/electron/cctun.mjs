@@ -6,12 +6,12 @@ import { homedir, tmpdir, userInfo } from 'node:os';
 import { delimiter, join, posix } from 'node:path';
 import { failure } from './failure.cjs';
 
-// A session opened in ccdt, the terminal client, from the desktop client: ccdt is a program of its own, spoken to
+// A session opened in cctun, the terminal client, from the desktop client: cctun is a program of its own, spoken to
 // through its command line alone. It is signed in to the service this window is connected to, with the token the
 // window holds, then opens the session in a terminal window of the system's.
 
-// Where ccdt is: the one this client carries (`own`), which is of its release; else on the PATH, else where its install
-// script puts it, as a client started before ccdt was installed has the PATH from before.
+// Where cctun is: the one this client carries (`own`), which is of its release; else on the PATH, else where its install
+// script puts it, as a client started before cctun was installed has the PATH from before.
 export function locate(
   { platform = process.platform, env = process.env, home = homedir(), own } = {},
   exists = existsSync,
@@ -19,23 +19,23 @@ export function locate(
   if (own && exists(own)) return own;
   const windows = platform === 'win32';
   const installed = windows
-    ? join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'Programs', 'ccdt')
+    ? join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'Programs', 'cctun')
     : join(home, '.local', 'bin');
   return [...(env.PATH ?? env.Path ?? '').split(windows ? ';' : delimiter), installed]
     .filter(Boolean)
-    .map((directory) => join(directory, windows ? 'ccdt.cmd' : 'ccdt'))
+    .map((directory) => join(directory, windows ? 'cctun.cmd' : 'cctun'))
     .find((file) => exists(file));
 }
 
-// The ccdt a macOS or Linux client carries (`own`) becomes the user's `ccdt`: ~/.local/bin/ccdt, where ccdt's own
-// install script links it (apps/cli/install/install.sh). A client installed takes the place of a ccdt installed on its
-// own there, as the Windows installer puts its ccdt ahead of that one on the PATH: the link goes to this one when it
-// goes to a ccdt package or to nothing that is left; a file or a link of the user's own is left alone. A Mac client
+// The cctun a macOS or Linux client carries (`own`) becomes the user's `cctun`: ~/.local/bin/cctun, where cctun's own
+// install script links it (apps/cli/install/install.sh). A client installed takes the place of a cctun installed on its
+// own there, as the Windows installer puts its cctun ahead of that one on the PATH: the link goes to this one when it
+// goes to a cctun package or to nothing that is left; a file or a link of the user's own is left alone. A Mac client
 // runs from a place of the moment when started from its disk image or from where it was downloaded, and links
-// nothing then: it is in the Applications folder that it stays. There the mark of the download goes from the ccdt it
+// nothing then: it is in the Applications folder that it stays. There the mark of the download goes from the cctun it
 // carries, as the install script takes it from its own, lest the system refuse its Node when started from a terminal.
 // ~/.local/bin goes on the PATH as that script puts it there, once, for the shells started from then on.
-export function linkCcdt(
+export function linkCctun(
   {
     platform = process.platform,
     home = homedir(),
@@ -64,7 +64,7 @@ export function linkCcdt(
       });
     } catch {}
   const bin = join(home, '.local', 'bin');
-  const link = join(bin, 'ccdt');
+  const link = join(bin, 'cctun');
   let current;
   try {
     current = fs.lstatSync(link);
@@ -72,11 +72,11 @@ export function linkCcdt(
   if (current && !current.isSymbolicLink()) return { linked: false, reason: 'taken', path: link };
   if (current) {
     const target = resolve(bin, fs.readlinkSync(link));
-    const ccdtPackage = [
-      `${sep}.local${sep}share${sep}ccdt${sep}`,
-      `${sep}resources${sep}ccdt${sep}`,
-    ].some((part) => target.includes(part) && target.endsWith(join('bin', 'ccdt')));
-    if (target !== own && !ccdtPackage && fs.existsSync(target))
+    const cctunPackage = [
+      `${sep}.local${sep}share${sep}cctun${sep}`,
+      `${sep}resources${sep}cctun${sep}`,
+    ].some((part) => target.includes(part) && target.endsWith(join('bin', 'cctun')));
+    if (target !== own && !cctunPackage && fs.existsSync(target))
       return { linked: false, reason: 'taken', path: link };
   }
   if (!current || resolve(bin, fs.readlinkSync(link)) !== own) {
@@ -103,7 +103,7 @@ export function linkCcdt(
     try {
       text = fs.readFileSync(rc, 'utf8');
     } catch {}
-    if (!text.includes(line)) fs.appendFileSync(rc, `\n# ccdt\n${line}\n`);
+    if (!text.includes(line)) fs.appendFileSync(rc, `\n# cctun\n${line}\n`);
   }
   return { linked: true, path: link };
 }
@@ -121,15 +121,15 @@ function windowsCommand(env, line) {
   };
 }
 
-// ccdt run without a window, its output read: `input` goes to its standard input.
-function run(ccdt, args, system, input) {
+// cctun run without a window, its output read: `input` goes to its standard input.
+function run(cctun, args, system, input) {
   const {
     file,
     args: list,
     options,
   } = system.platform === 'win32'
-    ? windowsCommand(system.env, [ccdt, ...args].map(quoted).join(' '))
-    : { file: ccdt, args, options: {} };
+    ? windowsCommand(system.env, [cctun, ...args].map(quoted).join(' '))
+    : { file: cctun, args, options: {} };
   return new Promise((resolve, reject) => {
     const child = execFile(
       file,
@@ -140,27 +140,27 @@ function run(ccdt, args, system, input) {
         const said = stderr.trim().split('\n').at(-1);
         reject(
           said
-            ? failure('desktop:ccdt.said', { said })
-            : failure('desktop:ccdt.failed', { reason: error.message }),
+            ? failure('desktop:cctun.said', { said })
+            : failure('desktop:cctun.failed', { reason: error.message }),
         );
       },
     );
-    // ccdt may end before it reads, as `--version` does, which closes the pipe: how it ended tells the outcome.
+    // cctun may end before it reads, as `--version` does, which closes the pipe: how it ended tells the outcome.
     child.stdin.on('error', () => {});
     child.stdin.end(input);
   });
 }
 
-// A terminal window of the system's running ccdt with `args` in `cwd`. Should ccdt end with an error, the window
+// A terminal window of the system's running cctun with `args` in `cwd`. Should cctun end with an error, the window
 // waits for a key, for what it said to be read.
-export function terminalCommand({ platform, env }, ccdt, args, cwd, exists = existsSync) {
+export function terminalCommand({ platform, env }, cctun, args, cwd, exists = existsSync) {
   if (platform === 'win32')
-    return windowsCommand(env, `${[ccdt, ...args].map(quoted).join(' ')} || pause`);
-  const script = `cd ${shellQuoted(cwd)} && ${[ccdt, ...args].map(shellQuoted).join(' ')} || read -r _`;
+    return windowsCommand(env, `${[cctun, ...args].map(quoted).join(' ')} || pause`);
+  const script = `cd ${shellQuoted(cwd)} && ${[cctun, ...args].map(shellQuoted).join(' ')} || read -r _`;
   // A .command file is Terminal's to run, which asks for no permission as telling Terminal what to do would. It
   // holds no token, and is gone once read.
   if (platform === 'darwin') {
-    const path = join(tmpdir(), `ccdt-open-${randomUUID()}.command`);
+    const path = join(tmpdir(), `cctun-open-${randomUUID()}.command`);
     return {
       file: 'open',
       args: ['-a', 'Terminal', path],
@@ -184,7 +184,7 @@ export function terminalCommand({ platform, env }, ccdt, args, cwd, exists = exi
       .find((path) => exists(path));
     if (file) return { file, args: [flag, 'sh', '-c', script], options: {} };
   }
-  throw failure('desktop:ccdt.noTerminal');
+  throw failure('desktop:cctun.noTerminal');
 }
 
 function launch({ file, args, options, script }, system, cwd) {
@@ -199,7 +199,7 @@ function launch({ file, args, options, script }, system, cwd) {
       windowsHide: false,
     });
     child.once('error', (error) =>
-      reject(failure('desktop:ccdt.terminalFailed', { reason: error.message })),
+      reject(failure('desktop:cctun.terminalFailed', { reason: error.message })),
     );
     child.once('spawn', () => {
       child.unref();
@@ -210,7 +210,7 @@ function launch({ file, args, options, script }, system, cwd) {
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// `missing` when ccdt is not installed, `outdated` when it is not of this client's release, which is the service's;
+// `missing` when cctun is not installed, `outdated` when it is not of this client's release, which is the service's;
 // the window then says how to install it. Anything else that goes wrong is thrown, in words for the user.
 export async function openSession(
   { url, fingerprint, token, sessionId, projectPath },
@@ -221,17 +221,17 @@ export async function openSession(
     !/^wss?:\/\/[^\s"'%^&|<>`$\\]+$/.test(url) ||
     !/^[0-9A-Fa-f:]*$/.test(fingerprint ?? '')
   )
-    throw failure('desktop:ccdt.badAddress');
+    throw failure('desktop:cctun.badAddress');
   const system = { platform, env, home, own };
-  const ccdt = locate(system);
-  if (!ccdt) return { status: 'missing' };
-  const installed = (await run(ccdt, ['--version'], system)).trim().replace(/^ccdt\s+/, '');
+  const cctun = locate(system);
+  if (!cctun) return { status: 'missing' };
+  const installed = (await run(cctun, ['--version'], system)).trim().replace(/^cctun\s+/, '');
   if (installed !== version) return { status: 'outdated', installed };
-  // The window's token reaches ccdt on its standard input, never on a command line, and is saved there for ccdt to
-  // open the session with, and for ccdt run here later. It is in use by this window's connection, so ccdt is not
+  // The window's token reaches cctun on its standard input, never on a command line, and is saved there for cctun to
+  // open the session with, and for cctun run here later. It is in use by this window's connection, so cctun is not
   // made to connect only to check it.
   await run(
-    ccdt,
+    cctun,
     [
       'login',
       url,
@@ -244,7 +244,7 @@ export async function openSession(
   );
   const cwd = projectPath && existsSync(projectPath) ? projectPath : home;
   await launch(
-    terminalCommand(system, ccdt, ['open', sessionId, '--server', url], cwd),
+    terminalCommand(system, cctun, ['open', sessionId, '--server', url], cwd),
     system,
     cwd,
   );

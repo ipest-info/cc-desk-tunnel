@@ -14,7 +14,7 @@ import {
   SquareSlash,
   SquareTerminal,
 } from 'lucide-react';
-import { isWindowsPath } from '@cc-desk-tunnel/protocol';
+import { isWindowsPath } from '@cc-tunnel/protocol';
 import type { SessionBgEntry } from './bgTasks.ts';
 import type {
   Task,
@@ -25,7 +25,7 @@ import type {
   NativeSession,
   PermissionMode,
   Session,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { slashCommands } from './commands.ts';
 import ComposerControls from './ComposerControls.tsx';

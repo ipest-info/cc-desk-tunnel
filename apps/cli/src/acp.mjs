@@ -4,12 +4,12 @@ import { lstatSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'no
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { MESSAGE_LIMIT, TaskList, terminalStatuses, toolPictures } from '@cc-desk-tunnel/protocol';
+import { MESSAGE_LIMIT, TaskList, terminalStatuses, toolPictures } from '@cc-tunnel/protocol';
 import { AcpMcps } from './acp-mcp.mjs';
 import { Follow, catchUp, findSession, questionsOf } from './agent.mjs';
 import { t } from './i18n.mjs';
 
-// `ccdt acp`: Claude Code on the service as an agent of the Agent Client Protocol (agentclientprotocol.com), over
+// `cctun acp`: Claude Code on the service as an agent of the Agent Client Protocol (agentclientprotocol.com), over
 // standard input and output, for the editors and agents that speak it (Zed, JetBrains, acpx…). It is a translation of
 // the service's own conversation, as the desktop client shows it: an ACP session is a session of the service, whose
 // approvals and history every window shows too; whichever answers an approval first decides it.
@@ -140,7 +140,7 @@ function toolCall(name, input) {
 const text = (words) => ({ type: 'text', text: words });
 
 // Pictures have no file on this computer yet, nor does what makes a prompt longer than a message may be: like the
-// desktop client's clipboard paste, they are written into ccdt's own `pasted` folder and quoted in the message so Claude
+// desktop client's clipboard paste, they are written into cctun's own `pasted` folder and quoted in the message so Claude
 // reads them through the execution channel (and the desktop client shows pictures as thumbnails, other files as paths
 // to open); a week later they are removed on the next save. The image types are those Claude Code's Read takes as
 // pictures; the desktop client saves its pastes the same way (image:save in apps/desktop/electron/main.cjs).
@@ -227,7 +227,7 @@ export function clearPastedImages(directory, now = Date.now()) {
       const info = lstatSync(file);
       if (info.isFile() && info.mtimeMs < cutoff) unlinkSync(file);
     } catch {
-      // Another ccdt process may have removed it meanwhile.
+      // Another cctun process may have removed it meanwhile.
     }
   }
 }
@@ -399,7 +399,7 @@ function questionForm(questions) {
 }
 
 // The form as filled in, as the answers Claude reads, keyed by question; several choices are joined with commas, as
-// `ccdt answer` takes them. None where any is missing or more than the service takes.
+// `cctun answer` takes them. None where any is missing or more than the service takes.
 function answersOf(questions, content) {
   if (!content || typeof content !== 'object') return undefined;
   const answers = questions.map((item, index) => {
@@ -432,7 +432,7 @@ export async function serveAcp(context, { input = process.stdin, output = proces
   // A request to the client, such as for permission; its answer resolves it.
   const ask = (method, params) =>
     new Promise((resolve, reject) => {
-      const id = `ccdt-${nextId++}`;
+      const id = `cctun-${nextId++}`;
       asked.set(id, { resolve, reject });
       write({ id, method, params });
     });
@@ -802,7 +802,7 @@ export async function serveAcp(context, { input = process.stdin, output = proces
           sessionCapabilities: { close: {} },
         },
         authMethods: [],
-        agentInfo: { name: 'ccdt', title: 'CC Desk Tunnel', version: context.version },
+        agentInfo: { name: 'cctun', title: 'CC Tunnel', version: context.version },
       };
     },
     async 'session/new'({ cwd, mcpServers }) {
@@ -888,7 +888,7 @@ export async function serveAcp(context, { input = process.stdin, output = proces
     async 'session/prompt'({ sessionId, prompt }) {
       const entry = served(sessionId);
       let made = await connected();
-      // A terminal of ccdt the session is open in gets the prompt as if typed there; its turn is followed from what the
+      // A terminal of cctun the session is open in gets the prompt as if typed there; its turn is followed from what the
       // terminal does next, as its CLI records the turn only as it ends.
       const run = made.sessions.get(sessionId)?.activeRun;
       const terminal = run?.surface === 'terminal' ? run : undefined;

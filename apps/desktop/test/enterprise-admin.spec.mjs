@@ -231,7 +231,7 @@ test('console invitations, personal workspace, read-only auditor and session rev
 });
 
 test('first administrator sets a password once and signs in after a reload', async ({ page }) => {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-admin-ui-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-admin-ui-'));
   const file = join(root, 'team.json');
   copyFileSync('deploy/enterprise/workspaces.example.json', file);
   const team = createTeam({ file, root, run: async () => [{ status: 'healthy' }] });

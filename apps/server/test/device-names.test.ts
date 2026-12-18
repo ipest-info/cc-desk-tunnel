@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ServerMessage } from '@cc-desk-tunnel/protocol';
+import type { ServerMessage } from '@cc-tunnel/protocol';
 import { devicesNamed, named, namedMessage } from '../src/device-names.ts';
 import type { DeviceName } from '../src/device-names.ts';
 

@@ -38,7 +38,7 @@ Linux 上的代理服务：认证客户端、管理会话、驱动官方 Claude 
 - 原生持久化开启；恢复前官方 getSessionInfo 验证上下文存在，不存在则明确失败，不用 GUI 历史重建。每轮回传原生保存状态。
 - 不改 CLI 或注入代码；已安装可执行文件与官方同版本 Linux 包 SHA256 一致，实际进程 / 环境核对见[原生运行](../../docs/native-runtime.md)。
 - `src/native-terminal.ts`：node-pty 直接启动同一官方 CLI，普通 PTY / ANSI 双向传输，不走 SDK、不伪装入口、不提供通用 shell；复用私有提供方进程环境和 Windows SSH 提示词。当前是独立原生控制会话，不恢复图形 session、不导入终端文本到代理历史。每个会话同时只有一个运行或一个终端；终端只占用它所在的会话，其他会话的运行和终端不受影响。读写 CLI 全局状态的操作（账号、原生状态刷新、会话改名 / 删除 / 分叉、升级服务端）仍要等没有终端和运行时进行。
-- 终端原始输出仅发所属连接；128 KiB 未确认输出暂停 PTY，低于 32 KiB 恢复，30 秒无回执回收进程。ccdt 在输出写入终端后发送回执；终端输入 / 尺寸 / 回执不创建逐键响应缓存。关闭、断连与服务退出结束进程组，不保存终端画面或授权代码。
+- 终端原始输出仅发所属连接；128 KiB 未确认输出暂停 PTY，低于 32 KiB 恢复，30 秒无回执回收进程。cctun 在输出写入终端后发送回执；终端输入 / 尺寸 / 回执不创建逐键响应缓存。关闭、断连与服务退出结束进程组，不保存终端画面或授权代码。
 
 当前个人自用，多会话，同一使用者的几台设备可以同时在线，各有各的执行通道。会话记着它所在的设备（`device`），它的运行和终端都在那台设备上执行；任何设备都可以向它发消息、答复审批、停止运行或打开终端，前提是那台设备在线且执行通道就绪。服务端把在线设备的列表（`devices`）推给所有连接。要换到另一台设备上做，用 `session.move` 给出本机的项目目录把它接过来，或用带 `projectPath` 的 `session.fork` 分叉到本机。升级前没有设备信息的会话归第一个使用它的设备。设备标识在登录之后由单独的 `device` 帧给出，登录帧保持各版本都能读的形状。运行和终端合计有上限，默认按“（内存 − 300 MB）÷ 300 MB”取整，至少 1，内存取机器和所在 cgroup 限制中较小的，可用 `PROXY_MAX_RUNS` 指定；在 Linux 上每次开始前另看实际可用内存（`MemAvailable` 加空闲的 swap，与各级 cgroup 的余量及它还允许的 swap 取小），不足 300 MB 就拒绝，CLI 进程的 `oom_score_adj` 设为 500，内存耗尽时先结束它们。运行属于会话所在的设备而不是某条连接：设备断线后运行继续，设备的命令经它固定的本机入口（`devices/<设备>/`，密钥随客户端每次启动更换，断线重连沿用）等待它连回来，离线超过宽限期（默认 5 分钟，`PROXY_GRACE_SECONDS`）才停止。停止或断连不会静默重放；未确认的工具结果标记 unknown。SSH 终止不保证远端子进程全部结束。
 
@@ -48,7 +48,7 @@ Linux 上的代理服务：认证客户端、管理会话、驱动官方 Claude 
 
 - 模块：`main.ts` / `config.ts` 读环境并启动；`server.ts` 是连接与命令的唯一入口；`store.ts` 持久化；`claude.ts`（SDK 运行）、`claude-stream.ts`（原生消息转协议事件）、`native-input.ts`（运行中追加输入）、`native-controls.ts`（账号 / 模型 / 额度）、`native-terminal.ts`、`native-account.ts`、`credentials.ts`（API key 与当前使用的凭据）、`login-expiry.ts`（登录到期提醒）、`native-onboarding.ts` 组成原生适配；`tunnel.ts` 管执行通道与 SSH 配置，`forward-command.ts` 与 `bg-command.ts` 分别是会话里的端口转发与后台服务命令及服务端套接字监听；`auto-mode.ts` 是写给自动审批的会话电脑与项目目录；`removal-check.ts`、`removal-hook.ts` 在发往设备的命令里查官方会问的删除，`approval-countdown.ts` 照官方终端给这类询问限时；`confinement.ts` 用 Landlock 限制服务启动的 Claude Code 与插件命令；`shared-memory.ts` 让同一项目共用一份记忆：组目录、启动设置里的 `autoMemoryDirectory`、加入时只读归并原有记忆（成组规则在 `store.ts`）；`usage.ts` 收集调用统计，每次请求记在它的会话当时所在的电脑名下，会话之后换了电脑也不改；`simulation.ts` 是离线模拟；`errors.ts` 是可回给客户端的错误。
 - `src/landlock-run.py`：在 Landlock 规则集里启动一个程序：列出的路径读写不了，`--open` 放开其中的一部分，`--read-only` 只能读。文件面板的 `sftp-server`、Claude Code 和插件命令都经它运行。
-- `src/files.ts`：文件面板的服务端。一条文件连接（首帧 `files.attach`）交给 ssh2 的 SSH 服务端，SFTP 子系统按环境变量 `CC_DESK_TUNNEL_FILES` 接到容器自己的 `sftp-server`（镜像装 `openssh-sftp-server`），或经设备入口的配置运行 `ssh -s device sftp`。Linux 上先用 `landlock-run.py --probe` 试内核的 Landlock，可用时 `sftp-server` 经这个启动器运行，受保护的路径见[部署与安全边界](../../docs/deployment.md)。连接或通道结束时结束子进程。Windows 开发时用 Git for Windows 带的 `sftp-server`（Windows 自带的那个不能接在管道上）。
+- `src/files.ts`：文件面板的服务端。一条文件连接（首帧 `files.attach`）交给 ssh2 的 SSH 服务端，SFTP 子系统按环境变量 `CC_TUNNEL_FILES` 接到容器自己的 `sftp-server`（镜像装 `openssh-sftp-server`），或经设备入口的配置运行 `ssh -s device sftp`。Linux 上先用 `landlock-run.py --probe` 试内核的 Landlock，可用时 `sftp-server` 经这个启动器运行，受保护的路径见[部署与安全边界](../../docs/deployment.md)。连接或通道结束时结束子进程。Windows 开发时用 Git for Windows 带的 `sftp-server`（Windows 自带的那个不能接在管道上）。
 - `src/server.ts`：认证、请求、连接归属和广播；每类命令一个处理函数，`execute` 只做分发。模拟器在 `src/simulation.ts`。三种场景为聊天、一次 PowerShell 审批、上游错误。PowerShell 仅显示固定 `Get-Location` 和模拟结果，从不创建命令进程。
 - `src/message-queue.ts`：按会话保存排队消息和压缩请求，每轮结束后提交一条。停止、失败或服务重启后暂停，恢复后继续。
 - `src/store.ts`：Node 24 内置 SQLite / WAL，摘要与原始事件分表、每事件事务落盘，不逐 token 重写整份历史。旧 UTF-8 JSON 一次性事务导入、原文件保留作迁移备份；日后备份以 SQLite 和原生 CLI 存储为准。启动恢复未结束轮次，不重放。
@@ -58,7 +58,7 @@ Linux 上的代理服务：认证客户端、管理会话、驱动官方 Claude 
 - 历史快照及历史块在控制连接协商成功后使用标准 `permessage-deflate` 压缩，沿用组件默认压缩级别和小消息阈值，消息间不复用压缩上下文。服务端其他事件和控制响应不压缩；不支持扩展的连接仍可读取同样内容。SSH 执行通道仍关闭压缩。历史分批限制主动排队量，不提供独立 TCP 流的隔离，也不限制实时工具结果的大小。
 - 分片到达的输出只转发、不落盘：运行在内存里攒着当前这一段（`run.open`），一段结束时记为一条事件；会话元数据在内存里留一份，记一条事件不再读回并校验它。此前逐片落盘的旧库在启动时合并一次（`store.ts` 的 `mergeFragments`），合并前用 `VACUUM INTO` 把整库复制到 `backups/history-<时间>/`，同目录写入 `README.txt`。
 - `session.fork` 用 SDK 的 `forkSession` 复制原生会话并复制事件记录，可截到某条用户消息之前。分叉的原生记录在源会话的 Linux 目录里，会话元数据的 `nativeRoot` 指向它。带截取点的分叉分两步：先截到该消息，再截到它的前一条，中间副本随即删除；该消息之前没有内容时新会话不带原生上下文。
-- 同时允许多会话，单会话只有一个运行。审批 / 取消可由同一服务下的其他已认证连接操作，终端的按键输入只属于正在显示它的 ccdt 连接；其他连接和定时任务经 `terminal.send` 整条送入消息，只在终端停在空的输入框时写入。断线的在途模拟工具标记未执行；真实执行的“结果未知”语义由 P2 定义，不能套用模拟结论。
+- 同时允许多会话，单会话只有一个运行。审批 / 取消可由同一服务下的其他已认证连接操作，终端的按键输入只属于正在显示它的 cctun 连接；其他连接和定时任务经 `terminal.send` 整条送入消息，只在终端停在空的输入框时写入。断线的在途模拟工具标记未执行；真实执行的“结果未知”语义由 P2 定义，不能套用模拟结论。
 - 15 秒 ping，下一次仍未收到 pong 则终止连接。桌面设备最后一条连接明确离开时，立即终止该设备的运行；浏览器连接关闭不终止服务端会话的模型运行。删除原生会话及代理展示记录，不碰 Windows 项目目录。
 - 保存内容损坏会明确启动失败，不自动覆盖历史；Docker 部署提供停服一致性备份与覆盖前自动另存的还原，可用于迁移服务器。Claude 登录凭据在数据目录的原生 HOME 里，重建容器后保持。
 

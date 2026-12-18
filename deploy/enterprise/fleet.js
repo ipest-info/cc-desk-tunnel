@@ -113,7 +113,7 @@ function render() {
     const note = element('div', '');
     note.append(element('span', label, 'badge ' + style));
     if (m) {
-      const source = m.format === 'ccdt-node-v1' ? '文件采样' : '采样';
+      const source = m.format === 'cctun-node-v1' ? '文件采样' : '采样';
       const time = element('small', `${source} · ${elapsed(m.at)}`);
       time.title = new Date(m.at).toLocaleString('zh-CN');
       note.append(time);

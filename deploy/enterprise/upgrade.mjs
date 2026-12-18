@@ -39,7 +39,7 @@ export function rollout(root, backup, run = docker) {
     if (!container) continue;
     const image = run(['inspect', '--format', '{{.Image}}', container]);
     if (!/^sha256:[a-f0-9]{64}$/.test(image)) throw new Error('旧镜像不可用。');
-    if (image === run(['image', 'inspect', '--format', '{{.Id}}', 'cc-desk-tunnel:enterprise']))
+    if (image === run(['image', 'inspect', '--format', '{{.Id}}', 'cc-tunnel:enterprise']))
       continue;
     changed.push({ id, image });
     writeFileSync(log + '.tmp', JSON.stringify(changed), { mode: 0o600, flush: true });

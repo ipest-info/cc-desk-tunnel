@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   ShieldOff,
 } from 'lucide-react';
-import type { PermissionMode } from '@cc-desk-tunnel/protocol';
+import type { PermissionMode } from '@cc-tunnel/protocol';
 import { usePrefs } from './prefs.ts';
 import { useT } from './i18n.ts';
 import { modeDetail, modeName } from './modes.ts';

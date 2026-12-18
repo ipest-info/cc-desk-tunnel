@@ -29,8 +29,8 @@ function run(base, args, input = noTerminal) {
   }).then((code) => ({ code, said, printed }));
 }
 
-test('ccdt forward adds and turns on only with a person at the terminal; removing and turning off ask nothing', async (t_) => {
-  const base = mkdtempSync(join(tmpdir(), 'ccdt-forward-'));
+test('cctun forward adds and turns on only with a person at the terminal; removing and turning off ask nothing', async (t_) => {
+  const base = mkdtempSync(join(tmpdir(), 'cctun-forward-'));
   t_.after(() => rmSync(base, { recursive: true, force: true }));
   // Without a terminal, as Claude over ssh, it is refused and nothing is kept.
   await assert.rejects(run(base, ['add', '8080', '127.0.0.1:3000', 'web']), {

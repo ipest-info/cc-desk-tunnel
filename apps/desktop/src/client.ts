@@ -4,8 +4,8 @@ import {
   isFragment,
   PROTOCOL_VERSION,
   serverMessageSchema,
-} from '@cc-desk-tunnel/protocol';
-import type { EventPayload, HistoryPage, SessionNotice } from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
+import type { EventPayload, HistoryPage, SessionNotice } from '@cc-tunnel/protocol';
 import { HistoryCache } from './historyCache.ts';
 import { say, t } from './i18n.ts';
 import type { Range } from './historyCache.ts';
@@ -26,7 +26,7 @@ import type {
   ServiceUpdate,
   Session,
   SessionEvent,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 
 type Response = Extract<ServerMessage, { type: 'response' }>;
 // What a page from the service holds whole: every event of the session in (after, through].

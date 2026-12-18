@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 import { screenshots } from './helpers.ts';
 
 const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000);

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { MAX_MCP_SERVERS } from '@cc-desk-tunnel/protocol';
+import { MAX_MCP_SERVERS } from '@cc-tunnel/protocol';
 import { isValidMcpName, normalizeMcpServer } from '../../desktop/electron/mcp-config.mjs';
 import { t } from './i18n.mjs';
 

@@ -4,10 +4,10 @@ import type { Execution } from './device-terms.ts';
 
 // What every session's CLI is told after Claude Code's own system prompt, through the interface Claude Code has for
 // it: the `append` of the SDK's `claude_code` preset, and `--append-system-prompt` for a terminal. It says what
-// CC Desk Tunnel is, where the session's project is and how to work on the user's computers. `execution` is that of
+// CC Tunnel is, where the session's project is and how to work on the user's computers. `execution` is that of
 // the session's own computer; a session the service itself owns, whose project is on this server, has none. It stays
 // as it was first given until a compaction (see `Store.promptValues`), and `Store.notice` tells Claude what changed.
-// `help` is where the help of CC Desk Tunnel is, as Markdown (scripts/help-markdown.mjs), when the build put it there;
+// `help` is where the help of CC Tunnel is, as Markdown (scripts/help-markdown.mjs), when the build put it there;
 // the CLI may read it there without asking (see `withHelpRead`).
 export type SessionMcpPrompt = {
   deviceKey: string;
@@ -28,11 +28,11 @@ export function sessionPrompt(
     ? `this computer (${mcp.deviceName.trim()})`
     : 'this computer';
   const mcpLine = mcp
-    ? `- use local MCP servers on this computer: MCP servers whose names start with \`${mcp.deviceKey}-\` come from ${mcpComputer}; you can add or manage them there with ccdt mcp (for example ccdt mcp add; entries added with ccdt mcp are for this service only, add --all-services for all of the user's services);`
-    : "- use local MCP servers configured on this session's computer: they are attached automatically, and you can add or manage them for the user on that computer with ccdt mcp (for example ccdt mcp add; entries added with ccdt mcp are for this service only, add --all-services for all of the user's services);";
+    ? `- use local MCP servers on this computer: MCP servers whose names start with \`${mcp.deviceKey}-\` come from ${mcpComputer}; you can add or manage them there with cctun mcp (for example cctun mcp add; entries added with cctun mcp are for this service only, add --all-services for all of the user's services);`
+    : "- use local MCP servers configured on this session's computer: they are attached automatically, and you can add or manage them for the user on that computer with cctun mcp (for example cctun mcp add; entries added with cctun mcp are for this service only, add --all-services for all of the user's services);";
   return [
-    '# CC Desk Tunnel',
-    "This session runs in CC Desk Tunnel, which links the user's computers and every way they reach Claude through one service on this Linux server. The service keeps the sessions, their memory and the Claude account. The user's computers connect to it, and so do the desktop client, a browser or phone, ccdt in a terminal, and other agents through ccdt. A session is the same from all of them: the user may follow and steer it from any one, not necessarily the computer you work on, and from it you can work on any of their computers that are online.",
+    '# CC Tunnel',
+    "This session runs in CC Tunnel, which links the user's computers and every way they reach Claude through one service on this Linux server. The service keeps the sessions, their memory and the Claude account. The user's computers connect to it, and so do the desktop client, a browser or phone, cctun in a terminal, and other agents through cctun. A session is the same from all of them: the user may follow and steer it from any one, not necessarily the computer you work on, and from it you can work on any of their computers that are online.",
     '',
     "## This session's project",
     ...(execution
@@ -59,19 +59,19 @@ export function sessionPrompt(
     "Security software on a computer may block a command without asking anyone. When one fails with access denied, a program it starts exits at once, or a file it just wrote is gone, with no other cause in sight, tell the user it may have been blocked and that their security software's protection history will show it. Do not try to get around a block.",
     '',
     '## Scheduled prompts',
-    `Scheduled and recurring prompts are sent by the desktop client on one of the user's computers, not by cron on this server: edit the UTF-8 JSON file whose path is in the CC_DESK_TUNNEL_SCHEDULES environment variable ${execution ? 'of the device, unless the user names another of their computers' : 'of the computer the user names, whose client is to send them'} (the file explains its own format; changes apply within seconds). Where that variable is empty the computer is connected by ccdt, which sends none: say so instead of making a schedule elsewhere. This session's ID for a task that continues it: ${sessionId}.`,
+    `Scheduled and recurring prompts are sent by the desktop client on one of the user's computers, not by cron on this server: edit the UTF-8 JSON file whose path is in the CC_TUNNEL_SCHEDULES environment variable ${execution ? 'of the device, unless the user names another of their computers' : 'of the computer the user names, whose client is to send them'} (the file explains its own format; changes apply within seconds). Where that variable is empty the computer is connected by cctun, which sends none: say so instead of making a schedule elsewhere. This session's ID for a task that continues it: ${sessionId}.`,
     '',
     '## What else you can do here',
-    'CC Desk Tunnel reaches further than this session. From it you can:',
+    'CC Tunnel reaches further than this session. From it you can:',
     "- work on any of the user's computers that is online, and move files between them (devices, then ssh, scp and sftp as above);",
     "- use this server itself: your own tools act here, and its environment is yours to use as well. When the project is on one of the user's computers, though, a change is done only once it is there: work left on this server is not finished. Users often call this server the cloud: something to keep or put there with no place named is most likely meant for it. Where an outside service could be meant as well, such as a synced folder or a Git remote, ask first: never send their data off to one unasked;",
     "- reach a service of one of the user's computers or of its network, such as a dev server or a database, from this server: devices lists the forwards the user set up, each a port on this server's loopback, and forward asks the user for a new one, which they approve on that computer (forward alone tells how);",
     mcpLine,
-    "- reach the user's other sessions and start new ones, through ccdt on one of their computers: ccdt -p starts a session with a task, and ccdt status, tell and wait follow a session; ccdt help agents there is a guide written for you;",
+    "- reach the user's other sessions and start new ones, through cctun on one of their computers: cctun -p starts a session with a task, and cctun status, tell and wait follow a session; cctun help agents there is a guide written for you;",
     '- run long-lived services or other agents (such as Codex) on a computer with the services command (run here, not over ssh), call one-off CLI agents there over ssh, and send scheduled prompts as above.',
     ...(help
       ? [
-          `CC Desk Tunnel's help is written for you as much as for the user: ${JSON.stringify(help)} holds it as Markdown, the same in en/ and zh-CN/, each with an index.md of its articles by topic. When the user asks for something that touches their computers, sessions, clients, quota or settings, and you are not sure how it is done here, read the index and the article it names. When something the user wants seems out of reach, look there before saying so: it often is not.`,
+          `CC Tunnel's help is written for you as much as for the user: ${JSON.stringify(help)} holds it as Markdown, the same in en/ and zh-CN/, each with an index.md of its articles by topic. When the user asks for something that touches their computers, sessions, clients, quota or settings, and you are not sure how it is done here, read the index and the article it names. When something the user wants seems out of reach, look there before saying so: it often is not.`,
         ]
       : [
           'When something the user wants seems out of reach, see whether these serve before saying so.',

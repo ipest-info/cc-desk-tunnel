@@ -3,8 +3,8 @@ import type { Page, WebSocketRoute } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 import { screenshots } from './helpers.ts';
 
 const webScreenshots = resolve(screenshots, 'web');
@@ -766,9 +766,7 @@ test('reverse proxy help stays folded, copies verified TLS configuration, and ne
   await expect(page.getByLabel('上游 HTTPS 地址', { exact: false })).toHaveValue(
     'https://192.0.2.42:8787',
   );
-  await expect(page.getByLabel('上游证书校验名', { exact: false })).toHaveValue(
-    'cc-desk-tunnel.local',
-  );
+  await expect(page.getByLabel('上游证书校验名', { exact: false })).toHaveValue('cc-tunnel.local');
   await expect(page.getByLabel('反代配置', { exact: true })).toContainText('proxy_ssl_verify on;');
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { INSTRUCTIONS_LIMIT } from '@cc-desk-tunnel/protocol';
+import { INSTRUCTIONS_LIMIT } from '@cc-tunnel/protocol';
 import { readInstructions, writeInstructions } from '../src/native-instructions.ts';
 
 test('global instructions are written over the version that was read, and emptied away', (t) => {

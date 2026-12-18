@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { ClaudeVersions, NativeSettings } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { ClaudeVersions, NativeSettings } from '@cc-tunnel/protocol';
 
 const cliValues = (): NativeSettings => ({
   autoCompactEnabled: null,

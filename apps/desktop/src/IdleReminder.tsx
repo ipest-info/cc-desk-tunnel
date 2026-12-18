@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Hourglass, X } from 'lucide-react';
-import type { IdleCompaction, SessionEvent } from '@cc-desk-tunnel/protocol';
+import type { IdleCompaction, SessionEvent } from '@cc-tunnel/protocol';
 import { idleReminder } from './idle.ts';
 import { useT } from './i18n.ts';
 import type { T } from './i18n.ts';

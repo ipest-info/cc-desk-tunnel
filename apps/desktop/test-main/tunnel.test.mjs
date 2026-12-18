@@ -12,7 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { WebSocket, WebSocketServer } from 'ws';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { openProxyBridge } from '../electron/proxy-bridge.mjs';
 import { findGitBash } from '../electron/git-bash.mjs';
 
@@ -23,7 +23,7 @@ const execute = promisify(execFile);
 const vendor = resolve('apps/desktop/vendor');
 const available =
   process.platform === 'win32' &&
-  (await access(join(vendor, 'openssh/ccdt-sshd.exe')).then(
+  (await access(join(vendor, 'openssh/cctun-sshd.exe')).then(
     () => true,
     () => false,
   ));
@@ -161,7 +161,7 @@ async function device(
     {
       openssh: join(vendor, 'openssh'),
       powershell: 'pwsh.exe',
-      environment: { CC_DESK_TUNNEL_SCHEDULES: schedules },
+      environment: { CC_TUNNEL_SCHEDULES: schedules },
       ...binaries,
     },
     () => (closedByBridge = true),
@@ -202,7 +202,7 @@ async function device(
   };
 }
 const ps = (script) =>
-  `"%CC_DESK_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(
+  `"%CC_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(
     `$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);${script}`,
     'utf16le',
   ).toString('base64')}`;
@@ -298,9 +298,7 @@ test('commands reach the device over the service address alone', windows(), asyn
   );
   // What the client gave the SSH service for its commands to read is there for each of them.
   assert.equal(
-    (await ssh(svc, connectionId, ps('Write-Output $env:CC_DESK_TUNNEL_SCHEDULES')))
-      .toString()
-      .trim(),
+    (await ssh(svc, connectionId, ps('Write-Output $env:CC_TUNNEL_SCHEDULES'))).toString().trim(),
     schedules,
   );
   // All of them went over the one carrier, which stays, and none is left on it once it has finished.
@@ -350,7 +348,7 @@ test(
       svc,
       connectionId,
       'device-bash',
-      'printf "%s|" "通道 bash" "$CC_DESK_TUNNEL_SCHEDULES"\ncmd //c echo 中文 cmd\nexit 4\n',
+      'printf "%s|" "通道 bash" "$CC_TUNNEL_SCHEDULES"\ncmd //c echo 中文 cmd\nexit 4\n',
     );
     assert.equal(result.code, 4);
     assert.equal(result.stdout, `通道 bash|${schedules}|中文 cmd\r\n`);
@@ -639,7 +637,7 @@ test(
   async (t) => {
     const svc = await service();
     t.after(() => svc.close());
-    // What the bridge tells of its channel, for ccdt of the computer to leave the commands to it.
+    // What the bridge tells of its channel, for cctun of the computer to leave the commands to it.
     const carrying = [];
     const dev = await device(svc, { binaries: { carrying: (on) => carrying.push(on) } });
     t.after(() => dev.close());
@@ -747,7 +745,7 @@ test(
   },
 );
 
-// `ccdt online` carries the computer's commands; a window of ccdt then signs in without a channel of its own.
+// `cctun online` carries the computer's commands; a window of cctun then signs in without a channel of its own.
 test(
   'a connection without an execution channel runs its computer’s sessions by another connection’s',
   windows(),

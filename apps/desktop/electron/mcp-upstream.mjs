@@ -986,7 +986,7 @@ export class McpUpstream {
           ? { mode: 'legacy' }
           : { mode: 'auto', probe: { timeoutMs: this.#probeTimeoutMs } };
       client = new Client(
-        { name: 'cc-desk-tunnel-hub', version: '1.0.0' },
+        { name: 'cc-tunnel-hub', version: '1.0.0' },
         {
           capabilities: { roots: { listChanged: true } },
           versionNegotiation,

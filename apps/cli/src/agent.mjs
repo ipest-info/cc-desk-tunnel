@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { terminalStatuses } from '@cc-desk-tunnel/protocol';
+import { terminalStatuses } from '@cc-tunnel/protocol';
 import { t, wordsOf } from './i18n.mjs';
 
-// What ccdt does for programs and other agents rather than for a person at a terminal: a message sent to a session
+// What cctun does for programs and other agents rather than for a person at a terminal: a message sent to a session
 // and its run followed until it stops for someone. Everything goes through the service's own conversation, as the
 // desktop client's does: the session, its approvals and its history are the same ones every window shows.
 
@@ -142,7 +142,7 @@ function described(approval, tools) {
   };
 }
 
-// Until the terminal of ccdt a session is open in took up what was typed into it at rest, so that a wait begun then
+// Until the terminal of cctun a session is open in took up what was typed into it at rest, so that a wait begun then
 // follows that turn and not the one before; or a while has passed. Its CLI records the turn only as it ends.
 export function takenUp(service, sessionId, ms = 10000) {
   return new Promise((resolve) => {
@@ -254,7 +254,7 @@ export class Follow {
       return { state: 'completed' };
     if (!status) return undefined;
     if (terminalStatuses.has(status.status)) return { state: status.status };
-    // A terminal of ccdt: Claude has said what it had to, or the terminal waits for a choice made there.
+    // A terminal of cctun: Claude has said what it had to, or the terminal waits for a choice made there.
     if (status.surface === 'terminal')
       return status.activity === 'idle'
         ? { state: 'completed' }

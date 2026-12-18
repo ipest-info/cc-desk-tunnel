@@ -1,4 +1,4 @@
-import { toolPictures, type ToolPicture } from '@cc-desk-tunnel/protocol';
+import { toolPictures, type ToolPicture } from '@cc-tunnel/protocol';
 import type { T } from './i18n.ts';
 export { toolPictures, type ToolPicture };
 export const pictureUrl = (picture: ToolPicture) => `data:${picture.type};base64,${picture.data}`;

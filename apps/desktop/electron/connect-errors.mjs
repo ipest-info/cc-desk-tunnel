@@ -115,14 +115,14 @@ export function channelFailure(seconds, error, target, proxy) {
 // The component host ended while the connection was wanted. `output` is what it and its components printed,
 // `early` whether this was while the connection was being set up.
 export function componentFailure(output, early) {
-  const refused = /cc-desk-tunnel: cannot start (\S+) error (\d+)/.exec(output);
+  const refused = /cc-tunnel: cannot start (\S+) error (\d+)/.exec(output);
   if (refused) {
     const [, name, code] = refused;
     return blocked.has(code)
       ? phrase('desktop:component.blocked', { name, code, hint: securityHint })
       : phrase('desktop:component.cannotStart', { name, code });
   }
-  const exited = /cc-desk-tunnel: (\S+) exited (\d+)/.exec(output);
+  const exited = /cc-tunnel: (\S+) exited (\d+)/.exec(output);
   const name = exited?.[1] ?? '';
   // Otherwise the last line it printed is what is known of why.
   const said = lastLine(output);
@@ -144,7 +144,7 @@ export const lastLine = (output) =>
   String(output ?? '')
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('cc-desk-tunnel:'))
+    .filter((line) => line && !line.startsWith('cc-tunnel:'))
     .at(-1)
     ?.slice(0, 300) ?? '';
 

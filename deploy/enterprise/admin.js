@@ -532,15 +532,15 @@ function draw() {
         ? '停用员工账号会停止对应工作空间并轮换凭据。离职时还需撤销网关和企业授权。'
         : tab === 'servers'
           ? '同步镜像通过 SSH 传输，可能需要几分钟。移除记录不会删除远端数据。'
-          : '服务健康仅代表 CCDT 实例运行正常。请在员工端验证账号与模型可用性。';
+          : '服务健康仅代表 CCTUN 实例运行正常。请在员工端验证账号与模型可用性。';
 }
 function handoff({ id, host, mode, browserProxy }) {
   const steps = [
-    `${data.demo ? '【演示示例，无法实际连接】\n' : ''}CCDT 工作空间 · ${id}`,
+    `${data.demo ? '【演示示例，无法实际连接】\n' : ''}CCTUN 工作空间 · ${id}`,
     `wss://${host}/ws`,
     `https://${host}/`,
     '',
-    '1. 在 CCDT 桌面端使用上方地址和单独收到的连接凭据，进入「设置 → 账号与额度」。',
+    '1. 在 CCTUN 桌面端使用上方地址和单独收到的连接凭据，进入「设置 → 账号与额度」。',
   ];
   if (mode === 'terminal') {
     steps.push(
@@ -1014,8 +1014,8 @@ function signIn() {
   $('#login-title').textContent = entry === 'login' ? '登录工作空间' : labels[entry];
   $('#login-note').textContent =
     entry === 'login'
-      ? '使用你的 CCDT 后台账号。请勿输入 Claude 账号密码。'
-      : '设置独立的 CCDT 后台密码，至少 12 个字符。';
+      ? '使用你的 CCTUN 后台账号。请勿输入 Claude 账号密码。'
+      : '设置独立的 CCTUN 后台密码，至少 12 个字符。';
   $('#username').readOnly = activating;
   $('#username').value = activating ? params.get('name') || '' : '';
   $('#password').autocomplete = entry === 'login' ? 'current-password' : 'new-password';

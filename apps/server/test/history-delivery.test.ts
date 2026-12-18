@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import type { ServerMessage } from '@cc-desk-tunnel/protocol';
+import type { ServerMessage } from '@cc-tunnel/protocol';
 import { HistoryDelivery } from '../src/history-delivery.ts';
 
 test('history bounds the in-flight window and preserves escaped text and Unicode exactly', async () => {

@@ -316,30 +316,30 @@ async function callHubLocally(t, hub, serverName, toolName, toolArgs = {}) {
 
 test('ipcEndpointOf matches desktop pipe naming on Windows and keeps POSIX sockets inside base with private fallback', () => {
   const expectedWinHash = createHash('sha256')
-    .update('c:\\users\\demo\\appdata\\roaming\\cc desk tunnel')
+    .update('c:\\users\\demo\\appdata\\roaming\\cc tunnel')
     .digest('hex')
     .slice(0, 16);
-  const winA = ipcEndpointOf('C:\\Users\\Demo\\AppData\\Roaming\\CC Desk Tunnel', {
+  const winA = ipcEndpointOf('C:\\Users\\Demo\\AppData\\Roaming\\CC Tunnel', {
     platform: 'win32',
   });
-  const winB = ipcEndpointOf('c:\\users\\demo\\appdata\\roaming\\cc desk tunnel\\', {
+  const winB = ipcEndpointOf('c:\\users\\demo\\appdata\\roaming\\cc tunnel\\', {
     platform: 'win32',
   });
-  const winC = ipcEndpointOf('C:/Users/Demo/AppData/Roaming/CC Desk Tunnel', {
+  const winC = ipcEndpointOf('C:/Users/Demo/AppData/Roaming/CC Tunnel', {
     platform: 'win32',
   });
   assert.equal(winA.kind, 'pipe');
-  assert.equal(winA.endpoint, `\\\\.\\pipe\\cc-desk-tunnel-mcp-${expectedWinHash}`);
+  assert.equal(winA.endpoint, `\\\\.\\pipe\\cc-tunnel-mcp-${expectedWinHash}`);
   assert.equal(winA.endpoint, winB.endpoint, 'Windows pipe hash must be case-insensitive');
   assert.equal(winA.endpoint, winC.endpoint, 'Windows pipe hash must normalize slashes');
 
-  const posixShort = ipcEndpointOf('/tmp/ccdt-short/', { platform: 'linux', tmpDir: '/tmp' });
+  const posixShort = ipcEndpointOf('/tmp/cctun-short/', { platform: 'linux', tmpDir: '/tmp' });
   assert.equal(posixShort.kind, 'uds');
   assert.equal(posixShort.privateDir, false);
-  assert.equal(posixShort.dir, '/tmp/ccdt-short');
-  assert.equal(posixShort.endpoint, '/tmp/ccdt-short/mcp-hub.sock');
+  assert.equal(posixShort.dir, '/tmp/cctun-short');
+  assert.equal(posixShort.endpoint, '/tmp/cctun-short/mcp-hub.sock');
 
-  const deepBase = '/home/developer/' + 'very-long-segment/'.repeat(8) + 'cc-desk-tunnel';
+  const deepBase = '/home/developer/' + 'very-long-segment/'.repeat(8) + 'cc-tunnel';
   const posixLong = ipcEndpointOf(deepBase, {
     platform: 'linux',
     tmpDir: '/var/tmp',
@@ -347,8 +347,8 @@ test('ipcEndpointOf matches desktop pipe naming on Windows and keeps POSIX socke
   });
   assert.equal(posixLong.kind, 'uds');
   assert.equal(posixLong.privateDir, true);
-  assert.equal(posixLong.dir, '/var/tmp/cc-desk-tunnel-mcp-1001');
-  assert.match(posixLong.endpoint, /^\/var\/tmp\/cc-desk-tunnel-mcp-1001\/[a-f0-9]{16}\.sock$/);
+  assert.equal(posixLong.dir, '/var/tmp/cc-tunnel-mcp-1001');
+  assert.match(posixLong.endpoint, /^\/var\/tmp\/cc-tunnel-mcp-1001\/[a-f0-9]{16}\.sock$/);
 });
 
 test('a socket made anew at a path is not taken for the one removed there, also where it is given the same file number', async (t) => {
@@ -434,14 +434,14 @@ test('multiple desktop connection processes share one MCP upstream, isolate inte
   const envResult = JSON.parse((await proc2.call('shared', 'echo_env')).content[0].text);
   assert.equal(envResult.testSecret, 'top-secret-token-999');
 
-  const internalProbe = await proc2.rawHttp('/_ccdt/hub/state?after=0', 'GET');
+  const internalProbe = await proc2.rawHttp('/_cctun/hub/state?after=0', 'GET');
   assert.equal(
     internalProbe.status,
     401,
     'forwarded tunnel stream must not access authenticated internal state',
   );
 
-  // Simulate `ccdt online` (holder) releasing cleanly after Desktop (borrower) took over the channel:
+  // Simulate `cctun online` (holder) releasing cleanly after Desktop (borrower) took over the channel:
   // the old upstream exits cleanly before Desktop promotes to holder, so there is never a duplicate.
   await proc1.release();
   await waitUntil(() => !isPidAlive(upstreamPid1), 'old upstream exit after holder release');
@@ -525,7 +525,7 @@ test('three processes starting concurrently elect one holder, share one upstream
     args: [fixtureServerPath, '--tag', 'race', '--pid-file', pidFile],
   });
 
-  // Launch three separate processes simultaneously (e.g. Desktop S1 + Desktop S2 + ccdt online).
+  // Launch three separate processes simultaneously (e.g. Desktop S1 + Desktop S2 + cctun online).
   const workers = await Promise.all([
     spawnWorker(t, base, { eager: true }),
     spawnWorker(t, base, { eager: true }),
@@ -609,14 +609,14 @@ test('borrower subscribe tracks holder config edits, supports reload(), and aggr
     args: [fixtureServerPath, '--tag', 'sync', '--pid-file', pidFile],
   });
 
-  // Process 1 starts on-demand (`eager: false`, like a short-lived `ccdt` command): upstream stays idle.
+  // Process 1 starts on-demand (`eager: false`, like a short-lived `cctun` command): upstream stays idle.
   const onDemandHolder = await spawnWorker(t, base, { eager: false, borrowerGraceMs: 250 });
   await waitUntil(async () => (await onDemandHolder.state()).role === 'holder', 'holder bound');
   await delay(250);
   assert.equal((await onDemandHolder.state()).offer[0]?.state, 'idle');
   assert.equal(readPids(pidFile).length, 0, 'on-demand holder must not spawn upstream while idle');
 
-  // Process 2 joins as a resident eager borrower (like Desktop or `ccdt online`): holder upgrades to eager.
+  // Process 2 joins as a resident eager borrower (like Desktop or `cctun online`): holder upgrades to eager.
   const eagerBorrower = await spawnWorker(t, base, { eager: true });
   await waitUntil(async () => {
     const s = await eagerBorrower.state();
@@ -629,7 +629,7 @@ test('borrower subscribe tracks holder config edits, supports reload(), and aggr
   await delay(100);
   await eagerBorrower.setEager(true);
 
-  // External config edit (same path as `ccdt mcp disable synced`): borrower's `subscribe` receives it.
+  // External config edit (same path as `cctun mcp disable synced`): borrower's `subscribe` receives it.
   const changeStart = eagerBorrower.changes.length;
   setMcpServerEnabled(base, 'synced', false);
   await waitUntil(
@@ -770,7 +770,7 @@ test('impostor holding the shared pipe without the secret key is rejected and re
       respond: (req, res) => {
         // Even if an attacker reflects the borrower's HMAC header verbatim, directional domain
         // separation (`borrower:<nonce>` vs `holder:<nonce>`) must reject the spoofed proof.
-        const reflected = String(req.headers['x-ccdt-hub-auth'] ?? '');
+        const reflected = String(req.headers['x-cctun-hub-auth'] ?? '');
         const body = JSON.stringify({
           v: SHARED_HUB_VERSION,
           rev: 1,
@@ -1026,7 +1026,7 @@ test('shared session MCP registrations are removed on explicit close and on borr
   const result = await borrower.call(route, 'count', {}, service);
   assert.equal(JSON.parse(result.content[0].text).count, 1);
   assert.equal((await borrower.rawHttp(`/mcp/${route}`)).status, 404);
-  assert.equal((await borrower.rawHttp(`/_ccdt/hub/session-mcp`, 'POST', service)).status, 401);
+  assert.equal((await borrower.rawHttp(`/_cctun/hub/session-mcp`, 'POST', service)).status, 401);
   for (const worker of [holder, borrower]) {
     const state = await worker.state(service);
     assert.deepEqual(state.offer, []);

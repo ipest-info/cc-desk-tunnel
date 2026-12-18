@@ -34,8 +34,8 @@ import {
   ShieldAlert,
   Timer,
 } from 'lucide-react';
-import { isWindowsPath } from '@cc-desk-tunnel/protocol';
-import type { PlanMode, Session, SessionEvent } from '@cc-desk-tunnel/protocol';
+import { isWindowsPath } from '@cc-tunnel/protocol';
+import type { PlanMode, Session, SessionEvent } from '@cc-tunnel/protocol';
 import { localeOf, type T, useT } from './i18n.ts';
 import { fileName, pieces } from './attachments.ts';
 import { describe, duration, summarize } from './activity.ts';
@@ -661,7 +661,7 @@ function Message({
     <article className={`message ${item.kind}${latest ? ' latest' : ''}${joined ? ' joined' : ''}`}>
       {!user && !native && (
         <div className="message-label">
-          CC Desk Tunnel
+          CC Tunnel
           <span>{t('session:simulated')}</span>
           {stamp}
           <CopyButton text={item.text} />

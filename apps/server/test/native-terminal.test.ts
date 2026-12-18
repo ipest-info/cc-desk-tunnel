@@ -13,7 +13,7 @@ import { SessionStore } from '../src/store.ts';
 import { NativeLogin, parseAccountStatus } from '../src/native-account.ts';
 import { loginExpiryWarnings } from '../src/login-expiry.ts';
 import type { TerminalSpawner } from '../src/native-terminal.ts';
-import type { Session, TerminalActivity } from '@cc-desk-tunnel/protocol';
+import type { Session, TerminalActivity } from '@cc-tunnel/protocol';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -296,7 +296,7 @@ test("a terminal's CLI finds the session's ssh before the service's", () => {
 });
 
 test('terminal provider environment stays inside the child process and does not mutate the proxy', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-env-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-env-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const settingsPath = join(directory, 'provider.json');
   writeFileSync(
@@ -313,7 +313,7 @@ test('terminal provider environment stays inside the child process and does not 
 });
 
 test('a signed-in account skips the first-run wizard; a signed-out one keeps it', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-onboarding-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-onboarding-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const statePath = join(directory, '.claude.json');
   writeFileSync(
@@ -337,7 +337,7 @@ test('a signed-in account skips the first-run wizard; a signed-out one keeps it'
 });
 
 test('a setup token skips onboarding without stored browser credentials', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-onboarding-token-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-onboarding-token-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const statePath = join(directory, '.claude.json');
   writeFileSync(statePath, JSON.stringify({ userID: 'kept' }));
@@ -457,7 +457,7 @@ test('a sign-in about to end is told in the conversation once a day, from ten da
 // A long terminal fills the page of history a client opens the session with, leaving out what a chat run said of
 // the native session before it; the terminal says it again as it ends, or compacting would not be offered.
 test('a terminal that ends says the native session is on record, in the page a client opens the session with', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-context-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-context-'));
   const store = new SessionStore(directory);
   t.after(() => {
     store.close();
@@ -536,7 +536,7 @@ test("a name given with /rename in the terminal is the session's from then on, a
   assert.equal(renamedInCli({ title: '新会话' }, undefined), undefined);
 
   // The session keeps it: the title is automatic no more, so the CLI's own title does not take its place.
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-renamed-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-renamed-'));
   const store = new SessionStore(directory);
   try {
     const session = store.create(

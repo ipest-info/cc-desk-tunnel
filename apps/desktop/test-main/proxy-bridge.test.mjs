@@ -166,7 +166,7 @@ test('proxy-bridge routes TUNNEL_TARGETS.mcp independently of user forwards and 
   const { setTimeout: delay } = await import('node:timers/promises');
   const { fileURLToPath } = await import('node:url');
   const { WebSocketServer, createWebSocketStream } = await import('ws');
-  const { PROTOCOL_VERSION, TUNNEL_TARGETS } = await import('@cc-desk-tunnel/protocol');
+  const { PROTOCOL_VERSION, TUNNEL_TARGETS } = await import('@cc-tunnel/protocol');
   const { defaultCertificate } = await import('../../server/test/fixtures/web-certificates.ts');
   const { saveMcpServer, setMcpServerEnabled } = await import('../electron/mcp-config.mjs');
   const { acquireMcpHub } = await import('../electron/mcp-hub.mjs');
@@ -567,7 +567,7 @@ test('the bridge reports the Git remotes of its computer’s projects, credentia
   const { join } = await import('node:path');
   const { setTimeout: delay } = await import('node:timers/promises');
   const { WebSocketServer } = await import('ws');
-  const { PROTOCOL_VERSION } = await import('@cc-desk-tunnel/protocol');
+  const { PROTOCOL_VERSION } = await import('@cc-tunnel/protocol');
   const { defaultCertificate } = await import('../../server/test/fixtures/web-certificates.ts');
   const root = mkdtempSync(join(tmpdir(), 'bridge-remotes-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

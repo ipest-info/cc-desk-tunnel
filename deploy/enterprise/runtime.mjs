@@ -108,11 +108,11 @@ export function compose(root, row) {
   const directory = join(root, id);
   const noProxy = 'localhost,127.0.0.1,::1';
   return {
-    name: `ccdt-${createHash('sha256').update(root).digest('hex').slice(0, 10)}-${id}`,
+    name: `cctun-${createHash('sha256').update(root).digest('hex').slice(0, 10)}-${id}`,
     networks: { private: { internal: true }, uplink: {} },
     services: {
       relay: {
-        image: 'cc-desk-tunnel:enterprise',
+        image: 'cc-tunnel:enterprise',
         pull_policy: 'never',
         restart: 'unless-stopped',
         entrypoint: ['/opt/runtime/node/bin/node', '/app/deploy/enterprise/relay.mjs'],
@@ -124,14 +124,14 @@ export function compose(root, row) {
         environment: { UPSTREAM: row.proxy, PROXY_REVISION: row.proxyAuth },
         volumes: [
           `${directory}/relay-auth.json:/run/secrets/proxy.json:ro,Z`,
-          ...(row.httpsPort ? [`${directory}/gateway:/run/ccdt:Z`] : []),
+          ...(row.httpsPort ? [`${directory}/gateway:/run/cctun:Z`] : []),
         ],
         ...(row.httpsPort ? {} : { ports: [`127.0.0.1:${port}:8787`] }),
       },
       proxy: {
         depends_on: ['relay'],
         networks: ['private'],
-        image: 'cc-desk-tunnel:enterprise',
+        image: 'cc-tunnel:enterprise',
         pull_policy: 'never',
         restart: 'unless-stopped',
         stop_grace_period: '30s',

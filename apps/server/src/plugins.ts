@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, watch } from 'node:fs
 import type { FSWatcher } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { phrase } from '@cc-desk-tunnel/i18n';
-import type { Phrase, Words } from '@cc-desk-tunnel/i18n';
-import { pluginIdSchema, pluginOptionSchema } from '@cc-desk-tunnel/protocol';
-import type { Plugin, PluginOption, PluginRun, PluginValue } from '@cc-desk-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
+import type { Phrase, Words } from '@cc-tunnel/i18n';
+import { pluginIdSchema, pluginOptionSchema } from '@cc-tunnel/protocol';
+import type { Plugin, PluginOption, PluginRun, PluginValue } from '@cc-tunnel/protocol';
 import { DomainError } from './errors.ts';
 import { eventExample } from './event-examples.ts';
 import { readPluginConfig, writePluginConfig } from './plugin-config.ts';

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
 import { CornerDownLeft, Ellipsis, GripVertical, Pencil, Shrink, Trash2 } from 'lucide-react';
-import type { Command, MessageQueue, QueueItem } from '@cc-desk-tunnel/protocol';
+import type { Command, MessageQueue, QueueItem } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { IconButton, Menu, type MenuPosition } from './ui.tsx';
 

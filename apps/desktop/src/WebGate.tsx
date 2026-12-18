@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
-import type { WebLoginState } from '@cc-desk-tunnel/protocol';
+import type { WebLoginState } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { browserLogin, browserLogout, browserSession } from './browser-api.ts';
 import { App } from './App.tsx';
@@ -78,7 +78,7 @@ export default function WebGate() {
   return (
     <main className="web-login">
       <section className="web-login-body">
-        <h1>CC Desk Tunnel</h1>
+        <h1>CC Tunnel</h1>
         <p className="muted">{t('connection:web.title')}</p>
         {session?.selfSigned && <CertificateWarning />}
         {!session ? (

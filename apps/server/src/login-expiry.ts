@@ -1,4 +1,4 @@
-import { phrase } from '@cc-desk-tunnel/i18n';
+import { phrase } from '@cc-tunnel/i18n';
 
 // Days left of a sign-in that ends at `expiresAt`, rounded up; null for no date.
 export function daysLeft(expiresAt: string | undefined, now = Date.now()) {

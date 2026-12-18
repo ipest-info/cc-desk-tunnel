@@ -1,4 +1,4 @@
-import { createI18n, resolveLanguage, sourceLanguage, wordsText } from '@cc-desk-tunnel/i18n';
+import { createI18n, resolveLanguage, sourceLanguage, wordsText } from '@cc-tunnel/i18n';
 
 // The words of the program outside its page: menus, dialogs, the tray and what a failure of the main process or
 // the connection bridge says. They are in the window's language (src/language.ts), the one chosen in the shared

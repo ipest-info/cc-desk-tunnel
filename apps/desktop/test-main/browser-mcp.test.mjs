@@ -180,7 +180,7 @@ test('the conversation the service names is the scope a call reaches the browser
     await client.connect(
       new StreamableHTTPClientTransport(
         url,
-        session ? { requestInit: { headers: { 'X-CCDT-Session': session } } } : undefined,
+        session ? { requestInit: { headers: { 'X-CCTUN-Session': session } } } : undefined,
       ),
     );
     t.after(() => client.close());
@@ -362,7 +362,7 @@ test("sign-ins come over from the user's browser by the sites they choose", asyn
   );
 
   // Where the browser says its debugging connection is; none while that is off.
-  const directory = mkdtempSync(join(tmpdir(), 'ccdt-import-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cctun-import-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   assert.equal(endpointOf(directory), null);
   await assert.rejects(readCookies(directory), { reason: 'off' });

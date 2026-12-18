@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
-import { PROTOCOL_HISTORY, PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_HISTORY, PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { certificateMatches, serviceConnection } from './proxy-bridge.mjs';
 import { failure, phrase } from './failure.cjs';
 import { say } from './words.mjs';

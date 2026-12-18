@@ -1,7 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, ListChecks, Maximize2, Pencil, Undo2 } from 'lucide-react';
-import { PLAN_LIMIT } from '@cc-desk-tunnel/protocol';
-import type { PlanMode } from '@cc-desk-tunnel/protocol';
+import { PLAN_LIMIT } from '@cc-tunnel/protocol';
+import type { PlanMode } from '@cc-tunnel/protocol';
 import { type T, useT } from './i18n.ts';
 import { CopyButton } from './copy.tsx';
 import { IconButton, Modal } from './ui.tsx';

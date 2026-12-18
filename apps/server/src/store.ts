@@ -12,7 +12,7 @@ import {
   snapshotSchema,
   sessionSchema,
   terminalStatuses,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { deviceTerms, systemShell } from './device-terms.ts';
 import { deviceSection } from './session-prompt.ts';
 import {
@@ -24,7 +24,7 @@ import {
 } from './shared-memory.ts';
 import type { Execution } from './device-terms.ts';
 import type { DeviceName } from './device-names.ts';
-import { phrase } from '@cc-desk-tunnel/i18n';
+import { phrase } from '@cc-tunnel/i18n';
 import { DomainError, said } from './errors.ts';
 import type {
   Device,
@@ -39,7 +39,7 @@ import type {
   Session,
   SessionEvent,
   SessionSnapshot,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 
 type StoredSession = SessionSnapshot & { createRequestId: string };
 // A session going into plan mode remembers the mode it was in, which a plan approved goes back to by default, as
@@ -60,7 +60,7 @@ const pageBytes = 512 * 1024;
 const plainFolder = /[\\/]\d{4}-\d{2}-\d{2}[\\/]\d{6}(-\d+)?[\\/]*$/;
 
 // What goes beside the copy of the history made before it is rewritten.
-const backupNote = (file: string) => `CC Desk Tunnel：会话历史备份
+const backupNote = (file: string) => `CC Tunnel：会话历史备份
 
 ${file} 是升级前的会话库（sessions.sqlite）的完整副本，在服务端第一次以新版本启动、整理会话历史之前生成。
 
@@ -1443,10 +1443,10 @@ export class SessionStore {
     const paths = `The project directory is now ${JSON.stringify(session.projectPath)} (it was ${JSON.stringify(known.projectPath)}).`;
     if (here)
       return wasHere
-        ? `[CC Desk Tunnel: the user moved this session to another project on this server. ${paths} From now on use the new directory as the project directory, in place of the one given earlier.]\n\n`
-        : `[CC Desk Tunnel: the user moved this session to a project on this server. ${paths} From now on work on it here with your own tools: this session has no computer of its own, so device names none. What the earlier computer had is not here unless you find it here.]\n\n`;
+        ? `[CC Tunnel: the user moved this session to another project on this server. ${paths} From now on use the new directory as the project directory, in place of the one given earlier.]\n\n`
+        : `[CC Tunnel: the user moved this session to a project on this server. ${paths} From now on work on it here with your own tools: this session has no computer of its own, so device names none. What the earlier computer had is not here unless you find it here.]\n\n`;
     if (wasHere)
-      return `[CC Desk Tunnel: the user moved this session to a project on one of their computers, ${JSON.stringify(session.device!.name)}, which is from now on this session's own computer, the device. ${paths} From now on: ${deviceSection(session.projectPath, execution).join(' ')}]\n\n`;
+      return `[CC Tunnel: the user moved this session to a project on one of their computers, ${JSON.stringify(session.device!.name)}, which is from now on this session's own computer, the device. ${paths} From now on: ${deviceSection(session.projectPath, execution).join(' ')}]\n\n`;
     const terms = deviceTerms(execution, session.projectPath);
     // The prompt's account of scripts and command lines holds for one system, its shells and the one preferred.
     const scripts =
@@ -1454,15 +1454,15 @@ export class SessionStore {
         ? ''
         : ` This replaces what was said of scripts and command lines: ${terms.script} ${terms.command}`;
     if (known.device !== device)
-      return `[CC Desk Tunnel: the user now continues this session from another of their computers, ${JSON.stringify(session.device!.name)}. From now on the device is that computer: ${terms.name}. ${paths} What the earlier computer had, its files, paths and running processes, is not on this one unless you find it there.${scripts}]\n\n`;
+      return `[CC Tunnel: the user now continues this session from another of their computers, ${JSON.stringify(session.device!.name)}. From now on the device is that computer: ${terms.name}. ${paths} What the earlier computer had, its files, paths and running processes, is not on this one unless you find it there.${scripts}]\n\n`;
     if (known.projectPath !== session.projectPath)
-      return `[CC Desk Tunnel: the user moved this session to another project on the device. ${paths} From now on use the new directory as the project directory, in place of the one given earlier.${scripts}]\n\n`;
+      return `[CC Tunnel: the user moved this session to another project on the device. ${paths} From now on use the new directory as the project directory, in place of the one given earlier.${scripts}]\n\n`;
     const change = !sameShells
       ? 'the shells the device runs scripts in changed.'
       : execution.shell
         ? `the user now prefers ${execution.shell === 'bash' ? 'Git Bash' : 'PowerShell'} for scripts on the device.`
         : 'the user no longer prefers a shell for scripts on the device.';
-    return `[CC Desk Tunnel: ${change}${scripts}]\n\n`;
+    return `[CC Tunnel: ${change}${scripts}]\n\n`;
   }
   // What the system prompt of a run says. A prompt that changes costs the whole conversation's prompt cache,
   // so it stays what it first was — through moves and other shells, which `notice` tells Claude of — until a

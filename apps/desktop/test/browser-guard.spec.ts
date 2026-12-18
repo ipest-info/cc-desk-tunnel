@@ -34,11 +34,11 @@ test.beforeAll(async () => {
   writeFileSync(upload, 'a file of this computer');
   // Questions nobody answers end sooner than the 25 seconds the program gives them, for the tests not to sit through
   // it. Set for this start alone: the same worker goes on to the other files.
-  process.env.CC_DESK_TUNNEL_BROWSER_ASK_WAIT_MS = String(ASK_WAIT_MS);
+  process.env.CC_TUNNEL_BROWSER_ASK_WAIT_MS = String(ASK_WAIT_MS);
   try {
     browser = await startBrowser('profile-browser-guard');
   } finally {
-    delete process.env.CC_DESK_TUNNEL_BROWSER_ASK_WAIT_MS;
+    delete process.env.CC_TUNNEL_BROWSER_ASK_WAIT_MS;
   }
   // Sites on this computer are asked about like any other, so that these two stand for sites of the web.
   await browser.user('setLocal', false);

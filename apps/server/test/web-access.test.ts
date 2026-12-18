@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { WebSocket, WebSocketServer } from 'ws';
-import type { WebCommand, WebSettingsState, WebTotpSetup } from '@cc-desk-tunnel/protocol';
+import type { WebCommand, WebSettingsState, WebTotpSetup } from '@cc-tunnel/protocol';
 import { WebAccess, webStaticPath, type WebContext } from '../src/web-access.ts';
 import { defaultCertificate } from './fixtures/web-certificates.ts';
 import { totp, totpSecret } from '../src/web-totp.ts';
@@ -313,7 +313,7 @@ test('installation badges use independent text of up to three safe graphemes wit
     assert.ok(
       page.includes(`href="./manifest.webmanifest?${query.toString().replaceAll('&', '&amp;')}"`),
     );
-    if (!name) assert.ok(page.includes('<title>CC Desk Tunnel</title>'));
+    if (!name) assert.ok(page.includes('<title>CC Tunnel</title>'));
     const path = `/private/${source.slice(2)}`;
     const svg = await f.http(path);
     assert.equal(svg.status, 200);

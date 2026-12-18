@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { acquireLock } from './runtime.mjs';
 
 function temp(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-lock-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-lock-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return join(root, 'team.json.edit-lock');
 }

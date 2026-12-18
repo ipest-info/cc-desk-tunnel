@@ -1,5 +1,5 @@
 # Put this map in nginx's http context (normally /etc/nginx/conf.d/).
-map $http_upgrade $cc_desk_tunnel_connection {
+map $http_upgrade $cc_tunnel_connection {
     default upgrade;
     '' close;
 }
@@ -15,7 +15,7 @@ server {
         proxy_pass http://127.0.0.1:8787;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $cc_desk_tunnel_connection;
+        proxy_set_header Connection $cc_tunnel_connection;
         proxy_set_header Host $host;
         # The service counts failed sign-ins per client address.
         proxy_set_header X-Real-IP $remote_addr;

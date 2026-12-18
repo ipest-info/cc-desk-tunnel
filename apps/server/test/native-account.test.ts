@@ -29,7 +29,7 @@ async function eventually(check: () => boolean, ms = 5000) {
 }
 
 test('setup token uses the CLI user settings, stays private and is removed without changing other settings', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'ccdt-account-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cctun-account-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, 'settings.json');
   configureSetupToken(null, path);
@@ -243,7 +243,7 @@ test('a pasted setup token must look like one; the authorization code is told ap
 });
 
 test('a malformed token saved earlier is noticed; none saved or a proper one is not', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'ccdt-account-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cctun-account-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, 'settings.json');
   assert.equal(savedTokenMalformed(path), false);

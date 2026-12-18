@@ -13,7 +13,7 @@ const native = {
 const legacy = {
   FRPS_TLS_CERT: '/private/frp.crt',
   FRPS_TLS_KEY: '/private/frp.key',
-  FRPS_SERVER_NAME: 'cc-desk-tunnel.frp',
+  FRPS_SERVER_NAME: 'cc-tunnel.frp',
   FRPS_PORT: 'NaN',
   FRPS_PATH: '/missing/frps',
 };

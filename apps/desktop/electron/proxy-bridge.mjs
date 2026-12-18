@@ -12,7 +12,7 @@ import {
   MAX_FRAME_BYTES,
   TUNNEL_TARGETS,
   forwardTarget,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { parseTarget } from './forward-rules.mjs';
 import { saveMcpClaudeNames } from './mcp-config.mjs';
 import { acquireMcpHub } from './mcp-hub.mjs';
@@ -175,7 +175,7 @@ export async function openProxyBridge(
   let carried = false;
   // The forwards this connection offers, by the target a stream names: `binaries.forwards()` gives them, each an
   // ID, a port on the service's loopback and the address here it reaches, while forwarding is on. A program that
-  // gives none (a command of ccdt) offers nothing. Offered once the channel is ready, and again by `offerForwards`.
+  // gives none (a command of cctun) offers nothing. Offered once the channel is ready, and again by `offerForwards`.
   let reachable = new Map();
   function offerForwards() {
     if (!binaries.forwards || !carried || pair?.remote.readyState !== WebSocket.OPEN) return;
@@ -196,8 +196,8 @@ export async function openProxyBridge(
     );
   }
   // Local MCP hub used while this connection carries the execution channel. Resident programs (the desktop
-  // main process and `ccdt online`) own the hub lifecycle and pass `{ hub }` or `{ getHub }` so bridge
-  // reconnects borrow the same hub without restarting stateful upstreams; short-lived `ccdt` commands pass
+  // main process and `cctun online`) own the hub lifecycle and pass `{ hub }` or `{ getHub }` so bridge
+  // reconnects borrow the same hub without restarting stateful upstreams; short-lived `cctun` commands pass
   // `{ base, eager: false }` so this bridge leases and releases it on its own. Only wire-safe summaries from
   // `getOffer()` leave the device — never `getStatuses()`.
   let mcpLease;
@@ -222,7 +222,7 @@ export async function openProxyBridge(
     mcpOfferTimer = setTimeout(offerMcps, binaries.mcpOfferDebounceMs ?? 200);
     mcpOfferTimer.unref?.();
   }
-  // Client-held background services owned by the resident desktop process or `ccdt online` across reconnects.
+  // Client-held background services owned by the resident desktop process or `cctun online` across reconnects.
   let bgManager;
   let unsubBg;
   let lastBgOffer;
@@ -412,7 +412,7 @@ export async function openProxyBridge(
           leaving = true;
           return;
         }
-        // A connection whose computer has its execution channel by another, `ccdt online`, asks for none.
+        // A connection whose computer has its execution channel by another, `cctun online`, asks for none.
         if (message.type === 'auth') {
           message.tunnel = config.tunnel !== false;
           token = String(message.token);
@@ -457,7 +457,7 @@ export async function openProxyBridge(
           try {
             saveMcpClaudeNames(mcpBase, address.href, names);
           } catch {
-            /* Best-effort cache for `ccdt mcp get`. */
+            /* Best-effort cache for `cctun mcp get`. */
           }
         }
       }
@@ -476,7 +476,7 @@ export async function openProxyBridge(
                 ok: false,
                 code: 'spawn_failed',
                 message:
-                  'No resident client (desktop client or ccdt online) is running on that computer to hold background services.',
+                  'No resident client (desktop client or cctun online) is running on that computer to hold background services.',
               }),
             );
           }
@@ -520,10 +520,10 @@ export async function openProxyBridge(
         const startSsh = binaries.startSsh ?? startLocalSsh;
         current.preparing = startSsh(
           message.connectionId,
-          // A command the service runs here knows which service it is, as `ccdt mcp` does to open what it adds to it.
+          // A command the service runs here knows which service it is, as `cctun mcp` does to open what it adds to it.
           {
             ...binaries,
-            environment: { ...binaries.environment, CC_DESK_TUNNEL_SERVICE: address.href },
+            environment: { ...binaries.environment, CC_TUNNEL_SERVICE: address.href },
           },
           current.controller.signal,
           fail,
@@ -679,7 +679,7 @@ export async function openProxyBridge(
     if (process.platform !== 'win32') throw failure('desktop:upgrade.unsupported');
     if (!release || !token) throw failure('desktop:download.noInstaller');
     const expected = release;
-    const target = join(directory, `CC-Desk-Tunnel-Setup-${expected.version}-x64.exe`);
+    const target = join(directory, `CC-Tunnel-Setup-${expected.version}-x64.exe`);
     const seconds = Math.round(stall / 1000);
     // `reason` is a phrase, or what a failure from elsewhere said.
     const failed = (reason) => failure('desktop:download.serverFailed', { reason }, { told: true });

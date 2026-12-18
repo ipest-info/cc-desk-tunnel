@@ -92,7 +92,7 @@
     "moveRunActive": "End the current run before moving the session to another computer.",
     "compactNoContext": "Start a native session before compacting its context.",
     "updating": "The session is being updated. Try again shortly.",
-    "inCcdt": "This session is open in a ccdt terminal: take it over or close that terminal first.",
+    "inCctun": "This session is open in a cctun terminal: take it over or close that terminal first.",
     "notFound": "The session does not exist.",
     "mcpServerSession": "The editor cannot attach MCP servers to a session on the server itself.",
     "deleteRunActive": "Stop the run before deleting the session.",
@@ -116,12 +116,12 @@
     "inactive": "The approval is no longer active."
   },
   "settings": {
-    "failed": "The native settings file can’t be read or written. Check it with /config in ccdt."
+    "failed": "The native settings file can’t be read or written. Check it with /config in cctun."
   },
   "instructions": {
     "failed": "The global instructions file can’t be read or written.",
-    "tooLong_one": "The global instructions are over {{count}} character. Edit them with /memory in ccdt.",
-    "tooLong_other": "The global instructions are over {{count}} characters. Edit them with /memory in ccdt.",
+    "tooLong_one": "The global instructions are over {{count}} character. Edit them with /memory in cctun.",
+    "tooLong_other": "The global instructions are over {{count}} characters. Edit them with /memory in cctun.",
     "changed": "The global instructions were changed elsewhere. Reload them before editing."
   },
   "stopped": {

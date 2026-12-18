@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createI18n, languages } from '@cc-desk-tunnel/i18n';
+import { createI18n, languages } from '@cc-tunnel/i18n';
 import { helpMarkdown } from '../apps/desktop/src/help-markdown.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));

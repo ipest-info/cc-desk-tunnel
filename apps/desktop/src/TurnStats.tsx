@@ -1,5 +1,5 @@
 import { Database } from 'lucide-react';
-import type { TurnStats as Stats } from '@cc-desk-tunnel/protocol';
+import type { TurnStats as Stats } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { usePrefs } from './prefs.ts';
 import { statFields, summaryText } from './turnStats.ts';

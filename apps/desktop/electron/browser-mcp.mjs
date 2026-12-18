@@ -10,7 +10,7 @@ import { bridgeStream, serveWithFetch } from './mcp-hub.mjs';
 
 export const BROWSER_MCP_NAME = 'browser';
 // The conversation a request comes from, as the service names it (MCP_SESSION_HEADER in apps/server/src/mcp.ts).
-const SESSION_HEADER = 'x-ccdt-session';
+const SESSION_HEADER = 'x-cctun-session';
 const ROUTE = /^\/mcp\/([A-Za-z0-9][A-Za-z0-9_-]{0,47})\/?$/;
 // Not passed on from one hop to the next.
 const HOP_HEADERS = new Set([

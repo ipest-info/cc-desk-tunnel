@@ -24,7 +24,7 @@ import { createTeam } from './team.mjs';
 const example = new URL('workspaces.example.json', import.meta.url);
 const rows = plan(JSON.parse(readFileSync(example, 'utf8')));
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ccdt-monitor-'));
+  const root = mkdtempSync(join(tmpdir(), 'cctun-monitor-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = join(root, 'bob', 'data', 'state');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -93,7 +93,7 @@ test('monthly totals count only unique inserts, survive pruning and restart, and
 });
 
 test('container sampling selects only this team and normalizes docker units', async () => {
-  const root = '/srv/ccdt';
+  const root = '/srv/cctun';
   let calls = 0;
   const run = async (command, args) => {
     calls++;

@@ -90,7 +90,7 @@ function readServerFlag(tokens, index) {
   return { value, next };
 }
 
-// Parses `ccdt mcp add [options] <name> <commandOrUrl> [-- args...]` without involving top-level
+// Parses `cctun mcp add [options] <name> <commandOrUrl> [-- args...]` without involving top-level
 // `parseArgs`, so flags after `--` (such as `npx -y`) pass through verbatim to the upstream server.
 function parseAddArgs(args) {
   const dashIdx = args.indexOf('--');
@@ -416,7 +416,7 @@ function formatServerDetails(base, name, redacted, live, claudeName, enabled) {
   return `${lines.join('\n')}\n`;
 }
 
-// `ccdt mcp`: manages this computer's local MCP server definitions in `<base>/mcp.json` (shared with
+// `cctun mcp`: manages this computer's local MCP server definitions in `<base>/mcp.json` (shared with
 // the desktop client and picked up live by any running McpHub via `watchMcpConfig`). Works identically
 // without a TTY so Claude can manage local MCPs for the user over SSH.
 export async function mcpCommand(

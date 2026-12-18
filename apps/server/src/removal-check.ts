@@ -1267,7 +1267,7 @@ function commandName(word: Word): string {
   const only = word.length === 1 ? word[0] : undefined;
   if (only && 'variable' in only) {
     const name = only.variable.replace(/^env:/i, '').toUpperCase();
-    return name === 'CC_DESK_TUNNEL_BASH' ? 'bash' : name === 'CC_DESK_TUNNEL_PWSH' ? 'pwsh' : '';
+    return name === 'CC_TUNNEL_BASH' ? 'bash' : name === 'CC_TUNNEL_PWSH' ? 'pwsh' : '';
   }
   const text = literal(word);
   if (text === undefined) return '';

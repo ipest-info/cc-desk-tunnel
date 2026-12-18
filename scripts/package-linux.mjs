@@ -5,17 +5,17 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as electronBuild, Platform, Arch } from 'electron-builder';
 import {
-  ccdtResource,
-  checkCcdt,
+  cctunResource,
+  checkCctun,
   posixService,
-  stageCcdt,
+  stageCctun,
   stageDesktop,
 } from './package-desktop.mjs';
 
 // Builds the Linux package: a .deb for x64, made for and tried on the current Ubuntu LTS. Like the macOS
 // package it carries no OpenSSH or shell of its own: the SSH service runs inside the program, with the
-// user's shell and the system's sftp-server, which the package asks for. It cannot upgrade itself. It carries ccdt, as
-// its own package has it, which the client links into ~/.local/bin when it starts (apps/desktop/electron/ccdt.mjs).
+// user's shell and the system's sftp-server, which the package asks for. It cannot upgrade itself. It carries cctun, as
+// its own package has it, which the client links into ~/.local/bin when it starts (apps/desktop/electron/cctun.mjs).
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 if (args.some((arg) => arg !== '--dir')) throw new Error('Usage: npm run package:linux -- [--dir]');
@@ -24,36 +24,36 @@ if (process.platform !== 'linux' || process.arch !== 'x64')
 const unpacked = args.includes('--dir');
 const app = join(root, '.local/linux-package/app');
 const output = join(root, 'artifacts/linux');
-const program = join(output, 'linux-unpacked/cc-desk-tunnel');
+const program = join(output, 'linux-unpacked/cc-tunnel');
 await stageDesktop(root, app, {
   description: 'Linux client for a native remote Claude Code session',
   ...posixService,
 });
 const version = JSON.parse(readFileSync(join(root, 'apps/desktop/package.json'), 'utf8')).version;
-const ccdt = join(root, '.local/linux-package/ccdt');
-rmSync(ccdt, { recursive: true, force: true });
-await stageCcdt(root, ccdt, { version, desktop: true });
+const cctun = join(root, '.local/linux-package/cctun');
+rmSync(cctun, { recursive: true, force: true });
+await stageCctun(root, cctun, { version, desktop: true });
 const electron = JSON.parse(readFileSync(join(root, 'node_modules/electron/package.json'), 'utf8'));
 const results = await electronBuild({
   targets: Platform.LINUX.createTarget(unpacked ? 'dir' : 'deb', Arch.x64),
   publish: 'never',
   config: {
-    appId: 'io.github.ccdesktunnel.desktop',
-    productName: 'CC Desk Tunnel',
+    appId: 'io.github.cctunnel.desktop',
+    productName: 'CC Tunnel',
     electronVersion: electron.version,
     electronDist: join(root, 'node_modules/electron/dist'),
     directories: { app, output },
     npmRebuild: false,
     asar: true,
     files: ['package.json', 'electron/**', 'dist/**', 'node_modules/**'],
-    extraResources: [ccdtResource(ccdt)],
+    extraResources: [cctunResource(cctun)],
     linux: {
       target: 'deb',
-      executableName: 'cc-desk-tunnel',
+      executableName: 'cc-tunnel',
       category: 'Development',
       icon: join(root, 'apps/desktop/electron/icon.png'),
-      maintainer: 'CC Desk Tunnel contributors <cc-desk-tunnel@users.noreply.github.com>',
-      artifactName: 'CC-Desk-Tunnel-${version}-linux-${arch}.${ext}',
+      maintainer: 'CC Tunnel contributors <cc-tunnel@users.noreply.github.com>',
+      artifactName: 'CC-Tunnel-${version}-linux-${arch}.${ext}',
     },
     deb: {
       // What Electron needs, as electron-builder lists it by default, and the SFTP server, which comes
@@ -76,8 +76,8 @@ const results = await electronBuild({
     },
   },
 });
-// The ccdt it carries runs.
-checkCcdt(join(output, 'linux-unpacked/resources/ccdt/bin/ccdt'), version);
+// The cctun it carries runs.
+checkCctun(join(output, 'linux-unpacked/resources/cctun/bin/cctun'), version);
 // Started offline before it counts as built, where there is a screen to start it on. What is started is the
 // unpacked program, whose sandbox the installed package sets up; scripts/smoke-posix-package.mjs can be run
 // on the installed one as well.

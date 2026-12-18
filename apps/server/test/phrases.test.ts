@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createI18n, phrase, wordsText } from '@cc-desk-tunnel/i18n';
+import { createI18n, phrase, wordsText } from '@cc-tunnel/i18n';
 import { said as withText } from '../src/errors.ts';
 import { zhOf } from './fixtures/zh.ts';
 
@@ -63,7 +63,7 @@ const said: [ReturnType<typeof phrase>, string][] = [
   ],
   [
     phrase('service:instructions.tooLong', { count: 64000 }),
-    `全局说明超过 ${64000} 字，请在 ccdt 里用 /memory 编辑。`,
+    `全局说明超过 ${64000} 字，请在 cctun 里用 /memory 编辑。`,
   ],
   [
     phrase('service:stopped.offline', { count: 90 }),

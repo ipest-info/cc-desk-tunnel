@@ -38,7 +38,7 @@
     "newTag": "New",
     "changed": "Updated in this version",
     "changedTag": "Updated",
-    "kicker": "CC Desk Tunnel help",
+    "kicker": "CC Tunnel help",
     "hero": {
       "line1": "Claude Code lives on your server;",
       "line2": "each of your computers is a pair of hands for it",
@@ -111,7 +111,7 @@
     "compose": {
       "claude": "The tests for the sign-in page are in place, all passing.",
       "working": "✻ Claude goes on up here while you write",
-      "hint": " ccdt compose · Enter send · Ctrl+] close · Alt+Enter new line · Esc clear ",
+      "hint": " cctun compose · Enter send · Ctrl+] close · Alt+Enter new line · Esc clear ",
       "draft": "Now the sign-up page, the same way"
     },
     "agents": {
@@ -244,7 +244,7 @@
         "steps1": [
           {
             "title": "Sign in to your Claude account",
-            "text": "Sign in once on the server; every computer, browser and `ccdt` shares it.",
+            "text": "Sign in once on the server; every computer, browser and `cctun` shares it.",
             "action": "Account and quota"
           },
           {
@@ -288,11 +288,11 @@
       "words": "project folder fork edit and resend pin rename export remove plain session recent",
       "blocks": {
         "list1": [
-          "**Projects**: click + next to “Projects” in the left column to add one; you can rename it. Starting a session in `ccdt` also adds its folder as a project. Drag a project by its row to put it before or after another, or choose Move up or Move down in its right-click menu (or ⋯); pinned projects come first among this computer’s on the others too.",
-          "**Plain sessions**: “New session” gives you one. It belongs to no project and is listed under “Recent”. Its working folder is under “Documents\\CC Desk Tunnel” unless you change it in [General](settings:general)."
+          "**Projects**: click + next to “Projects” in the left column to add one; you can rename it. Starting a session in `cctun` also adds its folder as a project. Drag a project by its row to put it before or after another, or choose Move up or Move down in its right-click menu (or ⋯); pinned projects come first among this computer’s on the others too.",
+          "**Plain sessions**: “New session” gives you one. It belongs to no project and is listed under “Recent”. Its working folder is under “Documents\\CC Tunnel” unless you change it in [General](settings:general)."
         ],
         "list2": [
-          "**The same projects everywhere**: the server keeps the list of projects, so every computer, browser and `ccdt` sees the same one, offline computers’ projects included; a new name or order shows everywhere.",
+          "**The same projects everywhere**: the server keeps the list of projects, so every computer, browser and `cctun` sees the same one, offline computers’ projects included; a new name or order shows everywhere.",
           "**Removing a project** only takes it off the list. The folder, its sessions and the project’s memory stay; its sessions become plain sessions. Add the same folder again and they’re all back."
         ],
         "list3": [
@@ -301,7 +301,7 @@
         ],
         "tip1": {
           "title": "Right-click a session",
-          "text": "Pin, rename, export to Markdown and open in `ccdt` are in the session’s context menu (or ⋯)."
+          "text": "Pin, rename, export to Markdown and open in `cctun` are in the session’s context menu (or ⋯)."
         },
         "export": "Export as Markdown",
         "p1": "Right-click a session (or ⋯) → “Export Markdown”. Keep only the questions and answers, add what you said mid-turn, or every step (thinking and tool calls); and all turns or only the last few. Older history beyond what is loaded is read apart, without loading it into the conversation.",
@@ -331,9 +331,9 @@
         },
         "queue": "Queue messages",
         "queueActions": ["Open Appearance settings", "Open Shortcuts settings"],
-        "queueUsage": "A message sent while Claude works joins the turn under way; a queued one waits until that turn is done and starts a turn of its own. While Claude works, press [[queueSend]] or hold the send button to queue a message (Appearance in Settings can make Enter queue instead). You can queue compaction too. Queued messages show above the message box, one line each: rest the mouse on one, or tap it on a phone, to see it whole. Drag a handle to reorder, or send, edit or delete an item. A stop, an error or a restart of the service pauses the queue: click “Continue” above it to go on; the session list marks it too. While background tasks are still running, the queue says so. For a session open in a `ccdt` terminal, queued messages wait until the terminal closes, then pause until you click “Continue”.",
+        "queueUsage": "A message sent while Claude works joins the turn under way; a queued one waits until that turn is done and starts a turn of its own. While Claude works, press [[queueSend]] or hold the send button to queue a message (Appearance in Settings can make Enter queue instead). You can queue compaction too. Queued messages show above the message box, one line each: rest the mouse on one, or tap it on a phone, to see it whole. Drag a handle to reorder, or send, edit or delete an item. A stop, an error or a restart of the service pauses the queue: click “Continue” above it to go on; the session list marks it too. While background tasks are still running, the queue says so. For a session open in a `cctun` terminal, queued messages wait until the terminal closes, then pause until you click “Continue”.",
         "tasks": "Task list",
-        "p2": "For longer work Claude lists the steps first and ticks them off as it goes. While some are left, the list shows above the message box; click its title to fold it. `ccdt status` and ACP editors show the progress too. Newer models don’t keep a list on their own, so this server turns it on for them; turn off “Task list” in the CLI settings if you don’t want it.",
+        "p2": "For longer work Claude lists the steps first and ticks them off as it goes. While some are left, the list shows above the message box; click its title to fold it. `cctun status` and ACP editors show the progress too. Newer models don’t keep a list on their own, so this server turns it on for them; turn off “Task list” in the CLI settings if you don’t want it.",
         "prompts1": {
           "title": "Try saying",
           "items": [
@@ -470,7 +470,7 @@
         ],
         "list1": [
           "The client on this computer sends it when it is due, so the client must be open and connected. Closing the window only sends it to the tray, which is fine.",
-          "A session open in a terminal (ccdt) gets the message typed in once the terminal is idle and its input empty, with the terminal’s current model.",
+          "A session open in a terminal (cctun) gets the message typed in once the terminal is idle and its input empty, with the terminal’s current model.",
           "A run that still can’t be sent 10 minutes late is skipped, and you are told.",
           "Use Auto approval, or it stops at an approval and waits for someone; to have it go all the way, see [Letting tasks finish on their own](#unattended)."
         ]
@@ -482,7 +482,7 @@
       "words": "other computers several another computer move offline online fork new project name rename alias host name",
       "blocks": {
         "list1": [
-          "**Joining**: install the desktop client on the other computer and sign in to the same server. A machine without a desktop uses [ccdt online](#always-online).",
+          "**Joining**: install the desktop client on the other computer and sign in to the same server. A machine without a desktop uses [cctun online](#always-online).",
           "**When it is online**: work in its sessions as usual; commands run on that computer. The notice above the message box can be closed: the computer’s name then shows there, and brings it back. Moving to this computer and forking are in the session’s menu too.",
           "**When it is offline**: its sessions can only be read; you can carry one on here, or fork it to this computer."
         ],
@@ -493,7 +493,7 @@
         "no-project": "That computer has no projects yet",
         "p1": "Here you can only start sessions in projects the other computer already has. Until it has one, there are two ways:",
         "list3": [
-          "**Add one there**: add a project in its client, or run `ccdt` once in its project folder. After that you can start sessions in its project here.",
+          "**Add one there**: add a project in its client, or run `cctun` once in its project folder. After that you can start sessions in its project here.",
           "**No project: just have Claude go there**: name that computer in any session on this one."
         ],
         "prompts1": {
@@ -505,14 +505,14 @@
         },
         "names": "Naming computers",
         "namesList": [
-          "**Where**: right-click the computer in the sidebar (or its ⋯) and choose Rename, or use Settings → Device names; in a terminal, `ccdt devices rename <computer> <name>`. Leave the name empty to go back to the host name.",
-          "**What follows**: every window, phone and `ccdt` show the name, and hovering the computer’s name in the sidebar shows its host name. Claude knows the name too: “run the tests on the study computer” is enough.",
+          "**Where**: right-click the computer in the sidebar (or its ⋯) and choose Rename, or use Settings → Device names; in a terminal, `cctun devices rename <computer> <name>`. Leave the name empty to go back to the host name.",
+          "**What follows**: every window, phone and `cctun` show the name, and hovering the computer’s name in the sidebar shows its host name. Claude knows the name too: “run the tests on the study computer” is enough.",
           "**What stays**: the host name Claude reaches it by (`device-laptop-7q2`, say) is set when it first connects and stays through renaming and a new host name, so paths written in earlier conversations still open. No two computers share a name; the server’s own is named under [service identity](#background)."
         ]
       },
       "news": {
         "list2": "Start a session in another computer’s project, or move a session there",
-        "names": "Give computers names you recognize: every window, ccdt and Claude use them"
+        "names": "Give computers names you recognize: every window, cctun and Claude use them"
       }
     },
     "remote-ops": {
@@ -543,7 +543,7 @@
         "list1": [
           "It goes to another computer only when you mention one; otherwise every command runs on the session’s own computer.",
           "There it does only what you asked, and asks you before changing anything.",
-          "That computer must be online: the desktop client open (in the tray counts), or `ccdt online` running.",
+          "That computer must be online: the desktop client open (in the tray counts), or `cctun online` running.",
           "Part of the name that tells it apart will do. When unsure, ask it “which computers are online now”.",
           "To leave a dev server, watcher or long task running on that computer, ask Claude to run it in the background: that computer’s [background services](#bg-services) hold it across reconnects and sessions."
         ]
@@ -552,9 +552,9 @@
     "bg-services": {
       "title": "Background services",
       "lead": "Dev servers, watchers and other agents that run for hours are held directly by the client on that computer, unaffected by ssh commands ending, reconnects or server upgrades.",
-      "words": "background service services bg dev server watch watcher long-lived process log exit notification ccdt online",
+      "words": "background service services bg dev server watch watcher long-lived process log exit notification cctun online",
       "blocks": {
-        "p1": "When a single `ssh` command ends or the network blips, the execution channel cleans up the child processes it started. For processes that need to stay running on a computer, Claude uses `services` to hand them to that computer’s desktop client or [ccdt online](#always-online): they keep running past the turn, reconnects and server restarts.",
+        "p1": "When a single `ssh` command ends or the network blips, the execution channel cleans up the child processes it started. For processes that need to stay running on a computer, Claude uses `services` to hand them to that computer’s desktop client or [cctun online](#always-online): they keep running past the turn, reconnects and server restarts.",
         "prompts1": {
           "title": "Try saying",
           "items": [
@@ -596,8 +596,8 @@
         },
         "control": "Lifecycle and switch",
         "list1": [
-          "**Ends with the connection, leaving no orphans**: transient network drops, automatic reconnects and server upgrades leave running services untouched; before you sign out or quit the desktop client (from the tray, closing the window, or installing an update), it asks for confirmation if any are running and stops them once confirmed; services also stop automatically when the server ends the connection or `ccdt online` exits.",
-          "**Who holds a service**: the program carrying this computer’s commands starts it, the desktop client before `ccdt online`. With both running, each service is listed and stops only with the program holding it. A session opened in ccdt in a terminal changes nothing: closing that terminal leaves its services running. With only a ccdt terminal open, no service can be started.",
+          "**Ends with the connection, leaving no orphans**: transient network drops, automatic reconnects and server upgrades leave running services untouched; before you sign out or quit the desktop client (from the tray, closing the window, or installing an update), it asks for confirmation if any are running and stops them once confirmed; services also stop automatically when the server ends the connection or `cctun online` exits.",
+          "**Who holds a service**: the program carrying this computer’s commands starts it, the desktop client before `cctun online`. With both running, each service is listed and stops only with the program holding it. A session opened in cctun in a terminal changes nothing: closing that terminal leaves its services running. With only a cctun terminal open, no service can be started.",
           "**Unexpected exit alerts**: if a service exits with a non-zero code without being stopped, the desktop client raises a failure notification that opens the session that started it and selects that service’s output.",
           "**Turn starting off any time**: switch off “Allow Claude to start background services” in [General](settings:general) to refuse Claude’s `services run` and `services restart` requests on this computer while leaving running ones and manual restarts from the panel alone. Up to 16 services can run at once per computer."
         ],
@@ -607,7 +607,7 @@
     "forwards": {
       "title": "Port forwarding",
       "lead": "Lets programs on the server, Claude among them, reach services on this computer or its network, such as a dev server or a database.",
-      "words": "port forwarding forward tunnel port local service dev server database LAN NAS localhost loopback ccdt forward mcp antivirus security software firewall",
+      "words": "port forwarding forward tunnel port local service dev server database LAN NAS localhost loopback cctun forward mcp antivirus security software firewall",
       "blocks": {
         "p1": "The server listens on a port of its own loopback; connections go through the existing encrypted channel to this computer, which connects them to the address you gave. Off by default.",
         "steps1": [
@@ -634,17 +634,17 @@
             }
           ]
         },
-        "ccdt": "From a terminal",
+        "cctun": "From a terminal",
         "code1": {
           "label": "Add one and turn forwarding on",
-          "text": "ccdt forward add 8080 127.0.0.1:3000 web\nccdt forward on"
+          "text": "cctun forward add 8080 127.0.0.1:3000 web\ncctun forward on"
         },
-        "p3": "`ccdt forward` lists the forwards, `remove` removes one, `off` turns forwarding off. Adding and turning on need a person to confirm in the terminal.",
+        "p3": "`cctun forward` lists the forwards, `remove` removes one, `off` turns forwarding off. Adding and turning on need a person to confirm in the terminal.",
         "list1": [
-          "**Starts and stops with the client**: the desktop client offers the forwards while it is open, [ccdt online](#always-online) when it is not; with both gone, forwarding stops.",
+          "**Starts and stops with the client**: the desktop client offers the forwards while it is open, [cctun online](#always-online) when it is not; with both gone, forwarding stops.",
           "**The address stays on this computer**: the service knows only the port and the name.",
           "**Listens only on the server's loopback**: unreachable from outside, but any program on the server can use the port.",
-          "**Security software**: it is the desktop client (or `ccdt`) itself that connects to the target; no other program starts and no port opens on this computer. When security software or a firewall asks, allow it once you have checked the target is one you set; if nothing asked and it still fails, check its block records. On a work computer, ask your IT first."
+          "**Security software**: it is the desktop client (or `cctun`) itself that connects to the target; no other program starts and no port opens on this computer. When security software or a firewall asks, allow it once you have checked the target is one you set; if nothing asked and it still fails, check its block records. On a work computer, ask your IT first."
         ],
         "note1": {
           "title": "Consent is a check, not isolation",
@@ -657,7 +657,7 @@
     "mcp": {
       "title": "MCP on your computer",
       "lead": "Claude Code runs on the server: any MCP server the server can reach has always worked when configured on the server; MCP servers that live only on your computer or its network are bridged in by that computer.",
-      "words": "MCP local tools stdio Streamable HTTP SSE JSON Playwright browser Figma database ccdt mcp mcp.json port forwarding security software services server cloud public",
+      "words": "MCP local tools stdio Streamable HTTP SSE JSON Playwright browser Figma database cctun mcp mcp.json port forwarding security software services server cloud public",
       "blocks": {
         "where": "Two places for an MCP server",
         "table1": {
@@ -674,7 +674,7 @@
           ]
         },
         "p0": "Without it, Claude could reach such tools only by running commands on your computer over ssh; bridged as MCP servers they become Claude’s own tools, with approvals, images and progress as usual.",
-        "p1": "The desktop client or [ccdt online](#always-online) hosts your configured MCP servers right on the computer and bridges them to Claude on the server over the existing encrypted channel; multiple desktop windows and `ccdt` on the same computer automatically share one set of MCP processes instead of starting duplicates. Both chat sessions and [ccdt](#ccdt) terminals use them without changing the server’s global Claude Code config.",
+        "p1": "The desktop client or [cctun online](#always-online) hosts your configured MCP servers right on the computer and bridges them to Claude on the server over the existing encrypted channel; multiple desktop windows and `cctun` on the same computer automatically share one set of MCP processes instead of starting duplicates. Both chat sessions and [cctun](#cctun) terminals use them without changing the server’s global Claude Code config.",
         "add": "Add in settings",
         "steps1": [
           {
@@ -718,7 +718,7 @@
           "text": "{\n  \"mcpServers\": {\n    \"playwright\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@playwright/mcp@latest\"]\n    }\n  }\n}"
         },
         "claude": "Ask Claude to add one",
-        "p2": "You can also just tell Claude: it runs `ccdt mcp add` on the session’s computer for you, and changes take effect immediately.",
+        "p2": "You can also just tell Claude: it runs `cctun mcp add` on the session’s computer for you, and changes take effect immediately.",
         "prompts1": {
           "items": [
             {
@@ -729,27 +729,27 @@
             }
           ]
         },
-        "ccdt": "Manage from a terminal",
+        "cctun": "Manage from a terminal",
         "code1": {
           "label": "Command and URL examples",
-          "text": "ccdt mcp add playwright -- npx -y @playwright/mcp@latest\nccdt mcp add -t http figma http://127.0.0.1:3845/mcp\nccdt mcp list"
+          "text": "cctun mcp add playwright -- npx -y @playwright/mcp@latest\ncctun mcp add -t http figma http://127.0.0.1:3845/mcp\ncctun mcp list"
         },
-        "p3": "The syntax mirrors `claude mcp`: `add-json` adds from JSON, `enable` / `disable` toggles, `remove` deletes and `get` inspects (with secrets redacted). Headless machines work the same way with [ccdt online](#always-online).",
+        "p3": "The syntax mirrors `claude mcp`: `add-json` adds from JSON, `enable` / `disable` toggles, `remove` deletes and `get` inspects (with secrets redacted). Headless machines work the same way with [cctun online](#always-online).",
         "servers": "With several services",
         "p4": "A computer keeps one MCP list, and each entry records which services may use it:",
         "list2": [
           "**New ones are for the current service only**: one added in a service’s window is for that service; one Claude adds is for the service it runs on.",
           "**Switches act on the current service**: each switch in settings turns the entry on or off for this window’s service; entries note “All services” or “Also N other services”.",
           "**Earlier entries are for every service**: turned off on one service, they stay on for the others.",
-          "**In a terminal**: `ccdt mcp add`, `add-json`, `enable` and `disable` act on the current service by default; add `--server <name>` to target another service (`list` and `get` also show that service’s on/off state), or `--all-services` to act on every service."
+          "**In a terminal**: `cctun mcp add`, `add-json`, `enable` and `disable` act on the current service by default; add `--server <name>` to target another service (`list` and `get` also show that service’s on/off state), or `--all-services` to act on every service."
         ],
         "status": "Status and troubleshooting",
         "list1": [
           "**Available only while that computer is online**: MCP servers run on the session’s own computer; tools are unavailable while it is offline and recover once it reconnects.",
-          "**Terminal sessions keep the MCP servers they opened with**: one added later reaches a [ccdt](#ccdt) terminal the next time it opens; chat sessions pick it up at once.",
+          "**Terminal sessions keep the MCP servers they opened with**: one added later reaches a [cctun](#cctun) terminal the next time it opens; chat sessions pick it up at once.",
           "**Check notifications and settings if one fails**: when an MCP on this computer fails to start or drops out, the desktop client notifies you—click it to open settings and see the reason; the chat also posts a short notice.",
-          "**Read-only on browser and phone**: “Computer MCPs” shows each online computer’s status; add or edit servers in that computer’s desktop client, with `ccdt mcp`, or by asking Claude.",
-          "**Security software**: the client and `ccdt` host upstream processes directly and open no listening port on the computer. If antivirus or a firewall blocks an MCP command, check its protection history; on a work computer, ask your IT first."
+          "**Read-only on browser and phone**: “Computer MCPs” shows each online computer’s status; add or edit servers in that computer’s desktop client, with `cctun mcp`, or by asking Claude.",
+          "**Security software**: the client and `cctun` host upstream processes directly and open no listening port on the computer. If antivirus or a firewall blocks an MCP command, check its protection history; on a work computer, ask your IT first."
         ],
         "note1": {
           "title": "How this differs from port forwarding",
@@ -861,7 +861,7 @@
         "how": "How Claude gets it",
         "p2": "The built-in browser is an [MCP](#mcp) server this computer comes with, named `browser`, with nothing to set up: while the desktop program is connected, Claude has its tools in the sessions on this computer.",
         "list3": [
-          "**The desktop program must be running**: the browser is part of it; a computer that only runs [ccdt online](#always-online) has none. Sessions opened in a ccdt terminal can use it too; site prompts and handoffs appear in the program’s panel.",
+          "**The desktop program must be running**: the browser is part of it; a computer that only runs [cctun online](#always-online) has none. Sessions opened in a cctun terminal can use it too; site prompts and handoffs appear in the program’s panel.",
           "**Approvals as usual**: Claude’s calls to the browser’s tools are still approved by the session’s [permission mode](#approval); allow, ask and block for sites are one more check, of this computer’s own.",
           "**The built-in one wins a shared name**: a server named `browser` set up under “MCP (this computer)” is not connected while the built-in browser is on.",
           "**It says what it is**: by default the browser does not pass itself off as another one; a few sites may refuse a sign-in here because of that. Having Claude emulate another device while debugging a page affects that page only."
@@ -870,30 +870,30 @@
     },
     "always-online": {
       "title": "Keeping a headless machine online",
-      "lead": "A NAS, a server, a Raspberry Pi or another machine without a desktop stays online with ccdt online, so Claude can get to it any time.",
-      "words": "ccdt online NAS server Raspberry Pi background systemd headless",
+      "lead": "A NAS, a server, a Raspberry Pi or another machine without a desktop stays online with cctun online, so Claude can get to it any time.",
+      "words": "cctun online NAS server Raspberry Pi background systemd headless",
       "blocks": {
         "steps1": [
           {
-            "title": "Install ccdt on that machine",
+            "title": "Install cctun on that machine",
             "text": "For the current user only; no administrator rights needed."
           },
           {
             "title": "Sign in",
-            "text": "Run `ccdt login` and enter the service address, the certificate fingerprint and the service token."
+            "text": "Run `cctun login` and enter the service address, the certificate fingerprint and the service token."
           },
           {
             "title": "Stay online",
-            "text": "Run `ccdt online`. It reconnects on its own; Ctrl+C ends it."
+            "text": "Run `cctun online`. It reconnects on its own; Ctrl+C ends it."
           }
         ],
         "code1": {
           "label": "Install on Linux and macOS",
-          "text": "curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh"
+          "text": "curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | sh"
         },
         "code2": {
           "label": "Run it in the background",
-          "text": "nohup ccdt online >> ~/ccdt-online.log 2>&1 &"
+          "text": "nohup cctun online >> ~/cctun-online.log 2>&1 &"
         },
         "p1": "For being online from startup (a systemd user service) and for Windows, see the [terminal client docs](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/cli.md#保持在线).",
         "prompts1": {
@@ -939,12 +939,12 @@
         "list1": "The web can start sessions in a computer’s existing projects"
       }
     },
-    "ccdt": {
-      "title": "The terminal client ccdt",
+    "cctun": {
+      "title": "The terminal client cctun",
       "lead": "The original Claude Code in your own terminal, sharing the same sessions with this window.",
-      "words": "ccdt terminal command line CLI original quota save",
+      "words": "cctun terminal command line CLI original quota save",
       "blocks": {
-        "workflow": "Suggested: work in ccdt, watch in the client",
+        "workflow": "Suggested: work in cctun, watch in the client",
         "steps1": [
           {
             "title": "Set up projects and sessions in the client",
@@ -952,49 +952,49 @@
             "action": "Add project"
           },
           {
-            "title": "Right-click a session, “Open in ccdt”",
+            "title": "Right-click a session, “Open in cctun”",
             "text": "Carry on with the session in a terminal, with no signing in again."
           },
           {
-            "title": "Work in ccdt, watch in the client",
+            "title": "Work in cctun, watch in the client",
             "text": "Requests from the terminal go easier on the 5-hour quota; the client shows what it does as it goes, folded and easier to read."
           }
         ],
         "note1": {
           "title": "While a session is open in a terminal",
-          "text": "The client shows which computer the terminal is open on and what it’s doing. A message written here goes to that terminal, as if typed there, except that a leading `!` stays text rather than running a command there; while the terminal is idle you can also compact it from here. While the terminal waits for a choice, has a menu open, or has something typed, it isn’t sent: see to it there. Choose “Continue here” to close that terminal and carry on here; the ccdt there stands by, keeping its computer online, and Enter takes the session back."
+          "text": "The client shows which computer the terminal is open on and what it’s doing. A message written here goes to that terminal, as if typed there, except that a leading `!` stays text rather than running a command there; while the terminal is idle you can also compact it from here. While the terminal waits for a choice, has a menu open, or has something typed, it isn’t sent: see to it there. Choose “Continue here” to close that terminal and carry on here; the cctun there stands by, keeping its computer online, and Enter takes the session back."
         },
         "tip2": {
           "title": "Write a message locally: Ctrl+]",
-          "text": "With the server far away, every key in Claude Code waits a round trip, Chinese input most of all. Press `Ctrl+]` in ccdt for its own box at the bottom: write the whole message there, then Enter sends it, as this window’s box does. Claude goes on above it meanwhile. `Ctrl+]` again closes it. `ccdt config` can make the key `F2` or turn the box off (`ccdt.compose`), and have ccdt start with the box open (`ccdt.composeOpen`)."
+          "text": "With the server far away, every key in Claude Code waits a round trip, Chinese input most of all. Press `Ctrl+]` in cctun for its own box at the bottom: write the whole message there, then Enter sends it, as this window’s box does. Claude goes on above it meanwhile. `Ctrl+]` again closes it. `cctun config` can make the key `F2` or turn the box off (`cctun.compose`), and have cctun start with the box open (`cctun.composeOpen`)."
         },
         "commands": "Common commands",
         "table1": {
           "head": ["Command", "What it does"],
           "rows": [
-            ["`ccdt`", "Run in a project folder: continues the latest session, or starts one"],
-            ["`ccdt -r`", "Pick one of this project’s sessions"],
-            ["`ccdt new`", "Start a session"],
-            ["`ccdt usage`", "Quota and usage figures; `--here` for this computer’s alone"],
-            ["`ccdt devices`", "Your computers’ names and host names; `rename` names one"],
-            ["`ccdt config`", "View and change settings"],
-            ["`ccdt upgrade`", "Upgrade the server and ccdt"]
+            ["`cctun`", "Run in a project folder: continues the latest session, or starts one"],
+            ["`cctun -r`", "Pick one of this project’s sessions"],
+            ["`cctun new`", "Start a session"],
+            ["`cctun usage`", "Quota and usage figures; `--here` for this computer’s alone"],
+            ["`cctun devices`", "Your computers’ names and host names; `rename` names one"],
+            ["`cctun config`", "View and change settings"],
+            ["`cctun upgrade`", "Upgrade the server and cctun"]
           ]
         },
         "list1": [
-          "**It’s already installed**: the desktop client comes with `ccdt` and upgrades it with itself; open a new terminal window to use it. On macOS, move the app to “Applications” and open it once first."
+          "**It’s already installed**: the desktop client comes with `cctun` and upgrades it with itself; open a new terminal window to use it. On macOS, move the app to “Applications” and open it once first."
         ]
       },
       "news": {
-        "list1": "The desktop client comes with ccdt",
+        "list1": "The desktop client comes with cctun",
         "note1": "A session open in a terminal takes messages from anywhere, or can be continued anywhere",
-        "tip2": "Ctrl+] in ccdt opens a box for writing a message locally, without waiting on the network for each key"
+        "tip2": "Ctrl+] in cctun opens a box for writing a message locally, without waiting on the network for each key"
       }
     },
     "agents": {
       "title": "Working with other agents",
       "lead": "Claude can call Codex and other agents on your computer; other agents and scripts can hand tasks to Claude.",
-      "words": "agent Codex Gemini script ccdt -p dispatch automation exit code",
+      "words": "agent Codex Gemini script cctun -p dispatch automation exit code",
       "blocks": {
         "call-others": "Having Claude call other agents",
         "prompts1": {
@@ -1006,51 +1006,51 @@
           ]
         },
         "called-by-others": "Having other agents call Claude",
-        "p1": "Another agent or a script runs `ccdt -p` on the computer, written as `claude -p` is. The task it hands over is a plain session: you see it here, and can step in and approve.",
+        "p1": "Another agent or a script runs `cctun -p` on the computer, written as `claude -p` is. The task it hands over is a plain session: you see it here, and can step in and approve.",
         "code1": {
           "label": "Hand over",
-          "text": "ccdt -p \"Fix the error on the sign-in page\" --output-format json"
+          "text": "cctun -p \"Fix the error on the sign-in page\" --output-format json"
         },
         "table1": {
           "head": ["Follow up", "What it does"],
           "rows": [
             [
-              "`ccdt status <session>`",
+              "`cctun status <session>`",
               "What it’s doing, what it’s waiting for, how far its task list is"
             ],
             [
-              "`ccdt tell <session> \"…\"`",
+              "`cctun tell <session> \"…\"`",
               "Add an instruction on the way; with `--queue`, after this turn"
             ],
-            ["`ccdt wait <session>`", "Wait until the turn ends"],
+            ["`cctun wait <session>`", "Wait until the turn ends"],
             [
-              "`ccdt approve` · `deny`",
+              "`cctun approve` · `deny`",
               "When Claude needs an approval (exit code 2), the caller answers"
             ]
           ]
         },
         "tip1": {
           "title": "Hand the how-to to your agent",
-          "text": "Tell it “run `ccdt help agents` and hand the task to Claude as it explains”. That is a full guide written for a model to read."
+          "text": "Tell it “run `cctun help agents` and hand the task to Claude as it explains”. That is a full guide written for a model to read."
         }
       }
     },
     "acp": {
       "title": "In an editor (ACP)",
-      "lead": "Zed, JetBrains, T3 Code, acpx and other tools that speak ACP use the server’s Claude in the editor once ccdt acp is set up as an agent.",
+      "lead": "Zed, JetBrains, T3 Code, acpx and other tools that speak ACP use the server’s Claude in the editor once cctun acp is set up as an agent.",
       "words": "ACP Zed JetBrains T3 Code acpx editor IDE MCP session tools",
       "blocks": {
         "code1": {
           "label": "Zed: settings.json",
-          "text": "{ \"agent_servers\": { \"CC Desk Tunnel\": { \"type\": \"custom\", \"command\": \"ccdt\", \"args\": [\"acp\"] } } }"
+          "text": "{ \"agent_servers\": { \"CC Tunnel\": { \"type\": \"custom\", \"command\": \"cctun\", \"args\": [\"acp\"] } } }"
         },
         "code2": {
           "label": "acpx: .acpxrc.json in the project",
-          "text": "{ \"agents\": { \"ccdt\": { \"argv\": [\"ccdt\", \"acp\"] } } }"
+          "text": "{ \"agents\": { \"cctun\": { \"argv\": [\"cctun\", \"acp\"] } } }"
         },
         "list1": [
           "Sessions go to the project of the folder the editor has open, and show here too.",
-          "MCP servers (stdio, Streamable HTTP or SSE) that the editor provides are available only in the session it starts or loads; while the editor stays connected, the same session opened in another window can use them too. Loading the session again replaces the list. Closing the session or disconnecting the editor removes these servers. Headers and environment variables stay in memory on the computer running ccdt acp. Sessions on the server itself don’t take them and keep using the server’s own MCP configuration.",
+          "MCP servers (stdio, Streamable HTTP or SSE) that the editor provides are available only in the session it starts or loads; while the editor stays connected, the same session opened in another window can use them too. Loading the session again replaces the list. Closing the session or disconnecting the editor removes these servers. Headers and environment variables stay in memory on the computer running cctun acp. Sessions on the server itself don’t take them and keep using the server’s own MCP configuration.",
           "Approvals become the editor’s permission requests; the model, effort and approval mode are picked in the editor.",
           "Claude’s task list goes to the editor as ACP’s plan; how full the context is and the session’s estimated cost so far as its usage update; and the tokens each turn took with that turn’s answer. Shown where the editor supports them.",
           "Images sent from the editor are saved on this computer for Claude to read through the execution channel, and so are the files the editor attaches to a prompt over 16,000 characters (the whole prompt where that is not enough), like pasted screenshots in the desktop client, also for a loaded session on another computer; images returned by tools go back to the editor too.",
@@ -1069,7 +1069,7 @@
       "words": "quota usage 5-hour weekly limit cost token call log save",
       "blocks": {
         "list1": [
-          "**Use `ccdt` when the 5-hour quota is tight**: the desktop client runs through the official Agent SDK. Community measurements put the share of the same use counted against the 5-hour quota at about twice that of the interactive CLI; the weekly quota is not affected. See [how ccdt is best used](#ccdt).",
+          "**Use `cctun` when the 5-hour quota is tight**: the desktop client runs through the official Agent SDK. Community measurements put the share of the same use counted against the 5-hour quota at about twice that of the interactive CLI; the weekly quota is not affected. See [how cctun is best used](#cctun).",
           "**Quota beside the input box**: turn it on in [Appearance](settings:appearance). It shows the 5-hour and the whole account’s weekly use; when the model in use has a weekly limit of its own that is further used (such as Fable on Max), that one is shown instead, named after the model.",
           "**Fast mode doesn’t use the plan’s quota**: on a subscription it is charged straight to extra usage; see [Fast mode](#model-settings#fast).",
           "**The call log**: each request’s model, tokens and equivalent cost; the amounts are estimated at API prices, not a bill. With more than one computer in use, you can filter by computer and see what each accounts for.",
@@ -1081,13 +1081,13 @@
     },
     "account": {
       "title": "Claude account",
-      "lead": "The account signs in on the server; every computer, browser and ccdt shares it.",
+      "lead": "The account signs in on the server; every computer, browser and cctun shares it.",
       "words": "sign in sign out log in log out account setup token subscription authorize API key billed by usage switch",
       "blocks": {
         "list1": [
           "**Ordinary sign-in**: open the official authorization page and paste back the code it gives.",
           "**Setup token**: made by the server, or paste one you have; this way the email, subscription type and full quota may not show.",
-          "**Signing out** removes the token kept on the server; the session history stays. Running the official `/logout` in `ccdt` does not remove it."
+          "**Signing out** removes the token kept on the server; the session history stays. Running the official `/logout` in `cctun` does not remove it."
         ],
         "warn1": {
           "title": "Where the server is, is where you use it from",
@@ -1099,11 +1099,11 @@
         "apiKeyList": [
           "**When it applies**: a switch affects conversations and terminals started afterwards; one already running keeps the credential it started with.",
           "**How it is billed**: with an API key you pay by usage and no plan quota applies. The account page shows the estimated cost of today and the last 7 days, and the input box shows this session’s; the Claude Console’s bill is what counts.",
-          "**No question in the terminal**: a terminal opened by `ccdt` uses the key too, without asking whether to use this API key.",
+          "**No question in the terminal**: a terminal opened by `cctun` uses the key too, without asking whether to use this API key.",
           "**Where it is kept**: on the server only; only its last 4 characters are shown. Removing it goes back to the subscription sign-in, and does not revoke it in the Claude Console.",
-          "**From a terminal**: `ccdt account` shows, adds, switches and removes it; see [ccdt](#ccdt)."
+          "**From a terminal**: `cctun account` shows, adds, switches and removes it; see [cctun](#cctun)."
         ],
-        "apiKeyActions": ["Open account and quota", "Using ccdt"]
+        "apiKeyActions": ["Open account and quota", "Using cctun"]
       },
       "news": {
         "api-key": "An API key, billed by usage, can be kept beside the subscription sign-in and switched to at any time."
@@ -1112,7 +1112,7 @@
     "settings": {
       "title": "Settings guide",
       "lead": "There are many settings, and most are best left as they are. Start from what you want to achieve, then change the few that do it; where several work only together, the articles below say how to combine them.",
-      "words": "settings options configuration this computer server Claude Code CLI config default ccdt",
+      "words": "settings options configuration this computer server Claude Code CLI config default cctun",
       "blocks": {
         "table1": {
           "head": ["I want", "Read"],
@@ -1146,7 +1146,7 @@
         },
         "tip2": {
           "title": "Display language",
-          "text": "Follows the system by default; change it to Chinese or English under [Appearance](settings:appearance). For `ccdt`: `ccdt config ccdt.language`. The language Claude replies in is set apart, in [Memory and instructions](#memory#habits)."
+          "text": "Follows the system by default; change it to Chinese or English under [Appearance](settings:appearance). For `cctun`: `cctun config cctun.language`. The language Claude replies in is set apart, in [Memory and instructions](#memory#habits)."
         },
         "scopes": "Settings come in three groups",
         "table2": {
@@ -1159,11 +1159,11 @@
             ],
             [
               "**Claude Code**",
-              "Claude Code’s own settings on the server, shared by every session and `ccdt`"
+              "Claude Code’s own settings on the server, shared by every session and `cctun`"
             ]
           ]
         },
-        "cli": "A few CLI settings work only in ccdt",
+        "cli": "A few CLI settings work only in cctun",
         "p1": "The CLI settings are the same as Claude Code’s `/config`, and apply from its next run. A few of them are features of the official terminal interface that sessions in the desktop client can’t use:",
         "table3": {
           "head": ["Setting", "In the desktop client"],
@@ -1185,9 +1185,9 @@
         "p2": "The Claude Code bundled with the service is tested with each release and used by default. To try features or models of a newer version first, install a custom version at the top of [CLI settings](settings:claude) (services deployed with Docker):",
         "list1": [
           "**Install**: the newest version on npm in one click, or a version you type. There is one custom version; a new one replaces it.",
-          "**Choose**: “Conversations use” is for sessions in the client and the browser, “Terminals use” for terminals opened with `ccdt`, each on its own. Sessions started afterwards use it; running ones are not affected. A session can switch versions and carry on: both read and write the same history.",
+          "**Choose**: “Conversations use” is for sessions in the client and the browser, “Terminals use” for terminals opened with `cctun`, each on its own. Sessions started afterwards use it; running ones are not affected. A session can switch versions and carry on: both read and write the same history.",
           "**Go back**: switch back to the bundled version, or uninstall the custom one, at any time; the bundled version always stays.",
-          "**In a terminal**: `ccdt config claude.custom latest` installs the newest (or give a version number), `none` uninstalls; `ccdt config claude.chat custom` and `claude.terminal` choose.",
+          "**In a terminal**: `cctun config claude.custom latest` installs the newest (or give a version number), `none` uninstalls; `cctun config claude.chat custom` and `claude.terminal` choose.",
           "**Kept**: it is installed in the service’s data directory, takes about 800 MB, and stays through restarts and upgrades of the service. A version replaced or uninstalled is cleared when the service next starts. Claude Code’s own auto-update stays off: the version changes only when you install one."
         ],
         "note1": {
@@ -1236,14 +1236,14 @@
           "**Context at least**: a small session isn’t dear even read at full price, and isn’t worth compacting.",
           "**Compaction is a real request**: it counts against the quota, and the summary loses detail. If you’re only away a short while, you don’t need it.",
           "**When it is off**, the session reminds you as the cache is about to expire, and you decide whether to compact. For a long session whose cache has already expired, switch to a cheaper model before compacting, or just start a new one.",
-          "Sessions in `ccdt` are first compacted by Claude Code itself: with the switch and context size set here, at a fixed time of about 54 minutes; what it leaves the service compacts at about 56 minutes by entering /compact in the terminal, not while it is answering, has a menu open, or has something typed."
+          "Sessions in `cctun` are first compacted by Claude Code itself: with the switch and context size set here, at a fixed time of about 54 minutes; what it leaves the service compacts at about 56 minutes by entering /compact in the terminal, not while it is answering, has a menu open, or has something typed."
         ],
         "window": "Compaction when the context is nearly full",
         "p5": "This is something else: when a session grows close to the model’s context limit, Claude Code compacts it on its own and carries on. “Auto-compact context” in [CLI settings](settings:claude) controls it; it is on by default.",
         "list3": [
           "**Auto-compact window**: the context size at which it compacts, 100K at least. Smaller means less to read each turn, cheaper and a more focused Claude, at the cost of compacting more often and losing detail. For models with a 1M context, 300K to 500K keeps a session from growing dearer the longer it goes.",
           "**Prepare compaction summaries ahead**: the summary is worked out in the background first, so compaction takes less waiting.",
-          "**With “Auto-compact context” off**, a full context can only be compacted by hand or left for a new session; idle compaction in `ccdt` goes off with it."
+          "**With “Auto-compact context” off**, a full context can only be compacted by hand or left for a new session; idle compaction in `cctun` goes off with it."
         ],
         "tip1": {
           "title": "Pick the moment to compact by hand",
@@ -1287,7 +1287,7 @@
         "list1": [
           "Turned on in [CLI settings](settings:claude), a call that needs your approval no longer waits for you but is denied at once; Claude knows it was denied and tries another way, or tells you at the end.",
           "**Use it with Auto approval**: allow rules and Auto approval decide first as usual, Auto approval lets through what it takes to be safe, and only the rest is denied. In Manual approval almost nothing gets done.",
-          "**It applies to every session**, `ccdt` included. Turn it off once the task is done, or it won’t ask you even while you’re there."
+          "**It applies to every session**, `cctun` included. Turn it off once the task is done, or it won’t ask you even while you’re there."
         ],
         "question": "A question from Claude",
         "p1": "In the desktop client, a question card waits for your answer. For a task nobody watches, say in the prompt how far to go and not to ask questions:",
@@ -1298,7 +1298,7 @@
             }
           ]
         },
-        "p2": "In `ccdt` there is also the CLI setting “When a question goes unanswered”: after a while it carries on by itself with the options chosen.",
+        "p2": "In `cctun` there is also the CLI setting “When a question goes unanswered”: after a while it carries on by itself with the options chosen.",
         "limit": "The quota runs out",
         "p3": "In the desktop client, the turn ends when the quota runs out. To have it carry on after the quota resets, tell Claude, and it sets up a [scheduled task](#schedules):",
         "prompts2": {
@@ -1308,7 +1308,7 @@
             }
           ]
         },
-        "p4": "See when it resets in [Account and quota](settings:account). `ccdt` needs none of this: the CLI setting “Carry on after the quota runs out” is on by default, and the terminal waits for the reset and carries on.",
+        "p4": "See when it resets in [Account and quota](settings:account). `cctun` needs none of this: the CLI setting “Carry on after the quota runs out” is on by default, and the terminal waits for the reset and carries on.",
         "recipe": "A combination that works",
         "steps1": [
           {
@@ -1354,7 +1354,7 @@
         "list3": [
           "**Fallback models**: when the main model is overloaded or unavailable, it moves to the next in order to finish the turn; the next message tries the main model first again. Without any, it only retries the main model, and reports an error if that still fails.",
           "Up to 3, separated by commas, such as `sonnet, haiku`. A turn moved to another model has no cache and costs somewhat more.",
-          "**Switch models on a safety block**: Claude Code’s safety checks now and then stop a request, and by default it carries on with another model. With it off, the turn ends with an error in the desktop client; `ccdt` pauses and lets you choose between switching models and changing the prompt."
+          "**Switch models on a safety block**: Claude Code’s safety checks now and then stop a request, and by default it carries on with another model. With it off, the turn ends with an error in the desktop client; `cctun` pauses and lets you choose between switching models and changing the prompt."
         ],
         "actions1": ["Open CLI settings"]
       }
@@ -1409,7 +1409,7 @@
           "**Linked by hand**: choose “Memory…” in a project’s menu in the sidebar to link it to the memory of another project, also one of a computer that is offline. You can unlink it there too: it then gets a memory of its own, a copy of the shared one, and no longer shares by repository.",
           "**One session**: “Use another project’s memory…” in a session’s menu has that session, a plain one for example, use a project’s memory.",
           "**Told when it happens by itself**: when a project of this computer starts sharing its memory because of its address, the notifications (the bell) say so once; click it to open that project’s “Memory…”, where you can undo it.",
-          "**In a terminal**: `ccdt memory` shows the memory of the project the folder is in and whom it is shared with; `ccdt memory link <project>` links it, `ccdt memory unlink` undoes that, and `ccdt memory use <project> --session <session>` chooses for one session. ccdt says so in a line when it opens a session whose memory is shared.",
+          "**In a terminal**: `cctun memory` shows the memory of the project the folder is in and whom it is shared with; `cctun memory link <project>` links it, `cctun memory unlink` undoes that, and `cctun memory use <project> --session <session>` chooses for one session. cctun says so in a line when it opens a session whose memory is shared.",
           "A project that joins brings its memory along: files are merged by name, the newer of two with the same name keeps it and the other is kept under another name; the old memory stays as it was. It applies from the next run.",
           "Paths and tools a shared memory mentions may hold on one computer only: Claude checks them on the computer it works on before using them.",
           "When the index, `MEMORY.md`, is over 200 lines or 25 KB, a session can’t read it whole at its start; “Memory…” says so, and Claude can tidy it up."
@@ -1492,7 +1492,7 @@
           "With it on, these tools can’t change Claude Code’s own settings files either; Claude’s memory and plan files are not affected."
         ],
         "checkpoints": "File checkpoints",
-        "p2": "Snapshots taken before edits, for `/rewind` to undo. Of use only in `ccdt`, and covering only files on the server changed with the editing tools. For the projects on your computer, Git is more reliable.",
+        "p2": "Snapshots taken before edits, for `/rewind` to undo. Of use only in `cctun`, and covering only files on the server changed with the editing tools. For the projects on your computer, Git is more reliable.",
         "note1": {
           "title": "Two more",
           "text": "For “Deny instead of asking”, see [Letting tasks finish on their own](#unattended#deny). Claude Code’s safety checks ask in every mode; see [Approval modes](#approval)."
@@ -1538,8 +1538,8 @@
           "rows": [
             ["`ApprovalRequested`", "Waiting for approval, including of a plan"],
             ["`QuestionAsked`", "Claude asks a question and waits for your answer"],
-            ["`TerminalWaiting`", "A `ccdt` terminal waits for you to confirm"],
-            ["`TerminalTurnEnded`", "Claude in a `ccdt` terminal has replied"],
+            ["`TerminalWaiting`", "A `cctun` terminal waits for you to confirm"],
+            ["`TerminalTurnEnded`", "Claude in a `cctun` terminal has replied"],
             ["`WaitResolved`", "One of the waits above was answered, or the run ended"],
             ["`BackgroundOnly`", "The turn is answered; only background tasks are left"],
             ["`RunError`", "A run hit an error"],
@@ -1620,7 +1620,7 @@
           "**Several servers**: one window each, with their own credentials, drafts and scheduled tasks."
         ],
         "identity": "Telling servers apart",
-        "p3": "In [Settings › Device names](settings:identity), give a server a name, a colour and an icon. They are kept on the server, so every client (browsers and phones too) and ccdt show the same: a strip of its colour along the top of the window, its icon at the top of the left bar, and its name before the title of ccdt terminal tabs. Click the icon in the left bar to go to another server’s window, or sign in to a new one.",
+        "p3": "In [Settings › Device names](settings:identity), give a server a name, a colour and an icon. They are kept on the server, so every client (browsers and phones too) and cctun show the same: a strip of its colour along the top of the window, its icon at the top of the left bar, and its name before the title of cctun terminal tabs. Click the icon in the left bar to go to another server’s window, or sign in to a new one.",
         "actions1": ["Notification settings", "Plugin settings"],
         "push": "Push to your phone",
         "p1": "Away from the computer, a [plugin](#plugins) pushes approvals, questions and finished tasks to your phone. Plugins run on the server and are shared by every device; a session you’re looking at on the computer isn’t pushed. What each plugin pushes can be switched off event by event in its settings.",
@@ -1628,11 +1628,11 @@
         "list2": [
           "**Mute the session that’s too loud**: click “Mute” in the session menu, the File menu or the notification list. No window notifies of it any more and no plugin pushes it, approvals and questions included.",
           "**Marked in the sidebar**: a muted session has a crossed-out bell beside its name; “Settings → Notifications” lists them all, each unmuted with one click.",
-          "**From ccdt too**: `ccdt mute <session>` and `ccdt unmute <session>`, for dispatched sessions that shouldn’t disturb anyone."
+          "**From cctun too**: `cctun mute <session>` and `cctun unmute <session>`, for dispatched sessions that shouldn’t disturb anyone."
         ],
         "quiet-devices": "Silence a computer here",
-        "terminal": "With ccdt",
-        "p2": "When Claude in a terminal has replied, or the terminal waits for you to confirm, you’re notified and plugins push it too, unless the ccdt window is in front. Commands left running in the background don’t hold it back: you’re told once Claude has replied, and again when it replies after a command finishes.",
+        "terminal": "With cctun",
+        "p2": "When Claude in a terminal has replied, or the terminal waits for you to confirm, you’re notified and plugins push it too, unless the cctun window is in front. Commands left running in the background don’t hold it back: you’re told once Claude has replied, and again when it replies after a command finishes.",
         "list3": [
           "**Quiet one computer on this client**: right-click its name under “Other computers” in the sidebar, toggle it from its session menu, or switch it off in [Settings → Notifications](settings:notifications). No alert pops up here and the unread count doesn’t rise, while entries stay in the notification list.",
           "**Unlike session mute**: this preference stays on the current client (shared across this desktop’s windows, separate per browser) and affects only here; other clients and server-side phone push plugins are unaffected. Click the crossed-out bell beside the computer’s name to resume."
@@ -1642,12 +1642,12 @@
         "identity": "Name, colour and icon for each server, to tell them apart at a glance",
         "mute": "Mute a session; push approvals and finished work to your phone",
         "quiet-devices": "Stop one computer’s sessions from alerting or counting as unread here",
-        "terminal": "Notifications and pushes with ccdt too"
+        "terminal": "Notifications and pushes with cctun too"
       }
     },
     "upgrade": {
       "title": "Upgrading",
-      "lead": "The client, ccdt and the server must be of the same version; one click in the client upgrades them, with no signing in to the server.",
+      "lead": "The client, cctun and the server must be of the same version; one click in the client upgrades them, with no signing in to the server.",
       "words": "upgrade update version mismatch new version",
       "blocks": {
         "steps1": [
@@ -1666,7 +1666,7 @@
           }
         ],
         "list1": [
-          "The `ccdt` that comes with the desktop client upgrades with it; one installed on its own runs `ccdt upgrade`."
+          "The `cctun` that comes with the desktop client upgrades with it; one installed on its own runs `cctun upgrade`."
         ]
       }
     },
@@ -1676,7 +1676,7 @@
       "words": "safety security credential token leak sandbox risk privacy",
       "blocks": {
         "list1": [
-          "**The service token is full control**: don’t take screenshots of it or paste it into chats and issues. If it leaks, run `sudo cc-desk-tunnel token` on the server to change it.",
+          "**The service token is full control**: don’t take screenshots of it or paste it into chats and issues. If it leaks, run `sudo cc-tunnel token` on the server to change it.",
           "**It’s not a sandbox**: Claude can reach everything your user can on that computer, and can connect to your other computers that are online. Auto approval lets through only work in the project and what you asked for, but it judges each command and can be wrong.",
           "**The server’s secrets**: where the server’s kernel has Landlock, Claude and the plugins can’t read the service token or change the service’s program, so they can’t pass for your clients.",
           "**Data leaves your computer**: the parts of files it reads and the output of commands go through the server to the model service.",
@@ -1708,7 +1708,7 @@
             ["Versions don’t match", "Upgrade one side as the message says"],
             [
               "The SSH service couldn’t start, or was blocked",
-              "Most often antivirus software quarantined the bundled ccdt-sshd.exe or PowerShell; look at its protection history first"
+              "Most often antivirus software quarantined the bundled cctun-sshd.exe or PowerShell; look at its protection history first"
             ],
             [
               "The execution channel isn’t ready",
@@ -1740,7 +1740,7 @@
           {
             "q": "The 5-hour quota drops fast?",
             "a": [
-              "The desktop client runs through the Agent SDK, which counts about twice as much against the 5-hour quota as the interactive CLI. Do long tasks in `ccdt`. See [Quota and usage](#quota)."
+              "The desktop client runs through the Agent SDK, which counts about twice as much against the 5-hour quota as the interactive CLI. Do long tasks in `cctun`. See [Quota and usage](#quota)."
             ]
           },
           {
@@ -1803,7 +1803,7 @@
     }
   },
   "model": {
-    "intro": "How to use CC Desk Tunnel: the same help as the clients’ Help, grouped by topic. Open the article you need.",
+    "intro": "How to use CC Tunnel: the same help as the clients’ Help, grouped by topic. Open the article you need.",
     "here": "the user’s computer",
     "settingsPage": "Settings → {{section}}",
     "settingsLink": "{{words}} (Settings → {{section}})",

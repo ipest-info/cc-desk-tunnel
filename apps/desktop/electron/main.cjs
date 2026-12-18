@@ -88,13 +88,13 @@ if (!helper)
 // from here inherits it.
 const asked = (() => {
   try {
-    const value = JSON.parse(process.env.CC_DESK_TUNNEL_START ?? 'null');
+    const value = JSON.parse(process.env.CC_TUNNEL_START ?? 'null');
     return value && typeof value === 'object' ? value : null;
   } catch {
     return null;
   }
 })();
-delete process.env.CC_DESK_TUNNEL_START;
+delete process.env.CC_TUNNEL_START;
 const requested = connections.role(base, process.argv);
 if (exporting !== undefined) app.setPath('userData', connections.directory(base, exporting));
 // Chromium keeps the GPU's shader caches at the top of the profile, where one process at a time can open them: a
@@ -224,7 +224,7 @@ handle('files:choose', async (event) => {
 });
 // A picture that is only on the clipboard has no file Claude could be pointed at. It is written into the
 // profile, from where Claude reads it like any other attached file; a week later it is removed at start. The types
-// are those Claude Code's Read takes as pictures; `ccdt acp` saves the pictures of a prompt the same way (acp.mjs).
+// are those Claude Code's Read takes as pictures; `cctun acp` saves the pictures of a prompt the same way (acp.mjs).
 const pastedDirectory = () => path.join(own(), 'pasted');
 const pictureTypes = {
   'image/png': 'png',
@@ -528,7 +528,7 @@ handle('web:open', async (_event, target) => {
 // Sessions without a project still need a working directory on this computer; they get one under Documents, grouped by
 // day, unless the user chose another folder. Folders used before are remembered: their sessions are still
 // sessions without a project.
-const defaultRoot = () => path.join(app.getPath('documents'), 'CC Desk Tunnel');
+const defaultRoot = () => path.join(app.getPath('documents'), 'CC Tunnel');
 function workspaceRoots() {
   const saved = readComputer().workspaceRoots;
   const roots = [...(Array.isArray(saved) ? saved : []), defaultRoot()].filter(
@@ -589,7 +589,7 @@ handle('workspace:remove', async (event, directory) => {
 });
 let unwatchForwards;
 // The user's forwards (forward-rules.mjs), for the settings page and for the window that asks the user about one
-// Claude requests. The window hears of every change, made here or by ccdt.
+// Claude requests. The window hears of every change, made here or by cctun.
 const forwardRules = async () =>
   (await import(pathToFileURL(path.join(__dirname, 'proxy-bridge.mjs')).href)).forwardRules;
 let forwardsWatched;
@@ -640,12 +640,12 @@ async function mcpIpc() {
   }
   return mcpIpcController;
 }
-// The services this computer signs in to, by the desktop client's connections or by ccdt.
+// The services this computer signs in to, by the desktop client's connections or by cctun.
 function knownServices() {
   const urls = connections.accounts(base).map((entry) => entry.url);
   try {
     const saved = JSON.parse(
-      readFileSync(path.join(connections.ccdtConfigDir(), 'config.json'), 'utf8'),
+      readFileSync(path.join(connections.cctunConfigDir(), 'config.json'), 'utf8'),
     );
     if (Array.isArray(saved.servers))
       for (const server of saved.servers)
@@ -687,8 +687,8 @@ function ensureBrowser() {
         log,
         words: t,
         // Run from the source tree, the UI tests wait less for the questions nobody answers.
-        ...(!app.isPackaged && Number(process.env.CC_DESK_TUNNEL_BROWSER_ASK_WAIT_MS) > 0
-          ? { askWaitMs: Number(process.env.CC_DESK_TUNNEL_BROWSER_ASK_WAIT_MS) }
+        ...(!app.isPackaged && Number(process.env.CC_TUNNEL_BROWSER_ASK_WAIT_MS) > 0
+          ? { askWaitMs: Number(process.env.CC_TUNNEL_BROWSER_ASK_WAIT_MS) }
           : {}),
       });
       const tell = (...args) => {
@@ -719,7 +719,7 @@ if (!app.isPackaged)
         headers: {
           'content-type': 'application/json',
           accept: 'application/json, text/event-stream',
-          ...(session ? { 'x-ccdt-session': session } : {}),
+          ...(session ? { 'x-cctun-session': session } : {}),
         },
         body,
       }),
@@ -771,7 +771,7 @@ handle('proxy:connect', async (event, config) => {
         binaries: {
           powershell,
           scriptDirectory,
-          environment: { CC_DESK_TUNNEL_SCHEDULES: schedulesPath() },
+          environment: { CC_TUNNEL_SCHEDULES: schedulesPath() },
         },
         allowStart: () => readComputer().allowBackgroundServices !== false,
       });
@@ -791,7 +791,7 @@ handle('proxy:connect', async (event, config) => {
       powershell,
       scriptDirectory,
       // Where Claude finds the scheduled tasks to edit; the service names the variable, not the path.
-      environment: { CC_DESK_TUNNEL_SCHEDULES: schedulesPath() },
+      environment: { CC_TUNNEL_SCHEDULES: schedulesPath() },
       log,
       // The system's proxy settings (manual, script or automatic detection) as Chromium reads them.
       resolveProxy: (url) => session.defaultSession.resolveProxy(url),
@@ -841,7 +841,7 @@ handle('proxy:connect', async (event, config) => {
   }
   bridge = lastBridge = connection;
   keepAwake(true);
-  // Changed here or by ccdt, the forwards are offered again.
+  // Changed here or by cctun, the forwards are offered again.
   unwatchForwards?.();
   unwatchForwards = rules.watchForwards(base, () => {
     if (bridge === connection) connection.offerForwards();
@@ -867,13 +867,13 @@ handle('service:upgrade', async (event, config) => {
     (error) => ({ error: error.message, phrase: error.phrase, code: error.code }),
   );
 });
-// The ccdt this client's package carries.
-const ownCcdt = () =>
+// The cctun this client's package carries.
+const ownCctun = () =>
   app.isPackaged
     ? path.join(
         process.resourcesPath,
-        'ccdt',
-        process.platform === 'win32' ? 'ccdt.cmd' : path.join('bin', 'ccdt'),
+        'cctun',
+        process.platform === 'win32' ? 'cctun.cmd' : path.join('bin', 'cctun'),
       )
     : undefined;
 // The renderer can ask to start this app, never supply a path, a URL or launch arguments.
@@ -911,9 +911,9 @@ handle('workspace:roxy-local', async (event, input) => {
     return response === 1;
   });
 });
-handle('ccdt:open', async (_event, request) => {
-  const { openSession } = await import(pathToFileURL(path.join(__dirname, 'ccdt.mjs')).href);
-  return openSession(request, { version: app.getVersion(), own: ownCcdt() });
+handle('cctun:open', async (_event, request) => {
+  const { openSession } = await import(pathToFileURL(path.join(__dirname, 'cctun.mjs')).href);
+  return openSession(request, { version: app.getVersion(), own: ownCctun() });
 });
 // The service token is kept only when the user asks, encrypted for the current account of the system (DPAPI on
 // Windows, the login keychain on macOS) with the key of the profile all processes share. The address is kept from
@@ -1232,11 +1232,11 @@ handle('release:notes', async (_event, version) => {
   return String((await response.json()).body ?? '').slice(0, 100_000);
 });
 // Which of the user's computers this is to the service: an ID made once and kept, under the computer's name.
-// If ccdt ran here before the desktop client's first launch, adopt its UUID so both share one device record.
+// If cctun ran here before the desktop client's first launch, adopt its UUID so both share one device record.
 handle('device:get', () => ({
   id:
     readComputer().deviceId ??
-    writeComputer({ deviceId: connections.readCcdtDeviceId() ?? randomUUID() }).deviceId,
+    writeComputer({ deviceId: connections.readCctunDeviceId() ?? randomUUID() }).deviceId,
   name: hostname(),
 }));
 // A connection is named in its window and on its tray icon by its name or its service, and in its notifications
@@ -1246,7 +1246,7 @@ const label = () => {
   return entry ? connections.labelOf(base, entry) : '';
 };
 const several = () => connections.accounts(base).length > 1;
-const titled = () => (label() ? `CC Desk Tunnel · ${label()}` : 'CC Desk Tunnel');
+const titled = () => (label() ? `CC Tunnel · ${label()}` : 'CC Tunnel');
 const others = () => connections.list(base).filter((entry) => entry.id !== connectionId);
 const listed = () =>
   connections.accounts(base).map((entry) => ({
@@ -1269,7 +1269,7 @@ function startProcess(flags = [], start = null) {
   spawn(process.execPath, [...programArguments(), ...flags], {
     detached: true,
     stdio: 'ignore',
-    env: start ? { ...process.env, CC_DESK_TUNNEL_START: JSON.stringify(start) } : process.env,
+    env: start ? { ...process.env, CC_TUNNEL_START: JSON.stringify(start) } : process.env,
   }).unref();
 }
 // The page's choices that are the computer's (see prefs.ts) and the list of connections, as last read. Every
@@ -1566,7 +1566,7 @@ ipcMain.handle('proxy:disconnect', closeBridge);
 
 // Windows files notifications under this identity; the installer gives the shortcut the same one.
 if (process.platform === 'win32')
-  app.setAppUserModelId(app.isPackaged ? 'io.github.ccdesktunnel.desktop' : process.execPath);
+  app.setAppUserModelId(app.isPackaged ? 'io.github.cctunnel.desktop' : process.execPath);
 // Each window has storage of its own: a sign-in window's is in memory and goes with it; a connection's window has
 // its connection's partition (see connections.cjs). Pictures on this computer are served to both; neither may ask
 // for a permission.
@@ -1597,7 +1597,7 @@ function createWindow(partition, { width, height, shown }) {
     minWidth: 380,
     minHeight: 560,
     backgroundColor: windowColours().color,
-    title: partition === 'launcher' ? 'CC Desk Tunnel' : titled(),
+    title: partition === 'launcher' ? 'CC Tunnel' : titled(),
     // The page draws the title bar; the system adds only its window buttons: over the bar's right end on
     // Windows, at its left end on macOS, where the page leaves them room (see `.titlebar` in style.css).
     titleBarStyle: 'hidden',
@@ -1615,7 +1615,7 @@ function createWindow(partition, { width, height, shown }) {
       backgroundThrottling: false,
       preload: path.join(__dirname, 'preload.cjs'),
       // Only a build run from the source tree offers the login page's simulation mode.
-      additionalArguments: app.isPackaged ? [] : ['--cc-desk-tunnel-dev'],
+      additionalArguments: app.isPackaged ? [] : ['--cc-tunnel-dev'],
     },
   });
   // The page has a title of its own, which would replace the connection's name.
@@ -1761,22 +1761,22 @@ app.whenReady().then(async () => {
   followLanguage(seen.prefs && JSON.parse(seen.prefs));
   log(`Client ${app.getVersion()} started.`);
   for (const problem of startProblems) log(`Profile upkeep failed: ${problem.message}`);
-  // On macOS and Linux the ccdt this client carries becomes the user's ccdt (see linkCcdt); the Windows installer
+  // On macOS and Linux the cctun this client carries becomes the user's cctun (see linkCctun); the Windows installer
   // puts it on the PATH instead.
   if (app.isPackaged && process.platform !== 'win32')
-    import(pathToFileURL(path.join(__dirname, 'ccdt.mjs')).href)
-      .then(({ linkCcdt }) => {
-        const result = linkCcdt({
-          own: ownCcdt(),
+    import(pathToFileURL(path.join(__dirname, 'cctun.mjs')).href)
+      .then(({ linkCctun }) => {
+        const result = linkCctun({
+          own: ownCctun(),
           application: path.resolve(process.resourcesPath, '..', '..'),
         });
         log(
           result.linked
-            ? `ccdt command: ${result.path}`
-            : `ccdt command not linked (${result.reason}${result.path ? `: ${result.path}` : ''})`,
+            ? `cctun command: ${result.path}`
+            : `cctun command not linked (${result.reason}${result.path ? `: ${result.path}` : ''})`,
         );
       })
-      .catch((error) => log(`ccdt command not linked: ${error.message}`));
+      .catch((error) => log(`cctun command not linked: ${error.message}`));
   setInterval(takeShared, 2000);
   applicationMenu();
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>

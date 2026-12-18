@@ -1,12 +1,12 @@
 import { resolve } from 'node:path';
-import { isWindowsPath, normalizeRemote, pathKey } from '@cc-desk-tunnel/protocol';
+import { isWindowsPath, normalizeRemote, pathKey } from '@cc-tunnel/protocol';
 import gitFiles from '../../desktop/electron/git-branch.cjs';
 import { sharers } from '../../desktop/src/shared-memory.ts';
 import { findSession, said } from './agent.mjs';
 import { pad, pick, widthOf } from './picker.mjs';
 import { t } from './i18n.mjs';
 
-// `ccdt memory`: the memory of the project this folder is in, as the desktop client's “Memory…” shows it, and the
+// `cctun memory`: the memory of the project this folder is in, as the desktop client's “Memory…” shows it, and the
 // same changes: link it to another project's, unlink it, or have one session use another project's. The service
 // decides who shares what (see docs/research/shared-memory.md); this reads its list of projects and asks it.
 
@@ -120,7 +120,7 @@ async function settled(service, project, readOrigin) {
   return current();
 }
 
-// What `ccdt memory` prints of a project, or gives as JSON.
+// What `cctun memory` prints of a project, or gives as JSON.
 export function memoryState(project, projects, serverDeviceId) {
   const others = sharers(project, projects);
   return {
@@ -174,7 +174,7 @@ export function memoryText(state, tty = false) {
   return lines.join('\n');
 }
 
-// The line a terminal of ccdt starts with when the session's memory is not the project's alone: shared with other
+// The line a terminal of cctun starts with when the session's memory is not the project's alone: shared with other
 // projects, or another project's chosen for the session. None otherwise.
 export function sessionMemoryLine(session, projects, serverDeviceId) {
   const own = projects.find(
@@ -203,7 +203,7 @@ export function sessionMemoryLine(session, projects, serverDeviceId) {
   });
 }
 
-// `ccdt memory [link <project> | unlink | use <project|default> --session <ID>]`. `context` gives the folder, this
+// `cctun memory [link <project> | unlink | use <project|default> --session <ID>]`. `context` gives the folder, this
 // computer's ID, a connection, where to write, and the terminal for choosing from a list.
 export async function memoryCommand(context, values, [action, ...words]) {
   const { here, deviceId, out, err } = context;

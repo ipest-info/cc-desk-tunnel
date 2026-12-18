@@ -1,7 +1,7 @@
-import type { MessageQueue, Session } from '@cc-desk-tunnel/protocol';
+import type { MessageQueue, Session } from '@cc-tunnel/protocol';
 
 // Why the session's queue sends nothing yet, where that is not plain to see: paused, until the user goes on; a
-// terminal of ccdt holds the session, after which it pauses; background tasks still run, and the run with them. A
+// terminal of cctun holds the session, after which it pauses; background tasks still run, and the run with them. A
 // queue behind a turn under way says nothing.
 export function queueHold(queue: MessageQueue, session: Session) {
   if (queue.paused) return 'paused';

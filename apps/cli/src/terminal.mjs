@@ -137,7 +137,7 @@ export function standby(service, line, keys, input = process.stdin, output = pro
     const lost = () => finish('lost');
     const quit = () => finish('quit');
     // Ended after the key's own callback: on Windows, a console read stopped from inside it, once Claude Code's terminal
-    // had been shown, left ccdt unable to end (seen in a ConPTY).
+    // had been shown, left cctun unable to end (seen in a ConPTY).
     const key = (chunk) => {
       const pressed = String(chunk);
       const how =

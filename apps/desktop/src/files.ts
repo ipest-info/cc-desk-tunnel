@@ -1,5 +1,5 @@
-import { platformOf } from '@cc-desk-tunnel/protocol';
-import type { Device, Project, Session } from '@cc-desk-tunnel/protocol';
+import { platformOf } from '@cc-tunnel/protocol';
+import type { Device, Project, Session } from '@cc-tunnel/protocol';
 import type { ConnectedDevice } from './client.ts';
 import type { T } from './i18n.ts';
 import { projectName } from './paths.ts';

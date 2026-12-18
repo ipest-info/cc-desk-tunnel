@@ -32,7 +32,7 @@ export async function downloadRelease(
   version,
   directory,
   {
-    name = `CC-Desk-Tunnel-Setup-${version}-x64.exe`,
+    name = `CC-Tunnel-Setup-${version}-x64.exe`,
     announced,
     progress = () => {},
     report = () => {},

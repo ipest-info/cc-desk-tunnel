@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { WorkspaceNetwork } from '@cc-desk-tunnel/protocol';
+import type { WorkspaceNetwork } from '@cc-tunnel/protocol';
 
 // The same probe runs from an employee's service and via docker compose exec for admins.
 // Disable curlrc before all other options. No redirects, body, model request or login data.
