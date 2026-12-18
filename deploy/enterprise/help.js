@@ -2,7 +2,7 @@
 // speaks its protocol. Filenames and the checksum manifest are pinned to it; help.test.mjs keeps the version
 // that of apps/desktop/package.json.
 export const version = '0.3.31';
-const release = 'https://github.com/ipest-info/cc-desk-tunnel/releases/';
+const release = 'https://github.com/ipest-info/cc-tunnel/releases/';
 const asset = (name) => `${release}download/v${version}/${name}`;
 const roxy = 'https://roxybrowser.com/zh/download';
 export const downloads = [
@@ -171,7 +171,7 @@ export function renderLibrary({ tab, list, node, match, query, employee }) {
     list.append(
       node(
         'p',
-        `CCTUN v${version} · 由 ipest-info/cc-desk-tunnel 发布，与本后台的服务端同一版本，带员工上手向导。原项目发布的客户端协议不同，连不上本服务端。`,
+        `CCTUN v${version} · 客户端与服务端版本需匹配。安装包由 ipest-info/cc-tunnel 发布；若对应版本未发布，请向管理员索取。RoxyBrowser 登录助手可直接从本后台下载。`,
         'release-note',
       ),
     );

@@ -207,7 +207,7 @@ prepare_image() {
 }
 # The newest release's server archive (or CC_TUNNEL_VERSION's), checked against its SHA256SUMS.
 fetch_release() {
-  local releases=https://github.com/ipest-info/cc-desk-tunnel/releases name version current
+  local releases=https://github.com/ipest-info/cc-tunnel/releases name version current
   local listed="$releases/latest/download"
   if [[ -n "${CC_TUNNEL_VERSION:-}" ]]; then
     [[ "$CC_TUNNEL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \

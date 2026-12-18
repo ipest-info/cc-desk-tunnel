@@ -8,16 +8,16 @@
 
 **装了 Windows 图形客户端就已经有 `cctun`**：安装时它被加入当前用户的 PATH，新开的终端窗口里直接运行 `cctun` 即可。它和单独安装的 `cctun` 相同（同一个程序和 Node），只是 PowerShell 和 OpenSSH 用图形客户端安装包里的；它随图形客户端升级和卸载。
 
-只用终端，或在 macOS、Linux 上，用一行命令单独安装，只为当前用户安装，不需要管理员权限：
+以下下载命令需要本仓库已发布对应版本的安装包。只用终端，或在 macOS、Linux 上，用一行命令单独安装，只为当前用户安装，不需要管理员权限：
 
 ```powershell
 # Windows，在 PowerShell 里运行：装到 %LOCALAPPDATA%\Programs\cctun，并加入当前用户的 PATH
-irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex
+irm https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.ps1 | iex
 ```
 
 ```bash
 # macOS、Linux：装到 ~/.local/share/cctun，命令为 ~/.local/bin/cctun
-curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | sh
+curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.sh | sh
 ```
 
 脚本从发布页下载这个系统的包，按发布页的 `SHA256SUMS` 校验后，运行包里的安装脚本。Windows 上运行命令的窗口装完就能用 `cctun`；macOS、Linux 上 `~/.local/bin` 不在 PATH 里时，安装脚本把它写进 shell 的配置文件（zsh 为 `~/.zshrc`，bash 为 `~/.bashrc`，macOS 的 bash 为 `~/.bash_profile`，其他为 `~/.profile`），新开的终端窗口就能用。
@@ -27,18 +27,18 @@ curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download
 安装与服务端**同一版本**的 `cctun` 可以使用该版本的全部功能。脚本默认装最新的正式版；服务端是别的版本时，先指定版本再运行，例如：
 
 ```powershell
-$env:CCTUN_VERSION = '0.3.9'; irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex
+$env:CCTUN_VERSION = '0.3.31'; irm https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.ps1 | iex
 ```
 
 ```bash
-curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | CCTUN_VERSION=0.3.9 sh
+curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.sh | CCTUN_VERSION=0.3.31 sh
 ```
 
 两端协议不兼容时，`cctun` 会在连接时提示是否换成服务端的版本。设置 `CCTUN_DOWNLOAD_ONLY=1` 时，脚本只把校验过的包解压到当前目录，不安装。
 
 ### 手动安装
 
-从[发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载与服务端**相同版本**的包：
+从[发布页](https://github.com/ipest-info/cc-tunnel/releases/latest)下载与服务端**相同版本**的包：
 
 | 系统 | 文件 |
 | --- | --- |
@@ -354,7 +354,7 @@ Windows 上 acpx 只接受可执行文件，写 `cctun` 自带的 node 和脚本
 两端协议不兼容时，在终端里运行的 `cctun` 会直接问是否升级；也可以运行 `cctun upgrade`，它依次做两件事：
 
 1. **服务端**：有更新的正式版本时，先问你是否升级（`--yes` 不问），确认后服务端下载并安装新版本，然后重启，约一分钟后可以重新连接。这和图形客户端“设置 → 关于与更新”里的升级相同：有会话正在运行（正在回答、等你确认，或终端里的 Claude Code 正在执行）时，`cctun` 列出这些会话，可以选择强行升级，正在运行的会被中断（`--force` 直接强行升级）；只是开着终端、或在等后台任务的，不挡升级，它们随重启结束，会话本身保留。服务端是 0.3.14 及更早的版本时，开着的终端和后台任务也会挡住升级，不能强行升级；需要更新镜像的版本，会提示在服务器上执行 `sudo cc-tunnel upgrade`。服务端比这个 `cctun` 新时，跳过这一步。
-2. **`cctun` 自己**：从发布页下载与服务端相同版本的包，按发布页的 `SHA256SUMS` 校验后，用包里的安装脚本装到原来的位置。其他开着的 `cctun` 窗口不影响安装，关掉重开就是新版本。服务端比 `cctun` 旧、又没有升级时，`cctun` 换回服务端的版本，最早到 0.3.9。
+2. **`cctun` 自己**：从发布页下载与服务端相同版本的包，按发布页的 `SHA256SUMS` 校验后，用包里的安装脚本装到原来的位置。其他开着的 `cctun` 窗口不影响安装，关掉重开就是新版本。服务端比 `cctun` 旧、又没有升级时，`cctun` 换回服务端的版本，协议支持的最低版本为 0.3.9，但只能下载本仓库实际发布的版本。
 
 下载走 GitHub。需要代理时，设置 `HTTPS_PROXY` 并加上 `NODE_USE_ENV_PROXY=1`。从源码运行的 `cctun` 只升级服务端，不替换自己。图形客户端自带的 `cctun` 也只升级服务端，然后提示升级图形客户端：图形客户端连接时会提供服务端版本的安装包，`cctun` 随它更新。
 

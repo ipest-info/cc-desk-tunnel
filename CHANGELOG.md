@@ -26,7 +26,7 @@
 
 ### 优化改进
 
-- 改名：CC Desk Tunnel 改为 CC Tunnel，命令 `ccdt` 改为 `cctun`。安装包、安装脚本（`install-cctun.sh`、`install-cctun.ps1`）、服务端管理命令（`cc-tunnel`）、安装和数据目录、系统服务、容器、数据库和环境变量（`CCDT_*` 改为 `CCTUN_*`，`CC_DESK_TUNNEL_*` 改为 `CC_TUNNEL_*`）随之改名，预构建镜像改为 `ghcr.io/ipest-info/cc-tunnel`。GitHub 仓库地址暂不变。
+- 改名：CC Desk Tunnel 改为 CC Tunnel，命令 `ccdt` 改为 `cctun`。安装包、安装脚本（`install-cctun.sh`、`install-cctun.ps1`）、服务端管理命令（`cc-tunnel`）、安装和数据目录、系统服务、容器、数据库和环境变量（`CCDT_*` 改为 `CCTUN_*`，`CC_DESK_TUNNEL_*` 改为 `CC_TUNNEL_*`）随之改名，预构建镜像改为 `ghcr.io/ipest-info/cc-tunnel`。GitHub 仓库已更名为 [ipest-info/cc-tunnel](https://github.com/ipest-info/cc-tunnel)。
 - 发往电脑的危险删除（删整个盘、主目录、系统目录或项目目录）在任何审批模式下都直接拒绝，不能批准，Claude 会被告知请你自己在那台电脑上执行；查不全的仍然询问。
 - 删除检查对很长的脚本快了约三倍。
 - `cctun login` 连自签证书的服务端、又没给指纹时，在终端里当场让你粘贴指纹，不再只说去图形客户端的一栏里填。
@@ -52,7 +52,7 @@
 ### 升级说明
 
 - 协议版本升到 37，图形客户端、`cctun` 与服务端需要一起升级到 0.3.31。
-- 从原项目（sun168567/cc-desk-tunnel）装的 0.3.30 及更早的客户端会到原项目找更新，升级不到这一版：重新从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载安装一次，之后照常在应用内或用 `cctun upgrade` 升级。
+- 从原项目（sun168567/cc-desk-tunnel）装的 0.3.30 及更早的客户端会到原项目找更新，升级不到这一版：重新从[本仓库的发布页](https://github.com/ipest-info/cc-tunnel/releases/latest)下载安装一次，之后照常在应用内或用 `cctun upgrade` 升级。
 - 改名后不识别旧名字下的安装，也不迁移旧数据，旧的都要先卸载、再重新安装：
   - 图形客户端换了应用标识，会和旧的 CC Desk Tunnel 并存。装好新版后卸载旧版，重新填服务地址和凭据。
   - 终端客户端：装好 `cctun` 后删掉旧的 `ccdt`：macOS、Linux 上删 `~/.local/bin/ccdt`、`~/.local/share/ccdt` 和 shell 配置文件里标着 `# ccdt` 的一行；Windows 上删 `%LOCALAPPDATA%\Programs\ccdt`，并从用户 PATH 去掉它。`cctun` 用自己的设置目录，要重新 `cctun login`。

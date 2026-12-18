@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs or upgrades the CC Tunnel service on this machine. It can be run on its own,
-#   sudo bash -c "$(curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install.sh)"
+#   sudo bash -c "$(curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install.sh)"
 # in which case it fetches the newest release from GitHub (CC_TUNNEL_VERSION=X.Y.Z picks another), or from an
 # unpacked server archive, which it then uses. The service runs the prebuilt image of that version where there is
 # one, and builds it here where there is not (see manage.sh).
@@ -8,7 +8,7 @@
 # the firewall, nginx and SSH alone. Its one addition to the host is the command `cc-tunnel`.
 set -euo pipefail
 
-REPO="${CC_TUNNEL_REPO:-ipest-info/cc-desk-tunnel}"
+REPO="${CC_TUNNEL_REPO:-ipest-info/cc-tunnel}"
 TARGET="${CC_TUNNEL_DIR:-/opt/cc-tunnel}"
 TEMP=''
 trap '[[ -z "$TEMP" ]] || rm -rf -- "$TEMP"' EXIT

@@ -7,7 +7,7 @@ Ubuntu amd64 优先；arm64 为实验性支持：镜像构建、部署自测和�
 最省事的方式是一条命令。脚本检查 git、Docker 等依赖（缺少时给出安装命令，不代为安装），把本仓库的 `main` 分支克隆到 `/opt/cc-tunnel`，随后进入下面的交互安装；已有部署时改为获取分支的最新提交，询问后重新构建。镜像总在服务器上用这份源码构建，不拉取预构建镜像；首次构建需要几分钟，期间联网下载系统包、Node.js、Claude Code 和 npm 依赖。
 
 ```sh
-sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-tunnel/main/deploy/install-source.sh)"
 ```
 
 可用的环境变量，写在 `sudo env` 之后：
@@ -15,7 +15,7 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
 | `CC_TUNNEL_REF` | `main` | 安装的分支或标签；之后的 `upgrade` 跟随它 |
-| `CC_TUNNEL_REPO` | `ipest-info/cc-desk-tunnel` | GitHub 上的仓库，`所有者/仓库` |
+| `CC_TUNNEL_REPO` | `ipest-info/cc-tunnel` | GitHub 上的仓库，`所有者/仓库` |
 | `CC_TUNNEL_GIT_URL` | `https://github.com/<仓库>.git` | 其他 git 地址，例如镜像站，或 root 能读取的私有仓库 |
 | `CC_TUNNEL_DIR` | `/opt/cc-tunnel` | 程序目录 |
 | `CC_TUNNEL_LANG` | 中文 | `en` 让脚本和管理命令改说英文，之后的命令沿用；`zh` 改回中文 |
@@ -23,7 +23,7 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
 例如安装另一个分支（脚本也取自那个分支）：
 
 ```sh
-sudo env CC_TUNNEL_REF=分支名 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/分支名/deploy/install-source.sh)"
+sudo env CC_TUNNEL_REF=分支名 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-tunnel/分支名/deploy/install-source.sh)"
 ```
 
 这样安装的部署：

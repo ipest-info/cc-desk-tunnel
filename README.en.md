@@ -6,15 +6,15 @@
 
 **Run Claude Code on your own server. Continue a session across devices or give each employee a separate workspace on one host.**
 
-[![Latest release](https://img.shields.io/github/v/release/ipest-info/cc-desk-tunnel?label=release&color=2ea44f)](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/ipest-info/cc-desk-tunnel/total?label=downloads)](https://github.com/ipest-info/cc-desk-tunnel/releases)
+[![Latest release](https://img.shields.io/github/v/release/ipest-info/cc-tunnel?label=release&color=2ea44f)](https://github.com/ipest-info/cc-tunnel/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/ipest-info/cc-tunnel/total?label=downloads)](https://github.com/ipest-info/cc-tunnel/releases)
 [![Clients](https://img.shields.io/badge/clients-Windows%20%7C%20macOS%20%7C%20Linux-0078d4)](#2-install-a-client)
 [![Server](https://img.shields.io/badge/server-Linux%20%2B%20Docker-f0883e)](#1-deploy-the-service)
-[![License](https://img.shields.io/github/license/ipest-info/cc-desk-tunnel)](LICENSE)
+[![License](https://img.shields.io/github/license/ipest-info/cc-tunnel)](LICENSE)
 
 [简体中文](README.md) · **English**
 
-[📥 Download](https://github.com/ipest-info/cc-desk-tunnel/releases/latest) ·
+[📥 Download](https://github.com/ipest-info/cc-tunnel/releases/latest) ·
 [Team demo](#try-team) · [Team setup](#install-team) · [Provider](#provider) · [Personal setup](#quick-start) ·
 [🖼️ Screenshots](#screenshots) ·
 [🔒 Security](#security) ·
@@ -59,13 +59,15 @@ Each computer connects out to its assigned hostname. The gateway terminates TLS 
 
 ### Try the demo with sample data
 
-The team pilot lives on `codex/enterprise-admin`. For a new checkout, run the commands below. If you already have the branch, run the last line from the repository root. The demo requires Bash, Node.js 24 and npm. The first run may download dependencies.
+The `codex/roxy-claude-guide` branch includes the team console and the RoxyBrowser login helper. For a new checkout, run the commands below. If you already have the branch, run the last line from the repository root. The demo requires Bash, Node.js 24 and npm. The first run may download dependencies.
 
 ```sh
-git clone --branch codex/enterprise-admin https://github.com/ipest-info/cc-desk-tunnel.git cc-tunnel
+git clone --branch codex/roxy-claude-guide https://github.com/ipest-info/cc-tunnel.git cc-tunnel
 cd cc-tunnel
 bash deploy/enterprise/install-admin.sh --demo
 ```
+
+Existing checkouts do not need to be cloned again. Check `git remote -v`. If `origin` still points to this project’s old repository, use `git remote set-url origin https://github.com/ipest-info/cc-tunnel.git` for HTTPS. For SSH, keep your host alias and change only the repository path to `ipest-info/cc-tunnel.git`. Leave forks unchanged.
 
 Open the private URL printed in the terminal. Create a workspace under 工作空间管理, then invite a user under 用户管理. Open the invite in a second browser to try the employee view. SSH, deployments and proxy checks are simulated in this demo.
 
@@ -270,7 +272,7 @@ The following commands install the single-user service from `main`. The hardware
 On the server:
 
 ```sh
-sudo env CC_TUNNEL_LANG=en bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
+sudo env CC_TUNNEL_LANG=en bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-tunnel/main/deploy/install-source.sh)"
 ```
 
 `CC_TUNNEL_LANG=en` has the script, and the `cc-tunnel` command it leaves, speak English (Chinese without it); later commands keep it. Press Enter through the questions. At the end it prints what the client needs — **service address, certificate fingerprint, service token** — and the port to open in the firewall (TCP 8787 by default, the only one). The service is built on the server from this repository's sources and does not follow the releases, so the client offers no service upgrades; to upgrade, run `sudo cc-tunnel upgrade` on the server.
@@ -304,7 +306,7 @@ Install either client or both. Each must be the **same version** as the service.
 
 | | Good for | Get it |
 | --- | --- | --- |
-| 🖥️ **Desktop client** | Managing sessions on all your computers by project, the process folded into summaries | The table at the top of the [latest release](https://github.com/ipest-info/cc-desk-tunnel/releases/latest): Windows `.exe`; macOS Apple silicon or Intel `.dmg` and Linux `.deb` (experimental, see [macOS](docs/macos.md) · [Linux](docs/linux.md), in Chinese) |
+| 🖥️ **Desktop client** | Managing sessions on all your computers by project, the process folded into summaries | The table at the top of the [latest release](https://github.com/ipest-info/cc-tunnel/releases/latest): Windows `.exe`; macOS Apple silicon or Intel `.dmg` and Linux `.deb` (experimental, see [macOS](docs/macos.md) · [Linux](docs/linux.md), in Chinese) |
 | ⌨️ **Terminal client** | `cctun`: the official Claude Code in your own terminal; also machines without a desktop | Included with the desktop client; to use only the terminal, install it on its own with the commands below |
 
 The Windows installer bundles PowerShell 7, OpenSSH and `cctun`; nothing else is needed. Start it, enter the three values from step 1 and connect.
@@ -316,12 +318,12 @@ To install `cctun` on its own (for the current user, no administrator rights nee
 
 ```powershell
 # Windows (PowerShell)
-irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex
+irm https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.ps1 | iex
 ```
 
 ```sh
 # macOS, Linux (experimental)
-curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | sh
+curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.sh | sh
 ```
 
 The script installs the newest release and checks it against `SHA256SUMS`; if the service is not on the newest release, install the same version as the service, see [Terminal client](docs/cli.md#安装) (in Chinese).
@@ -432,7 +434,7 @@ We recognize [LINUX DO](https://linux.do/) and its values of sincerity, friendli
 
 ## ⭐ Star history
 
-[![Star history chart](https://api.star-history.com/svg?repos=ipest-info/cc-desk-tunnel&type=Date)](https://star-history.com/#ipest-info/cc-desk-tunnel&Date)
+[![Star history chart](https://api.star-history.com/svg?repos=ipest-info/cc-tunnel&type=Date)](https://star-history.com/#ipest-info/cc-tunnel&Date)
 
 ## 📄 License
 
