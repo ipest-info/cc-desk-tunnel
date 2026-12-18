@@ -63,6 +63,15 @@ test('demo edits, applies and restores a single employee, including its proxy', 
     await expect(instructions).toHaveValue(/企业 API/);
     await expect(instructions).not.toHaveValue(/RoxyBrowser|alice|Office A/);
     await click('关闭', form);
+    // The probe's 404 from the root of api.anthropic.com is the success, and is said so.
+    await click('测试出网', card('alice'));
+    await expect(page.locator('#message')).toHaveText(
+      'alice · 出网正常 · api.anthropic.com 已响应。检测请求返回 HTTP 404 属正常。未验证 Claude 账号、模型或额度。',
+    );
+    await expect(card('alice').getByText('出网正常 · api.anthropic.com 已响应')).toHaveAttribute(
+      'title',
+      '检测请求返回 HTTP 404 属正常。未验证 Claude 账号、模型或额度。',
+    );
     await click('新增工作空间');
     await expect(form.getByLabel('节点端口')).toHaveValue('18003');
     await form.getByLabel('工作空间编号').fill('carol');

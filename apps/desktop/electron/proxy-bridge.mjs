@@ -97,6 +97,30 @@ export async function connectService(address, config, resolveProxy, route) {
     ...controlTlsOptions(config),
   });
 }
+// The `createConnection` of a WebSocket to the service: connectService's socket, handed to Node's HTTP client once
+// TLS stands. Node 24 fails a socket that already holds unread data when it is handed over, as an idle kept-alive one
+// would ("socket hang up"). Handed over at once, the socket is still in its handshake, and on a busy computer the
+// service's half of it has often arrived by then. Once the handshake is done, the service says nothing until the
+// request is sent. The handshake is held to the connection wait, as the TCP connection is.
+export function serviceConnection(address, config, resolveProxy, route) {
+  return (_options, created) => {
+    connectService(address, config, resolveProxy, route).then((socket) => {
+      const failed = (error) => {
+        socket.destroy();
+        created(error);
+      };
+      socket.setTimeout(connectionWaits(config.waits).connect, () =>
+        failed(new Error('Connection timed out')),
+      );
+      socket.once('error', failed);
+      socket.once('secureConnect', () => {
+        socket.setTimeout(0);
+        socket.off('error', failed);
+        created(null, socket);
+      });
+    }, created);
+  };
+}
 // An HTTPS GET carrying the service token. A pinned certificate is checked once the connection stands and before
 // the request, and with it the token, is written to it.
 export async function authorizedGet(address, config, path, token, resolveProxy) {
@@ -253,12 +277,7 @@ export async function openProxyBridge(
     const route = { proxy: null };
     const remote = new WebSocket(address, {
       // Node's HTTP client also takes the connection through this callback once it is ready.
-      createConnection: (_options, created) => {
-        connectService(address, config, binaries.resolveProxy, route).then(
-          (socket) => created(null, socket),
-          created,
-        );
-      },
+      createConnection: serviceConnection(address, config, binaries.resolveProxy, route),
     });
     pair = {
       local,
@@ -315,12 +334,7 @@ export async function openProxyBridge(
           handshakeTimeout: waits.connect,
           // SSH traffic is already encrypted and does not compress.
           perMessageDeflate: false,
-          createConnection: (_options, created) => {
-            connectService(address, config, binaries.resolveProxy).then(
-              (socket) => created(null, socket),
-              created,
-            );
-          },
+          createConnection: serviceConnection(address, config, binaries.resolveProxy),
         });
         channel.once('error', (error) => {
           channel.terminate();

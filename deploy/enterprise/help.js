@@ -1,9 +1,11 @@
-// Keep filenames and the checksum manifest pinned to the same public release.
-const version = '0.3.30';
-const release = 'https://github.com/sun168567/cc-desk-tunnel/releases/';
+// The release of this repository built from the same code as the service, so that what employees download
+// speaks its protocol. Filenames and the checksum manifest are pinned to it; help.test.mjs keeps the version
+// that of apps/desktop/package.json.
+export const version = '0.3.31';
+const release = 'https://github.com/ipest-info/cc-desk-tunnel/releases/';
 const asset = (name) => `${release}download/v${version}/${name}`;
 const roxy = 'https://roxybrowser.com/zh/download';
-const downloads = [
+export const downloads = [
   [
     'CCDT 桌面端',
     '图形界面 · Windows、macOS 和 Linux',
@@ -31,7 +33,7 @@ const downloads = [
     '版本与校验',
     '下载后对照 SHA256SUMS 中的同名文件。校验不一致请勿运行。',
     [
-      ['上游发布页', `${release}tag/v${version}`],
+      ['发布页', `${release}tag/v${version}`],
       ['SHA256SUMS', asset('SHA256SUMS')],
     ],
   ],
@@ -108,6 +110,7 @@ const guides = [
       '在「工作空间管理 → 新增工作空间」填写唯一编号、服务器、节点端口、CPU、内存和并发。服务器、节点端口和授权方式保存后不可直接更换。',
       '默认复用后台域名和证书，在管理机放行独立的员工 HTTPS 端口。若用独立子域名，另配 DNS、覆盖该子域名的证书和支持 WebSocket 的反向代理。不要公开节点端口。',
       '终端模式由员工本人授权；企业 API 模式首次开通前在目标节点的工作空间根目录 keys/编号 预置单行独立密钥，文件权限 0600。绑定代理后保存，点击「开通 / 重试」，等待服务健康并测试出网。',
+      '「测试出网」从工作空间经代理向 api.anthropic.com 发一个检测请求。显示「出网正常」即网络和代理已打通，对方返回 HTTP 404 属正常；失败时会写明是代理认证、域名解析、超时还是证书问题。它不验证 Claude 账号、模型或额度。',
     ],
   ],
   [
@@ -146,7 +149,7 @@ export function renderLibrary({ tab, list, node, match, query, employee }) {
     list.append(
       node(
         'p',
-        `CCDT v${version} · 以下为上游公开包，并非企业定制版。需要工作空间向导时，请向管理员索取与服务端匹配的企业构建。`,
+        `CCDT v${version} · 由 ipest-info/cc-desk-tunnel 发布，与本后台的服务端同一版本，带员工上手向导。原项目发布的客户端协议不同，连不上本服务端。`,
         'release-note',
       ),
     );
