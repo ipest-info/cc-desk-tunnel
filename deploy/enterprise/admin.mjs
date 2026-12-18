@@ -46,19 +46,67 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
       accounts: actor.role === 'admin' ? await access.accounts() : undefined,
     };
   }
-  const assets = new Map(
+  const assetFiles = [
+    ['/', 'admin.html', 'text/html'],
+    ['/console.css', 'console.css', 'text/css'],
+    ['/help.js', 'help.js', 'text/javascript'],
+    ['/portal.js', 'portal.js', 'text/javascript'],
+    ['/admin.js', 'admin.js', 'text/javascript'],
+    ['/usage.js', 'usage.js', 'text/javascript'],
+    ['/admin.css', 'admin.css', 'text/css'],
     [
-      ['/', ['admin.html', 'text/html']],
-
-      ['/console.css', ['console.css', 'text/css']],
-      ['/help.js', ['help.js', 'text/javascript']],
-      ['/portal.js', ['portal.js', 'text/javascript']],
-      ['/admin.js', ['admin.js', 'text/javascript']],
-      ['/usage.js', ['usage.js', 'text/javascript']],
-      ['/admin.css', ['admin.css', 'text/css']],
-    ].map(([path, [name, type]]) => [
+      '/client-guides/roxy/README.md',
+      'client-guides/roxy/README.md',
+      'text/markdown',
+      'ccdt-roxy-guide.md',
+    ],
+    [
+      '/client-guides/roxy/README.en.md',
+      'client-guides/roxy/README.en.md',
+      'text/markdown',
+      'ccdt-roxy-guide.en.md',
+    ],
+    [
+      '/client-guides/roxy/THIRD-PARTY-NOTICE.md',
+      'client-guides/roxy/THIRD-PARTY-NOTICE.md',
+      'text/markdown',
+      'roxy-third-party-notice.md',
+    ],
+    [
+      '/client-guides/roxy/macos/roxy-claude-auth.sh',
+      'client-guides/roxy/macos/roxy-claude-auth.sh',
+      'text/plain',
+      'roxy-claude-auth.sh',
+    ],
+    [
+      '/client-guides/roxy/windows/roxy-claude-auth.ps1',
+      'client-guides/roxy/windows/roxy-claude-auth.ps1',
+      'text/plain',
+      'roxy-claude-auth.ps1',
+    ],
+    [
+      '/client-guides/roxy/shared/roxy-api-runner.mjs',
+      'client-guides/roxy/shared/roxy-api-runner.mjs',
+      'text/javascript',
+      'roxy-api-runner.mjs',
+    ],
+    [
+      '/client-guides/roxy/shared/roxy-cjk-shield/manifest.json',
+      'client-guides/roxy/shared/roxy-cjk-shield/manifest.json',
+      'application/json',
+      'roxy-cjk-shield-manifest.json',
+    ],
+    [
+      '/client-guides/roxy/shared/roxy-cjk-shield/shield.js',
+      'client-guides/roxy/shared/roxy-cjk-shield/shield.js',
+      'text/javascript',
+      'roxy-cjk-shield.js',
+    ],
+  ];
+  const assets = new Map(
+    assetFiles.map(([path, name, type, download]) => [
       path,
-      { type, body: readFileSync(new URL(name, import.meta.url)) },
+      { type, download, body: readFileSync(new URL(name, import.meta.url)) },
     ]),
   );
   let busy = false;
@@ -91,7 +139,10 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
     if (req.headers.host !== host) return reply(403);
     const asset = assets.get(req.url === '/?expired' ? '/' : req.url);
     if (req.method === 'GET' && asset) {
-      res.writeHead(200, { 'Content-Type': `${asset.type}; charset=utf-8` });
+      const headers = { 'Content-Type': `${asset.type}; charset=utf-8` };
+      if (asset.download)
+        headers['Content-Disposition'] = `attachment; filename=\"${asset.download}\"`;
+      res.writeHead(200, headers);
       return res.end(asset.body);
     }
     if (req.method === 'GET' && req.url === '/entry') return reply(200, { console: !!access });

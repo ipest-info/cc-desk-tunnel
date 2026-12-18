@@ -1,6 +1,6 @@
 // Keep filenames and the checksum manifest pinned to the same public release.
 const version = '0.3.30';
-const release = 'https://github.com/sun168567/cc-desk-tunnel/releases/';
+const release = 'https://github.com/ipest-info/cc-desk-tunnel/releases/';
 const asset = (name) => `${release}download/v${version}/${name}`;
 const roxy = 'https://roxybrowser.com/zh/download';
 const downloads = [
@@ -31,7 +31,7 @@ const downloads = [
     '版本与校验',
     '下载后对照 SHA256SUMS 中的同名文件。校验不一致请勿运行。',
     [
-      ['上游发布页', `${release}tag/v${version}`],
+      ['企业发布页', `${release}tag/v${version}`],
       ['SHA256SUMS', asset('SHA256SUMS')],
     ],
   ],
@@ -41,6 +41,22 @@ const downloads = [
     [
       ['RoxyBrowser 官方下载', roxy],
       ['创建窗口说明', 'https://roxybrowser.com/docs/zh/quick/Create-Profile.html'],
+    ],
+  ],
+  [
+    'CCDT + Roxy 工具包',
+    '与当前企业版客户端配套的 RoxyBrowser API 辅助脚本和完整教程。下载后请保留目录结构。',
+    [
+      ['完整 Roxy 教程', '/client-guides/roxy/README.md'],
+      ['Roxy English guide', '/client-guides/roxy/README.en.md'],
+      ['第三方许可说明', '/client-guides/roxy/THIRD-PARTY-NOTICE.md'],
+      ['macOS 授权脚本', '/client-guides/roxy/macos/roxy-claude-auth.sh'],
+      ['Windows 授权脚本', '/client-guides/roxy/windows/roxy-claude-auth.ps1'],
+      ['Roxy API 主脚本', '/client-guides/roxy/shared/roxy-api-runner.mjs'],
+      ['CLI · Windows x64（内含 roxy/ 工具目录）', asset(`ccdt-${version}-windows-x64.zip`)],
+      ['CLI · macOS Apple 芯片（内含 roxy/ 工具目录）', asset(`ccdt-${version}-mac-arm64.tar.gz`)],
+      ['CLI · macOS Intel（内含 roxy/ 工具目录）', asset(`ccdt-${version}-mac-x64.tar.gz`)],
+      ['CLI · Linux x64（内含 roxy/ 工具目录）', asset(`ccdt-${version}-linux-x64.tar.gz`)],
     ],
   ],
 ];
@@ -68,14 +84,16 @@ const guides = [
     '账号授权',
     'RoxyBrowser 设置代理与 Claude Code 登录',
     [
-      '先确认工作空间为「Claude Code 终端」。从「客户端下载」进入 RoxyBrowser 官网，安装并登录公司指定的浏览器团队。此处登录的是浏览器账号。',
-      '在「客户端参数」核对 RoxyBrowser 代理名称。打开本人专用窗口，或选择「创建窗口 → 单个创建」，用工作空间编号命名。不要复用别人的窗口、Cookie 或登录状态。',
-      '在「代理 IP → 已有代理」中选择同名代理。若由 IT 指定手动配置，选「自定义代理」，按安全渠道提供的协议、主机、端口及账密填写。缺少信息请联系 IT，不要改成直连。',
-      '点击「测试代理」，通过后保存并打开窗口。不要修改多人共用的已有代理。请管理员同时从工作空间执行「测试出网」；浏览器和服务器是两条不同的网络路径。',
-      '连接 CCDT，在企业桌面端「设置 → 账号与额度 → 工作空间设置」打开官方 Claude Code 终端；已在该终端时按提示操作或输入 /login。',
-      '将本次终端显示的官方授权链接在刚才的本人窗口打开。核对网站、个人账号和组织，完成登录、多因素验证与授权。管理员可以分配席位，但不能代替本人授权。',
-      '如页面给出一次性代码，仅粘贴回发起登录的原终端。自动回调完成时无需回填。不要向后台、管理员或客服发送授权链接、验证码或密码。',
-      '等待原终端确认，回到向导点「重新检查」，核对账号与组织，再发起简单测试请求。网页已登录但终端未完成时，取消旧流程，重新发起一次登录。',
+      '先确认工作空间为「Claude Code 终端」。在「客户端下载 → CCDT + Roxy 工具包」下载完整教程；从 RoxyBrowser 官网安装客户端并登录公司指定的浏览器团队。RoxyBrowser 的登录与 Claude 登录是两套账号。',
+      '下载与客户端一起提供的 roxy/ 目录，必须保留 shared/、macos/ 或 windows/ 的相对目录结构。不要只把 wrapper 脚本单独发给员工；脚本需要同目录的 API runner 和 CJK 扩展文件。',
+      '在 RoxyBrowser 的 API 页面开启 Local API，并确认只监听 127.0.0.1。脚本默认使用 50000 端口，也可以临时设置 ROXY_API_PORT；不要将 API 端口映射到公网。',
+      '在「客户端参数」核对工作空间编号和管理员指定的浏览器代理名称。打开本人专用窗口，或选择「创建窗口 → 单个创建」，使用工作空间编号命名。不要复用别人的窗口、Cookie 或登录状态。',
+      '运行 macOS 的 roxy/macos/roxy-claude-auth.sh，或 Windows 的 roxy/windows/roxy-claude-auth.ps1。脚本会调用 Roxy Local API、验证代理出口，并创建或更新同名指纹窗口。',
+      '按提示输入带账号密码的 HTTP/HTTPS/SOCKS5 代理。密码含特殊字符时使用 URL 编码；禁止填写直连地址，也不要把代理账密写进脚本、工单或聊天记录。',
+      '脚本会打开出口 IP、地域、风险和 Claude 登录检查页。检查失败时不要强制打开窗口；先修复代理、DNS 或本机网络，再重新运行。检测服务只作辅助信息，最终以公司网络策略为准。',
+      '在 Roxy 窗口中核对代理、时区、语言、WebRTC 和“代理断开禁止打开”等保护选项。通过检查后再打开 Claude 登录页，使用本人账号完成登录和多因素验证。',
+      '连接 CCDT，在企业桌面端打开官方 Claude Code 终端并按提示执行 /login。将授权链接只粘贴到本人 Roxy 窗口；一次性验证码只回填到发起登录的原终端。管理员不能代替员工完成授权。',
+      '等待原终端确认，回到客户端核对 Claude 账号与组织，再发起简单测试请求。最后在管理后台执行「测试出网」。Roxy 浏览器和服务器工作空间是两条独立网络路径，都必须验证。',
     ],
     'login-guide',
   ],

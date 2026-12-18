@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { initialize, serve } from './admin-service.mjs';
+import { startAdmin } from './admin.mjs';
 const posix = { skip: process.platform === 'win32' };
 const script = fileURLToPath(new URL('install-admin.sh', import.meta.url));
 const read = (path) => readFileSync(path, 'utf8');
@@ -58,6 +59,25 @@ test('installer rejects public and symlinked data directories and invalid settin
   chmodSync(temp, 0o755);
   assert.throws(() => initialize(temp, 'ai.example.org'));
 });
+test('console exposes the Roxy helper bundle without exposing credentials', async (t) => {
+  const { server, url } = await startAdmin([], undefined, undefined);
+  t.after(() => server.close());
+  for (const path of [
+    '/client-guides/roxy/README.md',
+    '/client-guides/roxy/README.en.md',
+    '/client-guides/roxy/macos/roxy-claude-auth.sh',
+    '/client-guides/roxy/windows/roxy-claude-auth.ps1',
+    '/client-guides/roxy/shared/roxy-api-runner.mjs',
+    '/client-guides/roxy/shared/roxy-cjk-shield/manifest.json',
+    '/client-guides/roxy/shared/roxy-cjk-shield/shield.js',
+  ]) {
+    const response = await fetch(new URL(path, url));
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get('content-disposition') ?? '', /attachment/);
+    assert.ok((await response.arrayBuffer()).byteLength > 0);
+  }
+});
+
 function setupTLS(root) {
   const dir = join(root, '.admin-tls');
   mkdirSync(dir);

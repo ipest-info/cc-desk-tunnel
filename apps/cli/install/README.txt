@@ -12,6 +12,9 @@ ccdt：在自己的终端里使用 CC Desk Tunnel 服务端上的原版 Claude C
   ccdt -r             从这个项目的会话里选一个
   ccdt --help         全部命令
 
+RoxyBrowser
+  roxy/               RoxyBrowser API 辅助脚本和完整登录教程；请先阅读 roxy/README.md。
+
 ccdt 的版本须与服务端相同。ccdt upgrade 升级服务端，再把 ccdt 换成与服务端相同的版本。
 卸载：删除安装目录（Windows 为 %LOCALAPPDATA%\Programs\ccdt，并从用户 PATH 去掉它；
 macOS、Linux 为 ~/.local/share/ccdt 与 ~/.local/bin/ccdt，以及 shell 配置文件里标着 # ccdt 的一行）。设置与保存的登录在 %APPDATA%\ccdt（Windows）、
@@ -33,6 +36,9 @@ Get started
   ccdt                Continue this project's latest session, or start one
   ccdt -r             Pick one of this project's sessions
   ccdt --help         All commands
+
+RoxyBrowser
+  roxy/               RoxyBrowser API helpers and the full login guide; read roxy/README.md first.
 
 ccdt must be the same version as the server. ccdt upgrade upgrades the server, then replaces ccdt with the
 server's version.

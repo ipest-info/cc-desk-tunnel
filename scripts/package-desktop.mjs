@@ -201,6 +201,10 @@ export async function stageCcdt(
     chmodSync(join(directory, 'bin', 'ccdt'), 0o755);
   }
   await addNode(root, directory, arch);
+  // Keep the RoxyBrowser helper beside ccdt in both standalone CLI archives and desktop resources.
+  cpSync(join(root, 'deploy/enterprise/client-guides/roxy'), join(directory, 'roxy'), {
+    recursive: true,
+  });
 }
 
 // The staged ccdt as an electron-builder resource. electron-builder leaves out the node_modules at the root of

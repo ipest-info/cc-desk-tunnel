@@ -66,6 +66,8 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 两者都装时以图形客户端自带的为准：Windows 安装器把它排在 PATH 中单独安装的前面，macOS、Linux 上 `~/.local/bin/ccdt` 指向它。单独安装的那份留在原处；再运行它的安装脚本只更新文件，不会把命令改回去。
 
+**RoxyBrowser 工具包**：CLI 压缩包和桌面客户端自带的 `ccdt` 资源都包含 `roxy/` 目录。请先阅读其中的 `README.md`，再运行对应平台的授权脚本；脚本需要保留 `shared/` 和 CJK 扩展目录结构。Roxy Local API 只应监听 `127.0.0.1`，代理必须带账号密码，企业工作空间不支持直连。
+
 **卸载**：图形客户端自带的随图形客户端卸载：Windows 上 PATH 里的那一项一并去掉；macOS、Linux 上留下的 `~/.local/bin/ccdt` 链接失效，删掉即可。单独安装的，删除安装目录（Windows 还要从用户 PATH 去掉它；macOS、Linux 还有 `~/.local/bin/ccdt`，以及 shell 配置文件里标着 `# ccdt` 的那一行，如果安装时加过）。设置与保存的登录在 `%APPDATA%\ccdt`（Windows）、`~/Library/Application Support/ccdt`（macOS）或 `~/.config/ccdt`（Linux）。设置里有这台电脑的设备 ID（装有图形客户端时用它的）：删掉设置再登录，服务端会把它当作另一台电脑，原来在这台电脑上的会话要在图形客户端里接到本机才能继续用。升级或重新安装不会动设置。
 
 ## 登录
