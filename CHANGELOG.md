@@ -26,13 +26,13 @@
 
 ### 优化改进
 
-- 改名：CC Desk Tunnel 改为 CC Tunnel，命令 `ccdt` 改为 `cctun`。安装包、安装脚本（`install-cctun.sh`、`install-cctun.ps1`）、服务端管理命令（`cc-tunnel`）、安装和数据目录、系统服务、容器、数据库和环境变量（`CCDT_*` 改为 `CCTUN_*`，`CC_DESK_TUNNEL_*` 改为 `CC_TUNNEL_*`）随之改名。GitHub 仓库地址和镜像 `ghcr.io/ipest-info/cc-desk-tunnel` 暂不变。
+- 改名：CC Desk Tunnel 改为 CC Tunnel，命令 `ccdt` 改为 `cctun`。安装包、安装脚本（`install-cctun.sh`、`install-cctun.ps1`）、服务端管理命令（`cc-tunnel`）、安装和数据目录、系统服务、容器、数据库和环境变量（`CCDT_*` 改为 `CCTUN_*`，`CC_DESK_TUNNEL_*` 改为 `CC_TUNNEL_*`）随之改名，预构建镜像改为 `ghcr.io/ipest-info/cc-tunnel`。GitHub 仓库地址暂不变。
 - 发往电脑的危险删除（删整个盘、主目录、系统目录或项目目录）在任何审批模式下都直接拒绝，不能批准，Claude 会被告知请你自己在那台电脑上执行；查不全的仍然询问。
 - 删除检查对很长的脚本快了约三倍。
 - `cctun login` 连自签证书的服务端、又没给指纹时，在终端里当场让你粘贴指纹，不再只说去图形客户端的一栏里填。
 - 客户端与服务端版本不一致时，提示里写出两边的协议号。
 - 设置里一行按钮太多时按钮折行，左边的文字不再被挤成竖排。（sun168567/cc-desk-tunnel#435，Pandaver）
-- 下载、应用内升级、`cctun upgrade`、服务端检查新版本、安装脚本和预构建镜像（`ghcr.io/ipest-info/cc-desk-tunnel`）都改用本仓库，问题反馈也引到本仓库。
+- 下载、应用内升级、`cctun upgrade`、服务端检查新版本、安装脚本和预构建镜像（`ghcr.io/ipest-info/cc-tunnel`）都改用本仓库，问题反馈也引到本仓库。
 
 ### 问题修复
 
