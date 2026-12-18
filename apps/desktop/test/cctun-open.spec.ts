@@ -114,7 +114,7 @@ test('a session opens in cctun signed in as the window is, or the window says ho
     await open();
     await expect(dialog.getByRole('heading')).toHaveText('安装 cctun');
     await expect(dialog.locator('pre')).toHaveText(
-      `$env:CCTUN_VERSION = '${version}'; irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex`,
+      `$env:CCTUN_VERSION = '${version}'; irm https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.ps1 | iex`,
     );
     await expect(dialog.getByRole('button', { name: '安装说明' })).toBeVisible();
     await page.screenshot({ path: resolve(folder, '01-未安装.png') });

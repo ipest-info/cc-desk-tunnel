@@ -11,7 +11,7 @@ test('the download page links the release of the clients built from this code', 
     readFileSync(new URL('../../apps/desktop/package.json', import.meta.url), 'utf8'),
   );
   assert.equal(version, desktop.version);
-  const release = 'https://github.com/ipest-info/cc-desk-tunnel/releases/';
+  const release = 'https://github.com/ipest-info/cc-tunnel/releases/';
   const files = [...releaseFiles(version), 'SHA256SUMS'];
   const links = downloads
     .flatMap(([, , items]) => items.map(([, href]) => href))

@@ -39,7 +39,7 @@ CC Tunnel 让官方 Claude Code 常驻在你自己的 Linux 服务器上；你�
 1. SSH 登录服务器，运行：
 
 ```bash
-sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-tunnel/main/deploy/install-source.sh)"
 ```
 
 2. 回答几个问题，都有默认值，一路回车即可：
@@ -70,7 +70,7 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
 
 **从哪下载：**
 
-- 从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载。本仓库从 0.3.31 起自己发布。
+- 从[本仓库的发布页](https://github.com/ipest-info/cc-tunnel/releases/latest)下载。本仓库从 0.3.31 起自己发布。
 - 要用比最新发布版更新的代码时，用 GitHub 打包：在本仓库的页面打开 **Actions → package → Run workflow**，分支选 `main`，`release` 一栏留空，运行。运行完后，在这次运行页面底部的 Artifacts 里下载要用的包。这些文件只保留 3 天，下载后自己存好。
 - 服务端由安装脚本从 `main` 构建。打包和装服务端（或升级服务端）用 `main` 的同一个提交最稳妥。
 - 以前从原项目发布页装的 0.3.30 客户端，连不上用现在的 `main` 构建的服务端：协议已经从 36 升到 37，要换成本仓库发布的 0.3.31 或更新的包。
@@ -102,7 +102,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 ./install.sh
 ```
 
-本仓库有了正式发布后，也可以一行命令安装：Windows 用 `irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex`，macOS、Linux 用 `curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | sh`。装了 Windows 图形客户端就已经有 `cctun`，不用另装。
+本仓库有了正式发布后，也可以一行命令安装：Windows 用 `irm https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.ps1 | iex`，macOS、Linux 用 `curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.sh | sh`。装了 Windows 图形客户端就已经有 `cctun`，不用另装。
 
 **`cctun` 登录服务端：**
 

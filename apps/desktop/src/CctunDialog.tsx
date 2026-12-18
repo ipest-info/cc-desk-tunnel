@@ -4,7 +4,7 @@ import { CopyButton } from './copy.tsx';
 import { project } from './project.tsx';
 import { Modal } from './ui.tsx';
 
-const script = `https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun`;
+const script = `https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun`;
 
 // The one line that installs cctun of `version`, the service's, on this system; see docs/cli.md.
 export function installCommand(platform: string, version: string) {

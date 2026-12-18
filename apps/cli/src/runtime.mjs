@@ -57,4 +57,4 @@ export const packageName = (release, system = `${process.platform}-${process.arc
 };
 
 export const releasePage = (release) =>
-  `https://github.com/ipest-info/cc-desk-tunnel/releases/tag/v${release}`;
+  `https://github.com/ipest-info/cc-tunnel/releases/tag/v${release}`;
