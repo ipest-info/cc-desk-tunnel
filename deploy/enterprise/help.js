@@ -1,9 +1,11 @@
-// Keep filenames and the checksum manifest pinned to the same public release.
-const version = '0.3.30';
-const release = 'https://github.com/sun168567/cc-desk-tunnel/releases/';
+// The release of this repository built from the same code as the service, so that what employees download
+// speaks its protocol. Filenames and the checksum manifest are pinned to it; help.test.mjs keeps the version
+// that of apps/desktop/package.json.
+export const version = '0.3.31';
+const release = 'https://github.com/ipest-info/cc-desk-tunnel/releases/';
 const asset = (name) => `${release}download/v${version}/${name}`;
 const roxy = 'https://roxybrowser.com/zh/download';
-const downloads = [
+export const downloads = [
   [
     'CCDT 桌面端',
     '图形界面 · Windows、macOS 和 Linux',
@@ -31,7 +33,7 @@ const downloads = [
     '版本与校验',
     '下载后对照 SHA256SUMS 中的同名文件。校验不一致请勿运行。',
     [
-      ['上游发布页', `${release}tag/v${version}`],
+      ['发布页', `${release}tag/v${version}`],
       ['SHA256SUMS', asset('SHA256SUMS')],
     ],
   ],
@@ -147,7 +149,7 @@ export function renderLibrary({ tab, list, node, match, query, employee }) {
     list.append(
       node(
         'p',
-        `CCDT v${version} · 以下为上游公开包，并非企业定制版。需要工作空间向导时，请向管理员索取与服务端匹配的企业构建。`,
+        `CCDT v${version} · 由 ipest-info/cc-desk-tunnel 发布，与本后台的服务端同一版本，带员工上手向导。原项目发布的客户端协议不同，连不上本服务端。`,
         'release-note',
       ),
     );

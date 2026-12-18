@@ -70,10 +70,10 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-
 
 **从哪下载：**
 
-- 本仓库发布正式版本后，从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载。
-- 在那之前，用 GitHub 打包：在本仓库的页面打开 **Actions → package → Run workflow**，分支选 `main`，`release` 一栏留空，运行。运行完后，在这次运行页面底部的 Artifacts 里下载要用的包。这些文件只保留 3 天，下载后自己存好。
+- 从[本仓库的发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)下载。本仓库从 0.3.31 起自己发布。
+- 要用比最新发布版更新的代码时，用 GitHub 打包：在本仓库的页面打开 **Actions → package → Run workflow**，分支选 `main`，`release` 一栏留空，运行。运行完后，在这次运行页面底部的 Artifacts 里下载要用的包。这些文件只保留 3 天，下载后自己存好。
 - 服务端由安装脚本从 `main` 构建。打包和装服务端（或升级服务端）用 `main` 的同一个提交最稳妥。
-- 以前从原项目发布页装的 0.3.30 客户端，连不上用现在的 `main` 构建的服务端：协议已经从 36 升到 37，要换成上面打出的包。
+- 以前从原项目发布页装的 0.3.30 客户端，连不上用现在的 `main` 构建的服务端：协议已经从 36 升到 37，要换成本仓库发布的 0.3.31 或更新的包。
 
 | 客户端 | 适合 | Artifacts 里的包 |
 | --- | --- | --- |
