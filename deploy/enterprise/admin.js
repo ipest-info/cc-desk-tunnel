@@ -109,6 +109,17 @@ const errors = {
   tls: 'TLS 握手失败。',
   certificate: '证书校验失败。',
 };
+// 「测试出网」 sends HEAD to the root of api.anthropic.com, which answers 404: that answer is the success.
+// Another status still proves the network path, but the service may be refusing. No account is checked.
+const egress = (http) =>
+  http === 404
+    ? '出网正常 · api.anthropic.com 已响应'
+    : `已连到 api.anthropic.com · 返回 HTTP ${http}`;
+const egressHelp = (http) =>
+  (http === 404
+    ? '检测请求返回 HTTP 404 属正常。'
+    : '网络和代理已打通，但返回码不是常见的 404，请再确认服务的访问权限或可用性。') +
+  '未验证 Claude 账号、模型或额度。';
 let data,
   report,
   tab = 'employees',
@@ -418,7 +429,11 @@ function draw() {
         state.append(node('span', states[status] || status, 'badge ' + status));
         if (changed) state.append(node('span', '待应用', 'badge pending'));
         if (info.stage) state.append(node('small', errors[info.stage] || '检查失败'));
-        if (info.http) state.append(node('small', `端点响应 HTTP ${info.http}`));
+        if (info.http) {
+          const egressed = node('small', egress(info.http));
+          egressed.title = egressHelp(info.http);
+          state.append(egressed);
+        }
         const actions = node('div', '', 'actions');
         if (canEdit() && data.networks) actions.append(button('编辑', () => edit(row)));
         if ((personal() || (canEdit() && data.networks)) && status === 'healthy' && !changed) {
@@ -624,7 +639,11 @@ function act(id, op) {
     } else {
       if (op === 'check') statuses.set(id, { ...statuses.get(id), http: result.http });
       else statuses.set(id, result);
-      message(`${id} · ${labels[op]}完成${result.http ? ` · HTTP ${result.http}` : ''}`);
+      message(
+        op === 'check' && result.http
+          ? `${id} · ${egress(result.http)}。${egressHelp(result.http)}`
+          : `${id} · ${labels[op]}完成`,
+      );
     }
     draw();
   });
