@@ -120,6 +120,8 @@ sudo cat /run/cctun-admin/admin-url
 
 ### Connect and sign in as an employee
 
+Start with **Client parameters** in My workspaces. Each workspace includes a step-by-step guide: six steps for terminal access, three for company API access. See the [illustrated employee guide](deploy/enterprise/client-guides/roxy/README.en.md).
+
 Connect the desktop app with your own `wss://…/ws` URL and service token. Open **Settings → Account and quota → Workspace setup**, check the workspace ID and select **Test connection**. This probes a fixed endpoint from the workspace. An HTTP response alone cannot confirm account access or model availability.
 
 | Mode | Who authorizes access | First use |

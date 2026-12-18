@@ -244,7 +244,7 @@ function overview() {
       : '保存清单后，可逐个停用实例、应用配置并恢复。';
   if (personal())
     $('#notice').textContent =
-      `${demo ? '模拟工作空间。' : ''}选择已授权的工作空间，打开网页版或获取客户端连接参数。`;
+      `${demo ? '模拟工作空间。' : ''}先点击「客户端参数」，再按工作空间下方的步骤连接。已完成设置可直接使用客户端或网页版。`;
   else if (!canEdit()) $('#notice').textContent = '只读访问，可查看工作空间、网络代理与操作记录。';
   const notes = {
     home: '查看工作空间的开通进度和待处理配置。',
@@ -309,6 +309,8 @@ function draw() {
     return;
   }
   const monitoring = tab === 'monitor';
+  // Keep the employee’s first-use instructions ahead of usage statistics.
+  if (personal() && list.nextElementSibling !== $('#capacity')) list.after($('#capacity'));
   $('#capacity').hidden = !(monitoring || personal()) || !report;
   if (!$('#capacity').hidden)
     renderUsage(report, {
@@ -436,9 +438,25 @@ function draw() {
         }
         const actions = node('div', '', 'actions');
         if (canEdit() && data.networks) actions.append(button('编辑', () => edit(row)));
-        if ((personal() || (canEdit() && data.networks)) && status === 'healthy' && !changed) {
-          panel.links(actions, row);
-          actions.append(button('交付指引', () => handoff(row)));
+        let setup;
+        if (
+          (personal() || (canEdit() && data.networks)) &&
+          status === 'healthy' &&
+          !changed &&
+          !row.blocked
+        ) {
+          const parameters = panel.links(actions, row);
+          if (personal()) setup = panel.guide(row, parameters);
+          else actions.append(button('交付指引', () => handoff(row)));
+        } else if (personal()) {
+          state.append(
+            node(
+              'small',
+              status === 'unknown' && !changed && !row.blocked
+                ? '请刷新状态，确认服务健康后再连接。'
+                : '暂时无法连接。请联系管理员处理此工作空间，再点击「刷新状态」。',
+            ),
+          );
         }
         const ops = ['status'];
         if (status === 'disabled') ops.push(changed ? 'sync' : 'enable');
@@ -461,6 +479,7 @@ function draw() {
         if (canEdit() && data.networks && ['disabled', 'unprovisioned'].includes(status))
           actions.append(button('删除', () => removeWorkspace(row), 'danger'));
         item.append(state, actions);
+        if (setup) item.append(setup);
       }
       list.append(item);
     }
@@ -572,7 +591,11 @@ async function refreshUsage() {
   const result = await request('/monitor');
   if (result.version && result.version !== data.version) throw new ConsoleError(errors.stale);
   report = result;
-  draw();
+  // Usage polling must not replace the focused guide or its controls mid-step.
+  if (personal() && tab === 'employees') {
+    $('#capacity').hidden = false;
+    renderUsage(report, { node, detail, button, edit: null });
+  } else draw();
   if (tab === 'monitor')
     message(
       `${result.month} · UTC 自然月 · 更新于 ${new Date(result.at).toLocaleTimeString('zh-CN')}`,

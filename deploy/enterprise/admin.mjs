@@ -68,6 +68,12 @@ export async function startAdmin(rows, operate, team, { port = 0, https, databas
   for (const name of roxyFiles) {
     const path = `roxy/${name}`;
     const body = readFileSync(new URL(`client-guides/${path}`, import.meta.url));
+    if (name.endsWith('.png')) {
+      // Screenshots are already compressed. Store them without re-deflating on each startup.
+      bundle[path] = [body, { level: 0 }];
+      assets.set(`/client-guides/${path}`, { type: 'image/png', body });
+      continue;
+    }
     bundle[path] = body;
     assets.set(`/client-guides/${path}`, {
       type: name.endsWith('.md') ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8',

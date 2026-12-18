@@ -411,3 +411,183 @@ main[data-tab='networks'] #summary {
     display: none;
   }
 }
+
+/* The guide belongs to the workspace, not to the shared admin toolbar. */
+.setup-steps {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  font-weight: 400;
+}
+.steps-heading,
+.step-controls,
+.steps-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.steps-heading {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+.steps-heading h2 {
+  font-size: 16px;
+  color: #182d39;
+}
+.steps-nav {
+  margin: 12px 0 18px;
+  gap: 4px;
+  padding: 4px;
+  background: #f3f6f8;
+  border-radius: 10px;
+}
+.steps-nav button {
+  flex: 1 1 102px;
+  padding: 8px 4px;
+  font-size: 13px;
+  color: #465b6a;
+  background: transparent;
+  border: 0;
+}
+.steps-nav button:hover {
+  background: #fff;
+}
+.steps-nav [aria-current='step'] {
+  background: white;
+  box-shadow: 0 1px 4px #19374d20;
+  color: var(--teal);
+  font-weight: 650;
+}
+.step-body h3,
+.guide-part h3 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+.guide-part {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.step-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px 24px;
+}
+.step-content ol {
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.8;
+}
+.step-content li + li {
+  margin-top: 7px;
+}
+.step-content li::marker {
+  color: var(--teal);
+  font-weight: 600;
+}
+.step-content figure {
+  grid-column: 2;
+  grid-row: 1/4;
+  margin: 0;
+  width: 240px;
+  text-align: center;
+}
+.step-content img {
+  display: block;
+  max-height: 200px;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+}
+.step-content figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.step-content > :not(figure) {
+  grid-column: 1;
+}
+.step-content .download-links {
+  margin: 0;
+}
+.step-result {
+  color: #125d55;
+  background: #eff8f5;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.step-controls {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.step-controls button {
+  font-size: 13px;
+}
+.helper-download,
+#helper-guide > a {
+  color: var(--teal);
+  font-size: 13px;
+  display: inline-block;
+  margin-top: 8px;
+}
+#client-dialog {
+  overflow-wrap: anywhere;
+}
+#rows + #capacity {
+  margin-top: 22px;
+}
+@media (max-width: 1000px) {
+  .step-content {
+    display: block;
+  }
+  .step-content figure {
+    width: 100%;
+    margin: 14px 0;
+  }
+  .step-content .download-links,
+  .step-result {
+    margin-top: 12px;
+  }
+  .step-content img {
+    max-height: 235px;
+  }
+}
+@media (max-width: 580px) {
+  .steps-nav button {
+    flex-basis: 30%;
+    font-size: 12px;
+  }
+  .step-controls button {
+    padding: 7px 8px;
+  }
+  .client-details {
+    padding: 18px;
+  }
+}
+.steps-heading span {
+  margin-left: auto;
+}
+.steps-heading button {
+  font-size: 13px;
+  color: var(--teal);
+  background: transparent;
+  border: 0;
+  padding: 4px 0 4px 6px;
+}
+.helper-steps {
+  margin-top: 10px;
+}
+.helper-steps summary,
+.helper-steps a {
+  color: var(--teal);
+  cursor: pointer;
+  font-size: 13px;
+}
+.helper-steps ol {
+  margin: 12px 0;
+}

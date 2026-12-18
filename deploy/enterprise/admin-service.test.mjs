@@ -86,6 +86,14 @@ test('the console offers a complete, allowlisted Roxy ZIP and matching offline g
       }
     } else assert.deepEqual(bytes, readFileSync(new URL(path.slice(1), import.meta.url)));
   }
+  for (const name of roxyFiles.filter((n) => n.endsWith('.png'))) {
+    const image = await fetch(new URL(`/client-guides/roxy/${name}`, url));
+    assert.equal(image.headers.get('content-type'), 'image/png');
+    assert.equal(image.headers.has('content-disposition'), false);
+    const body = Buffer.from(await image.arrayBuffer());
+    assert.equal(body.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  }
+  assert.equal((await fetch(new URL('/client-guides/roxy/images/private.png', url))).status, 403);
   assert.equal((await fetch(new URL('/client-guides/roxy/.env', url))).status, 403);
 });
 

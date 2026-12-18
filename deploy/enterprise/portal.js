@@ -1,3 +1,5 @@
+import { setupSteps, stepContent } from './help.js';
+
 export function portal({ node, button, detail, request, locked, draw, message, get }) {
   const $ = (selector) => document.querySelector(selector);
   const client = $('#client-dialog'),
@@ -13,21 +15,77 @@ export function portal({ node, button, detail, request, locked, draw, message, g
   };
   $('#client-close').onclick = () => client.close();
   client.onclose = () => $('#client-fields').replaceChildren();
+  // Only remember the active page in this tab. Navigation is not evidence of a successful login.
+  const pages = new Map();
+  const collapsed = new Set();
+  function guide(row, parameters) {
+    const steps = setupSteps(row);
+    const key = `${row.id}:${row.mode}`;
+    const box = node('section', '', 'setup-steps wide');
+    box.setAttribute('aria-label', `${row.id} 使用步骤`);
+    const heading = node('div', '', 'steps-heading');
+    const status = node('span', '');
+    heading.append(node('h2', '首次使用'), status);
+    const choices = node('div', '', 'steps-nav');
+    const controls = steps.map((step, i) => button(`${i + 1}  ${step.title}`, () => show(i, true)));
+    choices.append(...controls);
+    const body = node('div', '', 'step-body');
+    const title = node('h3', '');
+    title.tabIndex = -1;
+    const toggle = button('', () => {
+      if (collapsed.has(key)) collapsed.delete(key);
+      else collapsed.add(key);
+      updateVisibility();
+    });
+    function updateVisibility() {
+      const folded = collapsed.has(key);
+      toggle.textContent = folded ? '展开步骤' : '收起步骤';
+      toggle.setAttribute('aria-expanded', String(!folded));
+      choices.hidden = body.hidden = folded;
+    }
+    updateVisibility();
+    heading.append(toggle);
+    box.append(heading, choices, body);
+    function show(index, focus = false) {
+      const step = steps[index];
+      pages.set(key, index);
+      status.textContent = `第 ${index + 1} / ${steps.length} 步`;
+      controls.forEach((control, i) =>
+        control.setAttribute('aria-current', i === index ? 'step' : 'false'),
+      );
+      title.textContent = step.heading;
+      const actions = node('div', '', 'step-controls');
+      if (step.action === 'parameters')
+        actions.append(button('查看连接参数', () => parameters.click()));
+      if (step.action === 'downloads')
+        actions.append(button('去下载客户端', () => $('nav [data-tab="downloads"]').click()));
+      if (index > 0) actions.append(button('上一步', () => show(index - 1, true)));
+      if (index + 1 < steps.length)
+        actions.append(
+          button(`下一步：${steps[index + 1].title}`, () => show(index + 1, true), 'primary'),
+        );
+      else actions.append(button('回到第一步', () => show(0, true)));
+      body.replaceChildren(title, stepContent(node, step), actions);
+      if (focus) {
+        title.focus({ preventScroll: true });
+        box.scrollIntoView({ block: box.offsetHeight > window.innerHeight ? 'start' : 'nearest' });
+      }
+    }
+    show(pages.get(key) ?? 0);
+    return box;
+  }
   function links(actions, row) {
     const web = `https://${row.host}/`;
     const demo = get().demo;
-    const open = button(
-      '打开网页版',
-      () => window.open(web, '_blank', 'noopener,noreferrer'),
-      'primary',
-    );
+    const open = button('打开网页版', () => window.open(web, '_blank', 'noopener,noreferrer'));
     if (demo) {
       open.disabled = true;
       open.title = '演示环境没有真实网关';
     }
-    actions.append(
-      open,
-      button('客户端参数', () => {
+    const parameters = button(
+      '客户端参数',
+      () => {
+        $('#get-help').hidden = row.mode !== 'terminal';
         const fields = $('#client-fields');
         fields.replaceChildren();
         $('#client-title').textContent = row.id + ' · 客户端参数';
@@ -46,33 +104,41 @@ export function portal({ node, button, detail, request, locked, draw, message, g
             text,
             button('复制', (e) => copy(input, e.currentTarget)),
           );
-          fields.append(line);
+          if (secret) credential.replaceChildren(line);
+          else fields.append(line);
         }
-        field('桌面端 / CLI', `wss://${row.host}/ws`);
-        field('浏览器', web);
-        if (row.browserProxy) field('RoxyBrowser 代理名称', row.browserProxy);
+        field('桌面端 / CLI · 服务地址', `wss://${row.host}/ws`);
+        const credential = node('div', '');
+        fields.append(credential);
+        if (row.mode === 'terminal' && row.browserProxy)
+          field('RoxyBrowser 代理名称', row.browserProxy);
         if (row.mode === 'terminal') {
           const helper = node('a', '下载 RoxyBrowser 登录助手与教程 · ZIP');
           helper.href = '/client-guides/roxy.zip';
           helper.download = '';
+          helper.className = 'helper-download';
           fields.append(helper);
         }
+        field('网页版 · 备用地址', web);
         const reveal = button('获取连接凭据', async () => {
           reveal.disabled = true;
           try {
             const { token } = await request('/credentials/' + row.id);
             if (!reveal.isConnected) return;
-            reveal.remove();
-            field('连接凭据', token, true);
+            field('连接凭据 · 填入客户端的「服务凭据」', token, true);
           } catch (error) {
+            if (!reveal.isConnected) return;
             reveal.disabled = false;
             $('#secret-note').textContent = error.message;
           }
         });
-        fields.append(reveal);
+        credential.append(reveal);
         client.showModal();
-      }),
+      },
+      'primary',
     );
+    actions.append(parameters, open);
+    return parameters;
   }
   async function manage(body) {
     const result = await request('/servers', body);
@@ -147,5 +213,5 @@ export function portal({ node, button, detail, request, locked, draw, message, g
       list.append(block);
     }
   }
-  return { add, servers, links };
+  return { add, servers, links, guide };
 }

@@ -179,6 +179,18 @@ test('console invitations, personal workspace, read-only auditor and session rev
     await expect(colleague.locator('main')).not.toContainText(/bob|节点端口/);
     await expect(colleague.getByRole('navigation').getByRole('button')).toHaveCount(3);
     await expect(button(colleague, '停用')).toHaveCount(0);
+    const guide = colleague.getByRole('region', { name: 'alice 使用步骤' });
+    await expect(colleague.locator('.employee .actions button')).toHaveText([
+      '客户端参数',
+      '打开网页版',
+    ]);
+    await expect(button(colleague, '客户端参数')).toHaveClass(/primary/);
+    await expect(button(colleague, '打开网页版')).not.toHaveClass(/primary/);
+    await expect(guide.locator('[aria-current=step]')).toHaveText('1 获取参数');
+    await expect(guide.locator('img')).toHaveAttribute(
+      'src',
+      '/client-guides/roxy/images/parameters.png',
+    );
     await button(colleague, '客户端参数').click();
     await expect(colleague.locator('#client-dialog input').first()).toHaveValue(
       'wss://alice.ai.example.com/ws',
@@ -195,9 +207,29 @@ test('console invitations, personal workspace, read-only auditor and session rev
     await button(colleague, '客户端下载').click();
     await expect(colleague.getByRole('link', { name: 'RoxyBrowser 官方下载' })).toBeVisible();
     await button(colleague, '我的工作空间').click();
-    await button(colleague, '交付指引').click();
-    await expect(colleague.locator('#instructions')).toHaveValue(/alice.ai.example.com/);
-    await button(colleague, '关闭').click();
+    await expect(colleague.locator('#client-fields input')).toHaveCount(0);
+    await button(guide, '下一步：连接客户端').click();
+    await expect(guide).toContainText('wss://alice.ai.example.com/ws');
+    await button(guide, '去下载客户端').click();
+    await button(colleague, '我的工作空间').click();
+    await expect(guide).toContainText('第 2 / 6 步');
+    await button(guide, '下一步：准备浏览器').click();
+    await button(guide, '下一步：测试代理').click();
+    await expect(guide).toContainText('Office A');
+    await guide.locator('summary').click();
+    await expect(guide.getByText(/roxy-claude-auth.ps1/)).toBeVisible();
+    await button(guide, '下一步：本人授权').click();
+    await expect(guide).toContainText('/login');
+    await button(guide, '下一步：验证使用').click();
+    await expect(guide).toContainText('终端已登录');
+    await guide.locator('img').evaluate((img) => img.decode());
+    await button(guide, '上一步').click();
+    await button(guide, '收起步骤').click();
+    await expect(guide.locator('.step-body')).toBeHidden();
+    await button(guide, '展开步骤').click();
+    await expect(guide).toContainText('第 5 / 6 步');
+    await button(guide, '1 获取参数').click();
+    expect(await colleague.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
     await colleague.screenshot({ path: '.local/screenshots/enterprise-personal.png' });
     const row = page.getByRole('article').filter({ hasText: 'alice-user' });
     await button(row, '停用账号').click();
@@ -230,6 +262,51 @@ test('console invitations, personal workspace, read-only auditor and session rev
     expect(errors).toEqual([]);
   } finally {
     await colleague.close();
+    server.close();
+  }
+});
+
+test('employees follow separate setup steps for each granted workspace', async ({
+  page,
+  browser,
+}) => {
+  const team = createTeam({ file: 'deploy/enterprise/workspaces.example.json', demo: true });
+  const { server, url } = await startAdmin(team.list().rows, team.execute, team);
+  const employee = await browser.newPage();
+  const requested = [];
+  employee.on('request', (r) => {
+    if (r.url().includes('/credentials/')) requested.push(r.url());
+  });
+  try {
+    await page.goto(url);
+    await page.getByRole('button', { name: '用户管理' }).click();
+    await page.getByRole('button', { name: '邀请成员' }).click();
+    await page.locator('#account-name').fill('two-spaces');
+    await page.locator('#role').selectOption('employee');
+    for (const id of ['alice', 'bob']) await page.locator(`#grants input[value=${id}]`).check();
+    await page.getByRole('button', { name: '生成邀请' }).click();
+    await employee.goto(await page.getByLabel('激活链接').inputValue());
+    await employee.getByLabel('后台密码').fill('example-test-password');
+    await employee.getByRole('button', { name: '激活账号' }).click();
+    const alice = employee.getByRole('region', { name: 'alice 使用步骤' });
+    const bob = employee.getByRole('region', { name: 'bob 使用步骤' });
+    await alice.getByRole('button', { name: '4 测试代理' }).click();
+    await expect(bob).toContainText('第 1 / 3 步');
+    await bob.getByRole('button', { name: '查看连接参数' }).click();
+    await expect(employee.locator('#client-dialog input').first()).toHaveValue(
+      'wss://bob.ai.example.com/ws',
+    );
+    await expect(employee.locator('#client-dialog a[download]')).toHaveCount(0);
+    await expect(employee.locator('#get-help')).toBeHidden();
+    await employee.getByRole('button', { name: '关闭', exact: true }).click();
+    await bob.getByRole('button', { name: '下一步：连接客户端' }).click();
+    await bob.getByRole('button', { name: '下一步：验证使用' }).click();
+    await expect(bob).toContainText('企业 API 已配置');
+    await expect(bob).not.toContainText(/RoxyBrowser|alice|\/login/);
+    await expect(alice).toContainText('第 4 / 6 步');
+    expect(requested).toEqual([]);
+  } finally {
+    await employee.close();
     server.close();
   }
 });
