@@ -6,15 +6,15 @@
 
 **在自己的服务器上运行 Claude Code。个人可以跨设备接续会话，团队可以在一台主机上为每位员工开通独立工作空间。**
 
-[![最新版本](https://img.shields.io/github/v/release/ipest-info/cc-desk-tunnel?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2ea44f)](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)
-[![下载量](https://img.shields.io/github/downloads/ipest-info/cc-desk-tunnel/total?label=%E4%B8%8B%E8%BD%BD)](https://github.com/ipest-info/cc-desk-tunnel/releases)
+[![最新版本](https://img.shields.io/github/v/release/ipest-info/cc-tunnel?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2ea44f)](https://github.com/ipest-info/cc-tunnel/releases/latest)
+[![下载量](https://img.shields.io/github/downloads/ipest-info/cc-tunnel/total?label=%E4%B8%8B%E8%BD%BD)](https://github.com/ipest-info/cc-tunnel/releases)
 [![客户端](https://img.shields.io/badge/%E5%AE%A2%E6%88%B7%E7%AB%AF-Windows%20%7C%20macOS%20%7C%20Linux-0078d4)](#2-安装客户端)
 [![服务端](https://img.shields.io/badge/%E6%9C%8D%E5%8A%A1%E7%AB%AF-Linux%20%2B%20Docker-f0883e)](#1-部署服务端)
-[![许可](https://img.shields.io/github/license/ipest-info/cc-desk-tunnel?label=%E8%AE%B8%E5%8F%AF)](LICENSE)
+[![许可](https://img.shields.io/github/license/ipest-info/cc-tunnel?label=%E8%AE%B8%E5%8F%AF)](LICENSE)
 
 **简体中文** · [English](README.en.md)
 
-[📥 下载](https://github.com/ipest-info/cc-desk-tunnel/releases/latest) ·
+[📥 下载](https://github.com/ipest-info/cc-tunnel/releases/latest) ·
 [团队演示](#try-team) · [企业安装](#install-team) · [服务商](#provider) · [个人版快速开始](#快速开始) ·
 [🖼️ 界面预览](#界面预览) ·
 [🔒 安全须知](#安全须知) ·
@@ -62,7 +62,7 @@ Claude Code 运行在 Linux 服务器上。你的电脑主动建立加密通道�
 企业功能在 `codex/enterprise-admin` 分支。新检出可使用下面的命令。已有该分支源码时，直接在仓库根目录运行最后一行。演示需要 Bash、Node.js 24 和 npm，首次运行可能下载依赖。
 
 ```sh
-git clone --branch codex/enterprise-admin https://github.com/ipest-info/cc-desk-tunnel.git cc-tunnel
+git clone --branch codex/enterprise-admin https://github.com/ipest-info/cc-tunnel.git
 cd cc-tunnel
 bash deploy/enterprise/install-admin.sh --demo
 ```
@@ -270,7 +270,7 @@ npm run fleet -- demo
 在服务器上执行：
 
 ```sh
-sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-tunnel/main/deploy/install-source.sh)"
 ```
 
 一路回车即可。装完会打印客户端要填的**服务地址、证书指纹、服务凭据**，以及要在防火墙放行的端口（默认 TCP 8787，只有这一个）。服务端用本仓库的源码在服务器上构建，不跟随发布页升级，客户端里也不会提示升级服务端；要升级时在服务器上运行 `sudo cc-tunnel upgrade`。
@@ -304,7 +304,7 @@ sudo cc-tunnel help      # 全部命令：更换凭据、备份恢复、证书�
 
 | | 适合 | 获取 |
 | --- | --- | --- |
-| 🖥️ **图形客户端** | 按项目管理各台电脑上的会话，过程折叠成摘要 | [最新发布页](https://github.com/ipest-info/cc-desk-tunnel/releases/latest)开头的表格：Windows `.exe`；macOS Apple 芯片或 Intel 的 `.dmg`、Linux `.deb`（实验性，见 [macOS](docs/macos.md) · [Linux](docs/linux.md)） |
+| 🖥️ **图形客户端** | 按项目管理各台电脑上的会话，过程折叠成摘要 | [最新发布页](https://github.com/ipest-info/cc-tunnel/releases/latest)开头的表格：Windows `.exe`；macOS Apple 芯片或 Intel 的 `.dmg`、Linux `.deb`（实验性，见 [macOS](docs/macos.md) · [Linux](docs/linux.md)） |
 | ⌨️ **终端客户端** | 即 `cctun`：在自己的终端里用原版 Claude Code；也适合没有图形界面的机器 | 图形客户端已自带；只用终端时，单独安装用下面的命令 |
 
 Windows 安装包自带 PowerShell 7、OpenSSH 和 `cctun`，不用另装任何东西；启动后填入上一步的三项信息并连接。
@@ -318,12 +318,12 @@ Windows 安装包自带 PowerShell 7、OpenSSH 和 `cctun`，不用另装任何�
 
 ```powershell
 # Windows（PowerShell）
-irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex
+irm https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.ps1 | iex
 ```
 
 ```sh
 # macOS、Linux（实验性）
-curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | sh
+curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.sh | sh
 ```
 
 脚本安装最新正式版并按 `SHA256SUMS` 校验；服务端不是最新版时，指定与它相同的版本，见[终端客户端](docs/cli.md#安装)。
@@ -436,7 +436,7 @@ docs/               跨模块的架构、部署、开发文档
 
 ## ⭐ Star 趋势
 
-[![Star 趋势图](https://api.star-history.com/svg?repos=ipest-info/cc-desk-tunnel&type=Date)](https://star-history.com/#ipest-info/cc-desk-tunnel&Date)
+[![Star 趋势图](https://api.star-history.com/svg?repos=ipest-info/cc-tunnel&type=Date)](https://star-history.com/#ipest-info/cc-tunnel&Date)
 
 ## 📄 许可
 

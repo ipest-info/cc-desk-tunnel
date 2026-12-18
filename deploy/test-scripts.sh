@@ -50,7 +50,7 @@ while (($#)); do
   shift
 done
 file="$MOCK_RELEASE/${url##*/}"
-[[ "$url" == https://github.com/ipest-info/cc-desk-tunnel/releases/* && -f "$file" ]] || exit 22
+[[ "$url" == https://github.com/ipest-info/cc-tunnel/releases/* && -f "$file" ]] || exit 22
 version="$(ls "$MOCK_RELEASE" | sed -n 's/^cc-tunnel-server-\(.*\)\.tar\.gz$/\1/p')"
 [[ "$url" == */latest/download/* || "$url" == */download/v$version/* ]] || exit 22
 if [[ -n "$output" ]]; then cp "$file" "$output"; else cat "$file"; fi

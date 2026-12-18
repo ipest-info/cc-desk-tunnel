@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs or upgrades the CC Tunnel service on this machine from the sources of this project's repository,
 # with no release archive and no prebuilt image. It can be run on its own,
-#   sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-desk-tunnel/main/deploy/install-source.sh)"
+#   sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/ipest-info/cc-tunnel/main/deploy/install-source.sh)"
 # in which case it clones a branch (CC_TUNNEL_REF, main by default; a tag also does) of the repository
 # (CC_TUNNEL_REPO=OWNER/NAME, or any git URL in CC_TUNNEL_GIT_URL) into /opt/cc-tunnel
 # (CC_TUNNEL_DIR). Run again, it fetches the newest commit of the branch; a deployment that install.sh made
@@ -15,7 +15,7 @@ set -euo pipefail
 # The files checked out come out readable to the image's user, whatever root's umask is.
 umask 022
 
-REPO="${CC_TUNNEL_REPO:-ipest-info/cc-desk-tunnel}"
+REPO="${CC_TUNNEL_REPO:-ipest-info/cc-tunnel}"
 REF="${CC_TUNNEL_REF:-main}"
 GIT_URL="${CC_TUNNEL_GIT_URL:-https://github.com/$REPO.git}"
 TARGET="${CC_TUNNEL_DIR:-/opt/cc-tunnel}"

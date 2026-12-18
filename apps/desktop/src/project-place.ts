@@ -2,5 +2,5 @@
 // base of links into the repository. Nothing is shown while the address is empty.
 export const project = {
   name: 'cc-tunnel',
-  url: 'https://github.com/ipest-info/cc-desk-tunnel',
+  url: 'https://github.com/ipest-info/cc-tunnel',
 };

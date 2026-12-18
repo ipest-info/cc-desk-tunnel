@@ -2530,13 +2530,13 @@ export type Resources = {
           ];
           code1: {
             label: 'Linux、macOS 安装';
-            text: 'curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.sh | sh';
+            text: 'curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.sh | sh';
           };
           code2: {
             label: '放到后台运行';
             text: 'nohup cctun online >> ~/cctun-online.log 2>&1 &';
           };
-          p1: '开机自动在线（systemd 用户服务）和 Windows 的写法见[终端客户端文档](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/cli.md#保持在线)。';
+          p1: '开机自动在线（systemd 用户服务）和 Windows 的写法见[终端客户端文档](https://github.com/ipest-info/cc-tunnel/blob/main/docs/cli.md#保持在线)。';
           prompts1: {
             title: '然后在任何会话里';
             items: readonly [
@@ -2723,7 +2723,7 @@ export type Resources = {
           ];
           warn1: {
             title: '服务器所在地就是你的使用地点';
-            text: '请求都从服务器发出。请用位于支持地区、来源正常的服务器，见[账号须知](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/account.md)。';
+            text: '请求都从服务器发出。请用位于支持地区、来源正常的服务器，见[账号须知](https://github.com/ipest-info/cc-tunnel/blob/main/docs/account.md)。';
           };
           actions1: readonly ['账号与额度'];
           'api-key': '用 API key 按量计费';
@@ -3297,7 +3297,7 @@ export type Resources = {
             '**数据会离开本机**：读到的文件片段和命令输出，经服务器发往模型服务。',
             '**浏览器访问**不用时关掉，开启时用两步验证。',
           ];
-          p1: '完整说明见[安全须知](https://github.com/ipest-info/cc-desk-tunnel#安全须知)。';
+          p1: '完整说明见[安全须知](https://github.com/ipest-info/cc-tunnel#安全须知)。';
         };
       };
       troubleshoot: {
@@ -3325,7 +3325,7 @@ export type Resources = {
               readonly ['执行通道没有就绪', '经代理连接时，确认代理允许同一地址的多条连接'],
             ];
           };
-          p1: '要查是哪一段断的：[关于与更新](settings:about)里“打开日志文件夹”，看 `client.log`。更多见[常见问题与排查](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/troubleshooting.md)。';
+          p1: '要查是哪一段断的：[关于与更新](settings:about)里“打开日志文件夹”，看 `client.log`。更多见[常见问题与排查](https://github.com/ipest-info/cc-tunnel/blob/main/docs/troubleshooting.md)。';
         };
       };
       faq: {
@@ -3374,7 +3374,7 @@ export type Resources = {
               q: '安全软件弹窗或拦截怎么办？';
               a: readonly [
                 'Claude 的命令经内置的 SSH 服务在这台电脑上运行，安全软件可能在它运行脚本、改注册表时弹窗，命令停住等你回应。在电脑前时按弹窗写的操作决定；离开时没人回应，命令会等到超时。也有安全软件不弹窗直接拦下，命令报“拒绝访问”或程序刚启动就退出，Claude 看到时会提醒你。同类操作反复弹窗时，可以在安全软件里信任 `sshd-session.exe` 和 `pwsh.exe`，之后经它们运行的命令不再受行为防护检查。',
-                '内置组件被隔离、端口转发连不上、命令被直接拦下时，先看安全软件的保护历史记录，核对数字签名后只为具体文件放行，不要关闭杀毒软件。见[杀毒软件与 SmartScreen](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/troubleshooting.md#杀毒软件与-smartscreen)。',
+                '内置组件被隔离、端口转发连不上、命令被直接拦下时，先看安全软件的保护历史记录，核对数字签名后只为具体文件放行，不要关闭杀毒软件。见[杀毒软件与 SmartScreen](https://github.com/ipest-info/cc-tunnel/blob/main/docs/troubleshooting.md#杀毒软件与-smartscreen)。',
               ];
             },
             {

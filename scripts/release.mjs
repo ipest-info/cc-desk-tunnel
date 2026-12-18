@@ -76,7 +76,7 @@ try {
 const alert = /^> \[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\n(?:>.*(?:\n|$))*/gm;
 const alerts = section.match(alert)?.map((block) => block.trim()) ?? [];
 const body = section.replace(alert, '').replace(/\n{3,}/g, '\n\n');
-const repository = 'https://github.com/ipest-info/cc-desk-tunnel';
+const repository = 'https://github.com/ipest-info/cc-tunnel';
 const [
   installer,
   server,

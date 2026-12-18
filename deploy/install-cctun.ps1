@@ -1,6 +1,6 @@
 # Installs cctun, the terminal client of CC Tunnel, for the current user, in Windows PowerShell or PowerShell 7:
 #
-#   irm https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-cctun.ps1 | iex
+#   irm https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.ps1 | iex
 #
 # It downloads the Windows package of the newest release, checks it against the release's SHA256SUMS and puts it in
 # place with the install script the package carries, which adds cctun to the user's PATH; this window can use it at
@@ -17,7 +17,7 @@
   # Windows PowerShell draws a progress bar for every block it downloads, which makes a large file slow.
   $ProgressPreference = 'SilentlyContinue'
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-  $repository = 'ipest-info/cc-desk-tunnel'
+  $repository = 'ipest-info/cc-tunnel'
   $version = $env:CCTUN_VERSION
   if (-not $version) {
     $version = (Invoke-RestMethod "https://api.github.com/repos/$repository/releases/latest").tag_name
