@@ -6,8 +6,8 @@ import type {
   WebProof,
   WebSettingsState,
   WebTotpSetup,
-} from '@cc-desk-tunnel/protocol';
-import { wordsText } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { wordsText } from '@cc-tunnel/i18n';
 import { localeOf, t as say, useT } from './i18n.ts';
 import type { ProxyClient } from './client.ts';
 import { IconButton, Modal, Row, Switch } from './ui.tsx';

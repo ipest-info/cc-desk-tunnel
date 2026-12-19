@@ -29,7 +29,7 @@ async function fixture(t, options = {}) {
   const executor = await startPosixSsh(
     randomUUID(),
     {
-      environment: { CC_DESK_TUNNEL_SCHEDULES: join(directory, 'schedules.json') },
+      environment: { CC_TUNNEL_SCHEDULES: join(directory, 'schedules.json') },
       shellPath: '/bin/zsh',
       cwd: directory,
       env: { ...process.env, HOME: directory, ZDOTDIR: directory },
@@ -704,7 +704,7 @@ test(
         child.stdin.on('error', () => {}).end(script);
       });
     const result = await run(
-      `cd -- ${quotePosix(f.directory)}\nfor name in 一 "two words"; do\n  printf '%s|' "$name"\ndone\nprintf '%s' "$CC_DESK_TUNNEL_SCHEDULES"\nexit 3\n`,
+      `cd -- ${quotePosix(f.directory)}\nfor name in 一 "two words"; do\n  printf '%s|' "$name"\ndone\nprintf '%s' "$CC_TUNNEL_SCHEDULES"\nexit 3\n`,
     );
     assert.equal(result.stdout, `一|two words|${join(f.directory, 'schedules.json')}`);
     assert.equal(result.code, 3);

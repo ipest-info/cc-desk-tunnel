@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createI18n, languages, sourceLanguage } from '@cc-desk-tunnel/i18n';
+import { createI18n, languages, sourceLanguage } from '@cc-tunnel/i18n';
 import { helpArticles, helpShapes, starters } from '../src/help-content.ts';
 import { helpAnchors } from '../../../scripts/help-anchors.mjs';
 

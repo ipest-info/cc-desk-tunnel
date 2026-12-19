@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { phrase } from '@cc-desk-tunnel/i18n';
-import type { CredentialUse } from '@cc-desk-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
+import type { CredentialUse } from '@cc-tunnel/protocol';
 import { DomainError } from './errors.ts';
 
 // The credentials the service keeps besides the subscription sign-in, which the CLI keeps itself (native-account.ts),
@@ -59,21 +59,23 @@ export function useCredential(directory: string, use: CredentialUse) {
 }
 
 // What a client is told of the credentials: which is used, and the API key's last characters only.
-export function credentialState(directory: string) {
-  const { use, apiKey } = readCredentials(directory);
+export function credentialState(directory: string, { use, apiKey } = readCredentials(directory)) {
   return { use, ...(apiKey && { apiKey: { hint: apiKey.slice(-4) } }) };
 }
 
 // The variable a CLI the service starts finds the API key in.
-export const API_KEY_VARIABLE = 'CC_DESK_TUNNEL_API_KEY';
+export const API_KEY_VARIABLE = 'CC_TUNNEL_API_KEY';
 
 // How a CLI started now uses the API key, when that is the credential in use: through `apiKeyHelper`, an official
 // setting. The interactive CLI asks once before it uses an ANTHROPIC_API_KEY of its environment, with "No" chosen,
 // and the terminals run the interactive CLI; a key from apiKeyHelper it uses without asking (CLI 2.1.321). The helper
 // outranks the subscription sign-in, but a setup token beside it makes the CLI warn that both are set, so for this
 // start the token is cleared. The settings go with the service's own for the CLI (`cliSettings`, `terminalSettings`).
-export function credentialLaunch(directory: string, platform = process.platform) {
-  const { use, apiKey } = readCredentials(directory);
+export function credentialLaunch(
+  directory: string,
+  platform = process.platform,
+  { use, apiKey } = readCredentials(directory),
+) {
   if (use !== 'api-key' || !apiKey) return undefined;
   return {
     environment: { [API_KEY_VARIABLE]: apiKey },

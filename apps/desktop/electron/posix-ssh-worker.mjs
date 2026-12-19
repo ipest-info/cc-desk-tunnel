@@ -92,8 +92,8 @@ async function start({
       cwd: directory,
     })),
     ...given,
-    // The service has Claude run scripts by this variable, as it does by CC_DESK_TUNNEL_PWSH on Windows.
-    CC_DESK_TUNNEL_SHELL: shell,
+    // The service has Claude run scripts by this variable, as it does by CC_TUNNEL_PWSH on Windows.
+    CC_TUNNEL_SHELL: shell,
   };
   if (controller.signal.aborted) throw new Error('Tunnel cancelled');
   const keys = kept ?? (await connectionKeys(supervisor, controller.signal));
@@ -102,7 +102,7 @@ async function start({
   const username = 'device';
   server = new Server({
     hostKeys: [keys.hostPrivate],
-    ident: 'CCDeskTunnel',
+    ident: 'CCTunnel',
     algorithms: serverAlgorithms,
     keepaliveInterval: keepaliveInterval ?? 10000,
     keepaliveCountMax: 2,

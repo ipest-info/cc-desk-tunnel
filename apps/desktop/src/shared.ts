@@ -9,7 +9,7 @@ export type Connection = {
   id: string;
   name: string;
   label: string;
-  identity?: import('@cc-desk-tunnel/protocol').ServiceIdentity;
+  identity?: import('@cc-tunnel/protocol').ServiceIdentity;
 };
 // A connection that has signed in somewhere: `saved` when its token is remembered, `open` when its window runs.
 // `url` is empty for a connection an earlier version made that kept no address.

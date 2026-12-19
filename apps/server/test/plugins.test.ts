@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import type { EventPayload, Session } from '@cc-desk-tunnel/protocol';
+import type { EventPayload, Session } from '@cc-tunnel/protocol';
 import { Plugins } from '../src/plugins.ts';
 import { until } from './fixtures/wait.ts';
 import { EVENTS_VERSION, ServiceEvents } from '../src/service-events.ts';
@@ -236,7 +236,7 @@ const node = (script: string, more: object = {}) => [
 ];
 
 function fixture(t: TestContext) {
-  const data = mkdtempSync(join(tmpdir(), 'ccdt-plugins-'));
+  const data = mkdtempSync(join(tmpdir(), 'cctun-plugins-'));
   t.mock.method(console, 'error', () => {});
   let told = 0;
   const plugins = new Plugins(data, () => told++);

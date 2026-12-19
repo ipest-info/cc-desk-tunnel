@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { pluginValueSchema } from '@cc-desk-tunnel/protocol';
+import { pluginValueSchema } from '@cc-tunnel/protocol';
 
 // Whether a plugin is enabled and what it is set to, kept apart from the plugin's own directory so that replacing the
 // plugin keeps them. They hold its secrets. A file that cannot be read is a plugin's that was never set.

@@ -14,7 +14,7 @@ const bytes = Buffer.from('update fixture');
 const sha256 = createHash('sha256').update(bytes).digest('hex');
 
 async function rootFor(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'ccdt-updater-test-'));
+  const directory = await mkdtemp(join(tmpdir(), 'cctun-updater-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   return directory;
 }
@@ -36,7 +36,7 @@ test('Windows and Mac select their own release assets and share the same verifie
   const bridge = { release: () => winOffer };
   assert.equal(windows.releaseOptions(undefined, { bridge }), null);
   assert.deepEqual(windows.releaseOptions(version, { bridge }), {
-    name: 'CC-Desk-Tunnel-Setup-9.8.7-x64.exe',
+    name: 'CC-Tunnel-Setup-9.8.7-x64.exe',
     announced: winOffer,
   });
   assert.throws(() => mac.releaseOptions('9.8.6', {}), {
@@ -47,8 +47,8 @@ test('Windows and Mac select their own release assets and share the same verifie
   });
 
   for (const [platform, name] of [
-    [windows, 'CC-Desk-Tunnel-Setup-9.8.7-x64.exe'],
-    [mac, `CC-Desk-Tunnel-9.8.7-mac-${process.arch}.dmg`],
+    [windows, 'CC-Tunnel-Setup-9.8.7-x64.exe'],
+    [mac, `CC-Tunnel-9.8.7-mac-${process.arch}.dmg`],
   ]) {
     const steps = [];
     let otherOpen = true;
@@ -207,15 +207,12 @@ test('cancelling while other instances are being enumerated leaves them running'
 
 test('downloads a week old are cleared, those of earlier clients included, and nothing else', async (t) => {
   const temporaryDirectory = await rootFor(t);
-  const root = join(temporaryDirectory, 'cc-desk-tunnel-updates');
+  const root = join(temporaryDirectory, 'cc-tunnel-updates');
   const weekAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
-  const old = [
-    join(root, 'download-aaaaaa'),
-    join(temporaryDirectory, 'cc-desk-tunnel-update-bbbbbb'),
-  ];
+  const old = [join(root, 'download-aaaaaa'), join(temporaryDirectory, 'cc-tunnel-update-bbbbbb')];
   const kept = [
     join(root, 'download-cccccc'),
-    join(temporaryDirectory, 'cc-desk-tunnel-update-dddddd'),
+    join(temporaryDirectory, 'cc-tunnel-update-dddddd'),
     join(temporaryDirectory, 'something-else'),
   ];
   for (const directory of [...old, ...kept]) await mkdir(directory, { recursive: true });

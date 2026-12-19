@@ -18,8 +18,8 @@ import type {
   IdleCompaction,
   NativeMetrics,
   TerminalActivity,
-} from '@cc-desk-tunnel/protocol';
-import { phrase } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
 import { ClaudeStream, printed } from './claude-stream.ts';
 import { cacheTtl } from './idle-compaction.ts';
 import { settingsPath as userSettingsPath } from './native-settings.ts';
@@ -727,7 +727,7 @@ export function terminalSettings(
     },
   };
   // `disableAllHooks` in the user's settings, which Claude can write too, would turn off the hooks and the status line
-  // the terminal relies on: what ccdt shows of the CLI, and the removal check. These settings outrank the user's, so a
+  // the terminal relies on: what cctun shows of the CLI, and the removal check. These settings outrank the user's, so a
   // terminal runs the user's own hooks as well, whatever theirs say.
   writeFileSync(
     path,

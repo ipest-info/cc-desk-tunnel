@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Session, TerminalActivity } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Session, TerminalActivity } from '@cc-tunnel/protocol';
 import { screenshots } from './helpers.ts';
 
 const folder = resolve(screenshots, '终端占用');
@@ -12,7 +12,7 @@ mkdirSync(folder, { recursive: true });
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: resolve(folder, `${name}.png`) });
 
-test('a session a terminal of ccdt holds says where and what the terminal does, and goes on here once asked', async ({
+test('a session a terminal of cctun holds says where and what the terminal does, and goes on here once asked', async ({
   page,
 }) => {
   const connectionId = randomUUID();

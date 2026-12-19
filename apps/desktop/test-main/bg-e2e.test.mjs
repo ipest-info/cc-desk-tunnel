@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { bgSocket } from '../../server/src/bg-command.ts';
 import { createProxyServer } from '../../server/src/server.ts';
 import { defaultCertificate } from '../../server/test/fixtures/web-certificates.ts';
@@ -110,6 +110,8 @@ test(
       serviceUrl: wssUrl,
       graceMs: 500,
       skipLoginEnv: true,
+      // Match the shell advertised by the fake SSH host even when the test runner uses zsh.
+      posixShellPath: process.platform === 'win32' ? undefined : '/bin/bash',
     });
 
     let activeBridge = null;

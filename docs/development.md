@@ -13,7 +13,7 @@
 
 取舍原则见[架构](architecture.md#取舍原则)：按实际发生的概率、后果和实现与运维成本决定投入，先简单可用，出现具体问题再加必要的措施。
 
-代码组织：一个文件一个职责，入口文件（`server.ts`、`App.tsx`）只做编排和分发，具体处理放具名函数或所属模块；同一段逻辑出现第二次就提取，但不为只有一处使用的代码预留抽象。协议里的事件类型从 `@cc-desk-tunnel/protocol` 引用具名类型。注释写约束和原因，不复述代码；模块结构见各模块 README，改动结构时同步更新。
+代码组织：一个文件一个职责，入口文件（`server.ts`、`App.tsx`）只做编排和分发，具体处理放具名函数或所属模块；同一段逻辑出现第二次就提取，但不为只有一处使用的代码预留抽象。协议里的事件类型从 `@cc-tunnel/protocol` 引用具名类型。注释写约束和原因，不复述代码；模块结构见各模块 README，改动结构时同步更新。
 
 各 npm workspace 共享根目录的 `package-lock.json`，用 `npm ci` 复现依赖，不引入第二种包管理器。Node 24 直接运行可擦除的 TypeScript，`npm run typecheck` 仍是必须的静态检查。第三方二进制的下载来源、版本和校验值写在使用它的脚本里。不提交依赖目录、构建产物或凭据。
 
@@ -37,13 +37,13 @@ Windows 上的 shell 命令与脚本使用 `pwsh.exe`（PowerShell 7）。终端
 
 1. 在合并请求里改好版本号与变更记录，合入 `main`。
 2. 在任意一台电脑上检出最新的 `main`，准备好已登录的 `gh`。发布的文件不在本机构建。
-3. `npm run release` 先建一个草稿发布，写好发布说明，再启动 GitHub 上的 `package` 工作流：它从同一提交打出 Windows 安装包、macOS 的两个 dmg、Linux 的 deb、`ccdt` 的各个包、服务端程序包和服务端镜像，每个客户端都实际启动一次作检查，然后连同 `deploy/` 下的三个安装脚本（`install.sh`、`install-ccdt.sh`、`install-ccdt.ps1`；README 里的一行安装命令从最新的正式版下载它们，脚本因此总与它安装的版本相符）、`release.json`（版本、协议版本、提交、各文件的大小与 SHA256）和 `SHA256SUMS` 一起挂到草稿上，约十五分钟。任何一个文件没有打出或检查没过即中止，草稿留在原处，删掉后可重来。默认停在草稿，核对无误后在发布页点发布，或直接用 `npm run release -- --publish`。`--dry-run` 只把发布说明写到 `artifacts/release/notes.md`，不动 GitHub。
+3. `npm run release` 先建一个草稿发布，写好发布说明，再启动 GitHub 上的 `package` 工作流：它从同一提交打出 Windows 安装包、macOS 的两个 dmg、Linux 的 deb、`cctun` 的各个包、服务端程序包和服务端镜像，每个客户端都实际启动一次作检查，然后连同 `deploy/` 下的三个安装脚本（`install.sh`、`install-cctun.sh`、`install-cctun.ps1`；README 里的一行安装命令从最新的正式版下载它们，脚本因此总与它安装的版本相符）、`release.json`（版本、协议版本、提交、各文件的大小与 SHA256）和 `SHA256SUMS` 一起挂到草稿上，约十五分钟。任何一个文件没有打出或检查没过即中止，草稿留在原处，删掉后可重来。默认停在草稿，核对无误后在发布页点发布，或直接用 `npm run release -- --publish`。`--dry-run` 只把发布说明写到 `artifacts/release/notes.md`，不动 GitHub。
 
 发布的文件只来自 GitHub 的机器：谁来发布、在哪台电脑上发布，得到的都是同一提交按同一流程构建的文件，构建记录留在该次运行里。
 
-服务端镜像也在这一步发布，不需要另外操作：`package` 调用 `images.yml`，在 GitHub 的 x86_64 和 arm64 机器上各自构建、跑完部署测试（`deploy/test.sh`、`deploy/test-image.sh`）后推送，合成一个双架构标签 `ghcr.io/ipest-info/cc-desk-tunnel:X.Y.Z`。镜像没有打出或测试没过，草稿同样不会挂上文件。已经存在的版本标签不会被覆盖：重跑时只核对它属于同一提交。正式发布（或把预发布转正）后，`image-latest.yml` 把 `latest` 指向 GitHub 显示为 Latest 的版本；部署脚本只按版本号拉取，不依赖 `latest`。
+服务端镜像也在这一步发布，不需要另外操作：`package` 调用 `images.yml`，在 GitHub 的 x86_64 和 arm64 机器上各自构建、跑完部署测试（`deploy/test.sh`、`deploy/test-image.sh`）后推送，合成一个双架构标签 `ghcr.io/ipest-info/cc-tunnel:X.Y.Z`。镜像没有打出或测试没过，草稿同样不会挂上文件。已经存在的版本标签不会被覆盖：重跑时只核对它属于同一提交。正式发布（或把预发布转正）后，`image-latest.yml` 把 `latest` 指向 GitHub 显示为 Latest 的版本；部署脚本只按版本号拉取，不依赖 `latest`。
 
-GHCR 上的包已设为公开，部署时不需要登录；`images` 推送后会匿名检查一次，万一哪天变成私有会在这里失败。手动运行 `images` 时，标签留空只构建和测试，填 `verify-名称` 会推送一个测试用的镜像，不影响正式版本。
+GHCR 上的包 `cc-tunnel` 要设为公开，部署时不需要登录；`images` 推送后会匿名检查一次，包是私有的就在这里失败。新包第一次推送后可能默认私有：在包的设置里把可见性改为 Public，再重跑失败的 `publish`，同一提交的标签只核对、不重推。手动运行 `images` 时，标签留空只构建和测试，填 `verify-名称` 会推送一个测试用的镜像，不影响正式版本。
 
 `release.json` 里的 `runtime` 是该版本所需的镜像级别，取自 `deploy/docker/runtime-level`。改动 Dockerfile、镜像入口脚本或 Node.js 的版本时把这个数字加一：旧镜像上的服务端会提示在服务器上升级，而不是自行安装。只更换 Claude Code 的版本不需要加，升级时会把所需版本装进数据目录。
 

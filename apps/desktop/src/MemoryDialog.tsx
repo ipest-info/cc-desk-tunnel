@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Trans } from 'react-i18next';
 import { Laptop, Link2, MessageSquarePlus, Server, Unlink } from 'lucide-react';
-import { pathKey } from '@cc-desk-tunnel/protocol';
-import type { Project, Session } from '@cc-desk-tunnel/protocol';
+import { pathKey } from '@cc-tunnel/protocol';
+import type { Project, Session } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import type { T } from './i18n.ts';
 import { CopyButton } from './copy.tsx';

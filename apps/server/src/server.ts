@@ -1,3 +1,4 @@
+import { workspaceProbe } from './workspace-network.ts';
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -52,9 +53,10 @@ import {
   terminalControlSchema,
   webActivitySchema,
   webAuthSchema,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import type {
   AccountState,
+  Workspace,
   BgAnswer,
   BgOffer,
   BgRequest,
@@ -73,7 +75,7 @@ import type {
   ForwardOffer,
   McpOffer,
   TunnelCredentials,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import {
   runClaude,
   nativeContext,
@@ -89,7 +91,7 @@ import type { ClaudeOptions, ClaudeRun, PlanDecision, Unanswered } from './claud
 import { Countdowns } from './approval-countdown.ts';
 import { autoModeRules } from './auto-mode.ts';
 import { ClientReleases } from './client-release.ts';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
+import { phrase, type Words } from '@cc-tunnel/i18n';
 import { DomainError, said, wordsOf } from './errors.ts';
 import { MessageQueues } from './message-queue.ts';
 import { HistoryDelivery } from './history-delivery.ts';
@@ -97,6 +99,7 @@ import type { NativeLogin } from './native-account.ts';
 import { IdleCompactions } from './idle-compaction.ts';
 import { readIdentity, writeIdentity } from './identity.ts';
 import {
+  checkApiKey,
   credentialLaunch,
   credentialState,
   readCredentials,
@@ -156,6 +159,7 @@ import { ServiceUpdates, serviceVersion } from './updates.ts';
 import { ClaudeVersions } from './claude-versions.ts';
 import { confinedCli } from './confinement.ts';
 import type { UpdateOptions } from './updates.ts';
+import { workspaceUsage } from './workspace-usage.ts';
 import { UsageLog, createUsageReceiver, telemetryEnvironment } from './usage.ts';
 import { WebAccess } from './web-access.ts';
 import { browserActivity, browserCommands, isWebCommand } from './web-commands.ts';
@@ -311,6 +315,8 @@ type Seat = {
 type Login = { process: NativeLogin; owner: Peer; url?: string };
 type CommandOf<T extends Command['type']> = Extract<Command, { type: T }>;
 export type ServerOptions = {
+  workspace?: Workspace;
+  workspaceProbe?: ReturnType<typeof workspaceProbe>;
   token: string;
   dataDir: string;
   stepMs?: number;
@@ -319,6 +325,8 @@ export type ServerOptions = {
   tunnel?: TunnelOptions;
   tls?: { cert: Buffer; key: Buffer };
   reverseProxy?: boolean;
+  // A managed workspace behind the administrator's gateway: its Web entry is always on, at the root.
+  managedWeb?: boolean;
   host?: string;
   // Where an administrator puts the Windows installer offered to clients; defaults to <dataDir>/client.
   clientDir?: string;
@@ -355,6 +363,25 @@ export function createProxyServer(options: ServerOptions) {
     throw new Error(
       'Native mode requires TLS or explicit reverse proxy mode, and the execution channel.',
     );
+  const workspace = options.workspace;
+  const checkNetwork =
+    workspace && options.claude ? (options.workspaceProbe ?? workspaceProbe()) : undefined;
+  const terminalOnly = workspace?.mode === 'terminal';
+  function requireChat() {
+    if (terminalOnly)
+      throw new DomainError('terminal_only', phrase('service:account.terminalOnly'));
+  }
+  // Never let a missing or damaged managed credential select a stored subscription instead.
+  function currentCredentials() {
+    const current = readCredentials(options.dataDir);
+    if (workspace?.mode === 'api-key') {
+      if (current.use !== 'api-key' || !current.apiKey)
+        throw new DomainError('api_key_missing', phrase('service:account.apiKeyMissing'));
+      checkApiKey(current.apiKey);
+    }
+    return current;
+  }
+  if (workspace?.mode === 'api-key') currentCredentials();
   const store = new SessionStore(options.dataDir);
   // The messages go to the windows that show the session; how many wait, with the session, to every window.
   const queues = new MessageQueues(store, (sessionId, queue) => {
@@ -362,6 +389,10 @@ export function createProxyServer(options: ServerOptions) {
     broadcast({ type: 'session.updated', session: store.get(sessionId).session });
   });
   const usage = new UsageLog(store.database);
+  const monthlyUsage =
+    workspace && options.claude
+      ? workspaceUsage(store.database, store.directory, workspace.id)
+      : undefined;
   usage.attribute((sessionId) => {
     try {
       return store.get(sessionId).session.device?.id ?? null;
@@ -373,7 +404,7 @@ export function createProxyServer(options: ServerOptions) {
   const peers = new Set<Peer>();
   // An API key has no plan quota to read.
   quotas.wanted = () =>
-    readCredentials(store.directory).use !== 'api-key' &&
+    (workspace ? terminalOnly : readCredentials(store.directory).use !== 'api-key') &&
     [...peers].some((peer) => peer.quotaWanted);
   // The quota is the account's: every connection hears each change, and the usage periods follow it.
   quotas.changed = (quota) => {
@@ -492,7 +523,8 @@ export function createProxyServer(options: ServerOptions) {
     : undefined;
   // The options a CLI starts with now: with the credential in use, read anew for each start.
   const withCredential = (claude: ClaudeOptions): ClaudeOptions => {
-    const launch = credentialLaunch(store.directory);
+    if (terminalOnly) return claude;
+    const launch = credentialLaunch(store.directory, process.platform, currentCredentials());
     return launch
       ? {
           ...claude,
@@ -506,6 +538,7 @@ export function createProxyServer(options: ServerOptions) {
     withCredential({ ...options.claude!, executable: versions!.executable('chat') });
   const throttle = new Throttle();
   const web = new WebAccess({
+    managedWeb: !!workspace && !!options.reverseProxy && !!options.managedWeb,
     database: store.database,
     token: options.token,
     directory: options.webDirectory ?? fileURLToPath(new URL('../web/', import.meta.url)),
@@ -709,7 +742,7 @@ export function createProxyServer(options: ServerOptions) {
     if (!peer.device) throw new DomainError('device_unknown', phrase('service:device.unknown'));
     return peer.device;
   }
-  // What goes to a window or ccdt names computers as the service calls them (see device-names.ts).
+  // What goes to a window or cctun names computers as the service calls them (see device-names.ts).
   const nameOut = (message: ServerMessage) =>
     namedMessage(message, (id) => store.deviceNames().get(id));
   // A connection by the computer it is from, as the service calls it; a browser's by what it said.
@@ -761,7 +794,7 @@ export function createProxyServer(options: ServerOptions) {
     const place = session.device ?? device!;
     const seat = seats.get(place.id);
     if (place.id === device?.id) {
-      // Any connection of this computer may carry its commands: `ccdt online` does for a terminal of ccdt.
+      // Any connection of this computer may carry its commands: `cctun online` does for a terminal of cctun.
       if (options.claude && !(seat?.door?.ready && seat.door.ssh))
         throw new DomainError('execution_offline', phrase('service:device.notReady'));
     } else if (!seat?.peers.size)
@@ -1251,12 +1284,18 @@ export function createProxyServer(options: ServerOptions) {
   async function publishAccount(target?: Peer, notice?: Words) {
     const { accountStatus, savedTokenMalformed } = await import('./native-account.ts');
     const state: AccountState = {
-      ...(await accountStatus(options.claude!.executable)),
+      ...(workspace?.mode === 'api-key'
+        ? { loggedIn: false }
+        : await accountStatus(options.claude!.executable)),
       login: login?.url ? { url: login.url, method: login.process.method } : null,
       notice:
         notice ??
-        (savedTokenMalformed() ? phrase('service:account.savedTokenMalformed') : undefined),
-      ...credentialState(store.directory),
+        (!workspace && savedTokenMalformed()
+          ? phrase('service:account.savedTokenMalformed')
+          : undefined),
+      ...(terminalOnly
+        ? { use: 'subscription' as const }
+        : credentialState(store.directory, currentCredentials())),
     };
     if (target) send(target, { type: 'account.state', ...state });
     else broadcast({ type: 'account.state', ...state });
@@ -1268,6 +1307,7 @@ export function createProxyServer(options: ServerOptions) {
       await publishAccount(peer);
       return;
     }
+    if (workspace) throw new DomainError('managed_account', phrase('service:account.managed'));
     if (command.type === 'account.code') {
       if (!login?.url)
         throw new DomainError('login_inactive', phrase('service:account.loginEnded'));
@@ -1385,6 +1425,7 @@ export function createProxyServer(options: ServerOptions) {
   async function readStatus(peer: Peer, command: CommandOf<'session.status'>) {
     if (!options.claude)
       throw new DomainError('native_unavailable', phrase('service:simulation.noAccountState'));
+    requireChat();
     // An API key has no plan quota to read.
     const quota = command.quota && readCredentials(store.directory).use !== 'api-key';
     // During a run its own CLI answers, so quota can be reread without waiting for the turn to end.
@@ -1455,7 +1496,7 @@ export function createProxyServer(options: ServerOptions) {
     if (!options.claude)
       throw new DomainError('native_unavailable', phrase('service:simulation.noTerminal'));
     const running = terminals.get(command.sessionId);
-    // A ccdt back from a lost connection shows its terminal again, and does not take the session up anew once it ended.
+    // A cctun back from a lost connection shows its terminal again, and does not take the session up anew once it ended.
     if (command.terminalId && running?.id !== command.terminalId)
       throw new DomainError('terminal_inactive', phrase('service:terminal.ended'));
     if (running?.process) return attachTerminal(peer, running, command);
@@ -2093,8 +2134,9 @@ export function createProxyServer(options: ServerOptions) {
     session: Session,
     origin: 'user' | 'queue' | 'idle' = 'user',
   ) {
+    requireChat();
     if (terminals.has(session.id))
-      throw new DomainError('native_busy', phrase('service:session.inCcdt'));
+      throw new DomainError('native_busy', phrase('service:session.inCctun'));
     if (updates?.installing && command.type !== 'run.continue')
       throw new DomainError('service_upgrading', phrase('service:update.upgrading'));
     if (command.type === 'session.compact' && !options.claude && origin !== 'queue')
@@ -2321,6 +2363,15 @@ export function createProxyServer(options: ServerOptions) {
         announce();
         return session.id;
       }
+      case 'workspace.check':
+        if (!checkNetwork || peer.browser)
+          throw new DomainError('workspace_unavailable', phrase('service:account.managed'));
+        send(peer, {
+          type: 'workspace.network',
+          requestId: command.requestId,
+          result: await checkNetwork(),
+        });
+        return undefined;
       case 'account.status':
       case 'account.login':
       case 'account.token':
@@ -2625,7 +2676,7 @@ export function createProxyServer(options: ServerOptions) {
         peer.subscriptions.add(session.id);
         broadcast({ type: 'session.updated', session });
         // A new session offers the account's models from the start, as Claude Code last gave them in any session;
-        // its first run reads them again. Without them a client that has seen no other session, such as ccdt serving
+        // its first run reads them again. Without them a client that has seen no other session, such as cctun serving
         // ACP, could offer only the default.
         const known = store.latestCapabilities();
         if (known) record(session.id, command.requestId, known);
@@ -2644,6 +2695,7 @@ export function createProxyServer(options: ServerOptions) {
       case 'queue.move':
       case 'queue.send':
       case 'queue.resume': {
+        if (command.type !== 'queue.remove') requireChat();
         // A message sent now is the user's, as if typed: it also answers a question Claude waits on.
         queues.command(command, queueAvailability(session), (item) =>
           submitItem(session, item, peer, command.type === 'queue.send' ? 'user' : 'queue'),
@@ -2743,7 +2795,7 @@ export function createProxyServer(options: ServerOptions) {
         terminals.get(command.sessionId)!.continued.activity === 'idle'
       )
     )
-      throw new DomainError('native_busy', phrase('service:session.inCcdt'));
+      throw new DomainError('native_busy', phrase('service:session.inCctun'));
     switch (command.type) {
       case 'session.configure':
         broadcast({
@@ -2801,6 +2853,7 @@ export function createProxyServer(options: ServerOptions) {
       peer.authenticated = true;
       send(peer, {
         type: 'ready',
+        workspace,
         protocolVersion: PROTOCOL_VERSION,
         connectionId: peer.id,
         adapter,
@@ -2847,6 +2900,7 @@ export function createProxyServer(options: ServerOptions) {
         code: 'version_mismatch',
         ...said(phrase('service:connection.versionMismatch', { version })),
         service: version,
+        protocol: PROTOCOL_VERSION,
         client: held,
         ...(held?.version !== version && updates?.preparing
           ? { preparing: updates.preparing }
@@ -2859,6 +2913,8 @@ export function createProxyServer(options: ServerOptions) {
     peer.name = auth.data.deviceName;
     send(peer, {
       type: 'ready',
+      workspace,
+      workspaceCheck: checkNetwork ? true : undefined,
       protocolVersion: PROTOCOL_VERSION,
       connectionId: peer.id,
       adapter,
@@ -3058,7 +3114,7 @@ export function createProxyServer(options: ServerOptions) {
       (other) => other.tunnel?.ssh && seat.door?.uses(other.tunnel) && peers.has(other),
     );
   }
-  // A computer's services may be held by more than one of its clients: `ccdt online` keeps those it started when
+  // A computer's services may be held by more than one of its clients: `cctun online` keeps those it started when
   // the desktop client takes the commands over. All of them are shown, the carrier's first where names repeat.
   function seatBg(seat: Seat): BgServiceSummary[] {
     const shown = new Map<string, BgServiceSummary>();
@@ -3653,8 +3709,8 @@ export function createProxyServer(options: ServerOptions) {
     return seat;
   }
   // The channel that carries a computer's commands: its desktop client's while one is there, for some of the
-  // computer's MCP servers (the built-in browser) are served by the desktop process alone and ccdt leaves the
-  // commands to it; otherwise the newest that is ready. `ccdt online` keeps a channel of its own for the background
+  // computer's MCP servers (the built-in browser) are served by the desktop process alone and cctun leaves the
+  // commands to it; otherwise the newest that is ready. `cctun online` keeps a channel of its own for the background
   // services it holds, and a reconnect may bring it back after the desktop's: it does not take the commands over.
   function carrierOf(seat: Seat) {
     const ready = [...seat.peers].filter((other) => other.tunnel?.ssh && peers.has(other));
@@ -4065,6 +4121,7 @@ export function createProxyServer(options: ServerOptions) {
       await Promise.all([...tunnelTasks]);
       await Promise.all(cleanup);
       await usageReceiver?.close();
+      monthlyUsage?.close();
       await forwardsClosed;
       await bgClosed;
       await new Promise<void>((resolve) => wss.close(() => resolve()));

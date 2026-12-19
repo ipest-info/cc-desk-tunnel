@@ -18,7 +18,7 @@
 
 ```sh
 sudo bash deploy/manage.sh init --host proxy.example.com --mode nginx \
-  --url wss://proxy.example.com/ws --data /srv/cc-desk-tunnel
+  --url wss://proxy.example.com/ws --data /srv/cc-tunnel
 sudo bash deploy/manage.sh build
 sudo bash deploy/manage.sh up
 ```
@@ -32,7 +32,7 @@ sudo bash deploy/manage.sh up
 完整示例见 [`nginx.conf.example`](nginx.conf.example)。先把 `map` 放进 `http` 上下文（通常是 `/etc/nginx/conf.d/` 下的一个文件）：
 
 ```nginx
-map $http_upgrade $cc_desk_tunnel_connection {
+map $http_upgrade $cc_tunnel_connection {
     default upgrade;
     '' close;
 }
@@ -45,7 +45,7 @@ location = /ws {
     proxy_pass http://127.0.0.1:8787;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $cc_desk_tunnel_connection;
+    proxy_set_header Connection $cc_tunnel_connection;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_read_timeout 3600s;

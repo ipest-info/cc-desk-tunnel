@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Activity, Database } from 'lucide-react';
-import type { NativeMetrics } from '@cc-desk-tunnel/protocol';
+import type { NativeMetrics } from '@cc-tunnel/protocol';
 import { localeOf, useT } from './i18n.ts';
 import ContextMeter from './ContextMeter.tsx';
 import { usePrefs } from './prefs.ts';

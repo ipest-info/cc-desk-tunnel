@@ -14,8 +14,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SessionMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { EventPayload } from '@cc-desk-tunnel/protocol';
-import { phrase } from '@cc-desk-tunnel/i18n';
+import type { EventPayload } from '@cc-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
 import {
   activitySteps,
   endsTurn,
@@ -207,7 +207,7 @@ const replied = (uuid: string, id: string, content: unknown[], ttl?: '5m' | '1h'
   });
 
 test('the record is read as the CLI writes it, and a turn shows part by part as one chat run would', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-record-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-record-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, `${session}.jsonl`);
   writeFileSync(path, said('before', '终端打开前的'));
@@ -423,7 +423,7 @@ test('the record is read as the CLI writes it, and a turn shows part by part as 
 // It shows where it was handed over, as the turn goes; read whole as the turn ends, by the SDK as the service does,
 // the record shows it no more, nor at the end.
 test('a prompt typed while a terminal turn runs shows where the CLI handed it over', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-queued-'));
+  const root = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-queued-'));
   const config = process.env.CLAUDE_CONFIG_DIR;
   process.env.CLAUDE_CONFIG_DIR = join(root, 'config');
   t.after(() => {
@@ -560,7 +560,7 @@ test('the context comes from what the CLI shows in its status line', () => {
 });
 
 test('the terminal settings add the hooks to the provider settings, readable only by the service', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-settings-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-settings-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const provider = join(directory, 'provider.json');
   writeFileSync(
@@ -598,7 +598,7 @@ test('the terminal settings add the hooks to the provider settings, readable onl
 });
 
 test('the terminal settings let the CLI read the help, beside the provider’s own permission rules', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-help-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-help-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const provider = join(directory, 'provider.json');
   writeFileSync(provider, JSON.stringify({ permissions: { allow: ['Bash(git status)'] } }));
@@ -627,7 +627,7 @@ test('the terminal settings let the CLI read the help, beside the provider’s o
 });
 
 test("the terminal status line keeps what the CLI hands it, and still shows the user's own", (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-status-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-status-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const settings = join(directory, 'terminal.json');
   const status = join(directory, "it's.status");
@@ -661,7 +661,7 @@ test("the terminal status line keeps what the CLI hands it, and still shows the 
 });
 
 test('the hooks file is read as it grows, and says what the CLI is doing', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-hooks-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-hooks-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const hooks = join(directory, 'terminal.hooks');
   assert.deepEqual(terminalHooks(hooks), { hooks: [], offset: 0 });
@@ -827,7 +827,7 @@ const kinds = (events: EventPayload[]) =>
     );
 
 test('a terminal follows its record turn by turn without reading it whole, and reads it whole once after a rewind or a branch', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-follow-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-follow-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, `${session}.jsonl`);
   writeFileSync(path, asked('q0', null, '你好') + answered('a0', 'q0'));
@@ -920,7 +920,7 @@ test('a terminal follows its record turn by turn without reading it whole, and r
 });
 
 test("a turn's end is read from the record: a local command's output, an interrupted turn, and a compaction read in parts", async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-ends-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-ends-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, `${session}.jsonl`);
   writeFileSync(path, '');
@@ -984,7 +984,7 @@ test("a turn's end is read from the record: a local command's output, an interru
 });
 
 test('a terminal that opens takes the record up at its end; where the last entry is too long to look at, its next prompt reads the record whole', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-tail-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-tail-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, `${session}.jsonl`);
   writeFileSync(path, asked('q0', null, '你好') + answered('a0', 'q0'));
@@ -1008,7 +1008,7 @@ test('a terminal that opens takes the record up at its end; where the last entry
 });
 
 test('a change to a watched file is noticed, also in a folder not there yet and when the file is put in place by a rename, until watching stops', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-terminal-watch-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-terminal-watch-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   // As the record of a new project's first session: its folder comes with the first write. Looking at the file this
   // seldom would not see it in time.

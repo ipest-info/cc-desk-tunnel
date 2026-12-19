@@ -10,12 +10,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { MAX_MCP_ERROR_LENGTH, MAX_MCP_SERVERS } from '@cc-desk-tunnel/protocol';
+import { MAX_MCP_ERROR_LENGTH, MAX_MCP_SERVERS } from '@cc-tunnel/protocol';
 
 // Local MCP server definitions kept once per computer in the desktop client's user data directory,
-// shared by the desktop app and ccdt across every service this computer connects to. The file
+// shared by the desktop app and cctun across every service this computer connects to. The file
 // follows Claude Code's `.mcp.json` shape (`{ "mcpServers": { ... } }`) so it can be edited by
-// hand, pasted from docs, or maintained by Claude through `ccdt mcp`.
+// hand, pasted from docs, or maintained by Claude through `cctun mcp`.
 //
 // Template variables (`${VAR}` and `${VAR:-default}`) are kept verbatim on disk and expanded only
 // when starting an upstream on this computer; secrets never leave the device.
@@ -659,7 +659,7 @@ export function setMcpServerOpen(base, name, service, open, known = []) {
   return updated;
 }
 
-// Parses a pasted JSON snippet or `ccdt mcp add-json` payload into validated MCP server entries.
+// Parses a pasted JSON snippet or `cctun mcp add-json` payload into validated MCP server entries.
 // Accepts `{ "mcpServers": { ... } }`, a bare `{ "<name>": { ... } }` map, or (when `singleName`
 // is provided) a single server object.
 export function parseMcpJson(input, { singleName } = {}) {
@@ -750,7 +750,7 @@ export function importMcpJson(base, input, { singleName, service, allServices } 
 }
 
 // Watches the directory holding `mcp.json` so atomic temp-file renames from any process (desktop
-// app, ccdt, or manual edits) trigger `changed` after a short debounce. Returns a stop function.
+// app, cctun, or manual edits) trigger `changed` after a short debounce. Returns a stop function.
 export function watchMcpConfig(base, changed, { debounceMs = 150 } = {}) {
   mkdirSync(base, { recursive: true });
   let timer;
@@ -811,7 +811,7 @@ function readMcpNamesMap(base) {
 }
 
 // Persists the server-assigned Claude MCP server names (`devices[].mcps[].ccName`) per service URL
-// in `<base>/mcp-names.json` so `ccdt mcp get` shows the exact server-computed name without
+// in `<base>/mcp-names.json` so `cctun mcp get` shows the exact server-computed name without
 // duplicating truncation logic on the client.
 export function saveMcpClaudeNames(base, serviceUrl, names) {
   if (!base || !serviceUrl) return false;

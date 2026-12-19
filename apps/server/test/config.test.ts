@@ -13,7 +13,7 @@ const native = {
 const legacy = {
   FRPS_TLS_CERT: '/private/frp.crt',
   FRPS_TLS_KEY: '/private/frp.key',
-  FRPS_SERVER_NAME: 'cc-desk-tunnel.frp',
+  FRPS_SERVER_NAME: 'cc-tunnel.frp',
   FRPS_PORT: 'NaN',
   FRPS_PATH: '/missing/frps',
 };
@@ -84,4 +84,35 @@ test('native server fails before opening history storage when transport config i
       }),
     /TLS/,
   );
+});
+
+test('workspace configuration requires native mode and only publishes network labels', () => {
+  const env = {
+    ...native,
+    PROXY_WORKSPACE_ID: 'alice',
+    PROXY_WORKSPACE_MODE: 'terminal',
+    PROXY_BROWSER_ALIAS: 'Office A',
+    HTTPS_PROXY: 'http://proxy.invalid:8080',
+  };
+  const { options } = environmentConfig(env, '/state');
+  assert.deepEqual(options.workspace, {
+    id: 'alice',
+    mode: 'terminal',
+    network: 'proxy',
+    browserProxy: 'Office A',
+  });
+  assert.equal(options.updates, undefined);
+  assert.equal(options.managedWeb, false);
+  // The gateway's workspaces keep their Web entry on, though the service's variables are cleared once read.
+  const gateway = { ...env, PROXY_MANAGED_WEB: '1' };
+  assert.equal(environmentConfig(gateway, '/state').options.managedWeb, true);
+  clearServiceVariables(gateway);
+  assert.equal(gateway.PROXY_MANAGED_WEB, undefined);
+  assert.equal(
+    environmentConfig({ ...native, PROXY_MANAGED_WEB: '1' }, '/state').options.managedWeb,
+    false,
+  );
+  assert.throws(() => environmentConfig({ ...env, PROXY_ADAPTER: 'simulation' }, '/state'));
+  assert.throws(() => environmentConfig({ ...env, HTTPS_PROXY: undefined }, '/state'));
+  assert.throws(() => environmentConfig({ ...env, PROXY_WORKSPACE_MODE: undefined }, '/state'));
 });

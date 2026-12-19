@@ -6,8 +6,8 @@ const values = {
   domain: 'web.example.com',
   path: 'private-entry',
   upstream: 'https://192.0.2.42:8787',
-  serverName: 'cc-desk-tunnel.local',
-  trustFile: '/etc/cc-desk-tunnel/upstream.pem',
+  serverName: 'cc-tunnel.local',
+  trustFile: '/etc/cc-tunnel/upstream.pem',
 };
 
 test('proxy helper starts from the saved desktop connection, preserves port and IPv6, and does not copy credentials', () => {
@@ -23,7 +23,7 @@ test('proxy certificate name uses the default SAN only for default self-signed d
   const connection = 'wss://control.example.com:8787/ws';
   assert.equal(
     proxyCertificateName(connection, { mode: 'default', selfSigned: true }),
-    'cc-desk-tunnel.local',
+    'cc-tunnel.local',
   );
   assert.equal(
     proxyCertificateName(connection, { mode: 'default', selfSigned: false }),
@@ -50,8 +50,8 @@ test('NGINX configuration verifies upstream trust and name, forwards WS, and pre
   assert.match(config, /proxy_pass https:\/\/192\.0\.2\.42:8787;/);
   assert.match(config, /proxy_ssl_verify on;/);
   assert.match(config, /proxy_ssl_server_name on;/);
-  assert.match(config, /proxy_ssl_name cc-desk-tunnel\.local;/);
-  assert.match(config, /proxy_ssl_trusted_certificate \/etc\/cc-desk-tunnel\/upstream.pem;/);
+  assert.match(config, /proxy_ssl_name cc-tunnel\.local;/);
+  assert.match(config, /proxy_ssl_trusted_certificate \/etc\/cc-tunnel\/upstream.pem;/);
   assert.match(config, /proxy_set_header Host \$http_host;/);
   assert.match(config, /proxy_set_header X-Real-IP \$remote_addr;/);
   assert.match(config, /proxy_set_header Upgrade \$http_upgrade;/);
@@ -71,8 +71,8 @@ test('Caddy configuration verifies TLS and explicitly preserves the public Host 
   assert.match(config, /reverse_proxy https:\/\/192\.0\.2\.42:8787/);
   assert.match(config, /header_up Host \{hostport\}/);
   assert.match(config, /header_up X-Real-IP \{remote_host\}/);
-  assert.match(config, /tls_server_name cc-desk-tunnel\.local/);
-  assert.match(config, /tls_trust_pool file \/etc\/cc-desk-tunnel\/upstream.pem/);
+  assert.match(config, /tls_server_name cc-tunnel\.local/);
+  assert.match(config, /tls_trust_pool file \/etc\/cc-tunnel\/upstream.pem/);
   assert.match(config, /respond 404/);
   assert.doesNotMatch(config, /insecure|handle_path|rewrite /);
 });

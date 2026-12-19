@@ -60,6 +60,8 @@
     "codeNotToken": "这是授权页的代码，不是令牌。请点“生成 setup token”，在第 2 步粘贴它。",
     "tokenInvalid": "这不是 setup token：令牌以 sk-ant-oat 开头。",
     "savedTokenMalformed": "保存的 setup token 格式不对，无法使用。请退出登录后重新配置。",
+    "managed": "此工作空间由管理员分配授权。请在官方终端管理个人登录。",
+    "terminalOnly": "此工作空间仅提供官方终端，未启用 SDK 对话。",
     "apiKeyInvalid": "这不是 API key：Anthropic 的 API key 以 sk-ant-api 开头，在 Claude Console 的 API Keys 页面创建。",
     "apiKeyIsToken": "这是 setup token，不是 API key。请用“Setup token 登录”保存它。",
     "apiKeyIsAdmin": "这是 Admin API key，只能管理组织，不能调用模型。请在 Claude Console 另建一个普通的 API key。",
@@ -87,7 +89,7 @@
     "moveRunActive": "请先结束当前运行再把会话移到另一台电脑。",
     "compactNoContext": "先建立原生会话再压缩上下文。",
     "updating": "会话正在更新，请稍后重试。",
-    "inCcdt": "这个会话开在 ccdt 终端里：先接过来或关闭终端，再做这项操作。",
+    "inCctun": "这个会话开在 cctun 终端里：先接过来或关闭终端，再做这项操作。",
     "notFound": "会话不存在。",
     "mcpServerSession": "编辑器无法给服务端本机会话接入 MCP 服务。",
     "deleteRunActive": "请先停止运行再删除会话。",
@@ -111,11 +113,11 @@
     "inactive": "审批已失效。"
   },
   "settings": {
-    "failed": "原生设置文件无法读取或写入；请在 ccdt 里用 /config 检查。"
+    "failed": "原生设置文件无法读取或写入；请在 cctun 里用 /config 检查。"
   },
   "instructions": {
     "failed": "全局说明文件无法读取或写入。",
-    "tooLong_other": "全局说明超过 {{count}} 字，请在 ccdt 里用 /memory 编辑。",
+    "tooLong_other": "全局说明超过 {{count}} 字，请在 cctun 里用 /memory 编辑。",
     "changed": "全局说明已在别处修改，请重新载入后再改。"
   },
   "stopped": {
@@ -216,6 +218,7 @@
     "signedOut": "登录已失效，请重新登录。",
     "certificateDesktopOnly": "请在桌面客户端管理证书。",
     "settingDesktopOnly": "此设置需要在桌面客户端修改。",
+    "managedSetting": "网页访问由企业管理员统一管理，不能在这里关闭或更改地址。",
     "proxyAddress": "请填写可信反向代理的 IP 地址。",
     "publicNeedsHttps": "公网 Web 访问需要 HTTPS。",
     "domainNeedsHttps": "域名访问需要 HTTPS。",

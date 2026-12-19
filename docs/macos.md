@@ -8,25 +8,25 @@ macOS 上的客户端与 Windows 上的是同一套界面和同一条连接，�
 
 安装包没有 Apple 开发者签名，也没有公证，系统第一次打开时会拦下它：
 
-1. 从苹果菜单打开“关于本机”。芯片为 Apple M 系列时选 `mac-arm64.dmg`，处理器为 Intel 时选 `mac-x64.dmg`。打开对应的 `CC-Desk-Tunnel-<版本>-mac-<架构>.dmg`，把 CC Desk Tunnel 拖进“应用程序”。
+1. 从苹果菜单打开“关于本机”。芯片为 Apple M 系列时选 `mac-arm64.dmg`，处理器为 Intel 时选 `mac-x64.dmg`。打开对应的 `CC-Tunnel-<版本>-mac-<架构>.dmg`，把 CC Tunnel 拖进“应用程序”。
 2. 打开应用，系统提示无法验证开发者；到“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。
-3. 如果提示的是“已损坏，无法打开”，在终端执行 `xattr -cr "/Applications/CC Desk Tunnel.app"` 后再打开。
+3. 如果提示的是“已损坏，无法打开”，在终端执行 `xattr -cr "/Applications/CC Tunnel.app"` 后再打开。
 
 是否信任一个未签名的应用由你决定；源码和构建脚本都在本仓库，也可以[自己构建](#从源码运行与打包)。
 
 客户端跟着服务端升级，升到与服务端同一版本：服务端升级后，在工作台的「更新」菜单选择「升级客户端」；服务端换了协议、登录页提示版本不一致时，点登录页的「从 GitHub 发布页下载并升级」。客户端按当前架构下载 DMG，校验大小和 SHA-256 以及应用的版本、芯片架构和签名完整性，在退出后自动替换应用并重新打开。新版无法启动时会尝试恢复旧版，并说明原因。
 
-应用须位于可写的安装目录；有会话正在运行时要等它结束，终端里打开的 `ccdt` 先退出。0.3.22 及以前的版本还没有这个功能，要手动升级一次：到发布页下载新版本的安装包，把应用再拖进“应用程序”替换旧的，设置会保留。
+应用须位于可写的安装目录；有会话正在运行时要等它结束，终端里打开的 `cctun` 先退出。0.3.22 及以前的版本还没有这个功能，要手动升级一次：到发布页下载新版本的安装包，把应用再拖进“应用程序”替换旧的，设置会保留。
 
-## 终端客户端 ccdt
+## 终端客户端 cctun
 
-应用自带终端客户端 `ccdt`，不用另外安装。应用从“应用程序”里打开后，会把 `~/.local/bin/ccdt` 链接到它自带的那份，并在 shell 的配置文件（zsh 为 `~/.zshrc`，bash 为 `~/.bash_profile`）里加一行带 `# ccdt` 标记的 `export PATH="$HOME/.local/bin:$PATH"`，只加一次。之后新开的终端窗口里就能运行 `ccdt`，它随应用一起升级。
+应用自带终端客户端 `cctun`，不用另外安装。应用从“应用程序”里打开后，会把 `~/.local/bin/cctun` 链接到它自带的那份，并在 shell 的配置文件（zsh 为 `~/.zshrc`，bash 为 `~/.bash_profile`）里加一行带 `# cctun` 标记的 `export PATH="$HOME/.local/bin:$PATH"`，只加一次。之后新开的终端窗口里就能运行 `cctun`，它随应用一起升级。
 
 - **直接从 dmg 或“下载”文件夹里打开时不会建立这个命令**，因为这时应用所在的位置是临时的。把应用拖进“应用程序”（或主目录下的“应用程序”）再打开一次即可。
-- 已经单独安装过 `ccdt` 时，`~/.local/bin/ccdt` 会改为指向应用自带的那份，单独安装的文件留在 `~/.local/share/ccdt`，可以删掉。`~/.local/bin/ccdt` 是你自己的文件、或链接到别处时，应用不会动它，删掉它后再打开应用即可。
-- 终端里运行 `ccdt` 提示“已损坏”或无法验证开发者时，在终端执行 `xattr -dr com.apple.quarantine "/Applications/CC Desk Tunnel.app/Contents/Resources/ccdt"`。应用打开时会自动做这一步，只有没做成时才需要手动执行。
-- 提示 `command not found` 时：确认应用在“应用程序”里并打开过一次，然后新开一个终端窗口；仍不行就检查上面那行 PATH 是否在你的 shell 配置文件里。原因会记在“设置 → 关于与更新 → 打开日志文件夹”的 `client.log` 里（`ccdt command` 开头的一行）。
-- 删除应用后 `~/.local/bin/ccdt` 指向的文件就不存在了，删掉这个链接，或[单独安装](cli.md#安装) `ccdt`。
+- 已经单独安装过 `cctun` 时，`~/.local/bin/cctun` 会改为指向应用自带的那份，单独安装的文件留在 `~/.local/share/cctun`，可以删掉。`~/.local/bin/cctun` 是你自己的文件、或链接到别处时，应用不会动它，删掉它后再打开应用即可。
+- 终端里运行 `cctun` 提示“已损坏”或无法验证开发者时，在终端执行 `xattr -dr com.apple.quarantine "/Applications/CC Tunnel.app/Contents/Resources/cctun"`。应用打开时会自动做这一步，只有没做成时才需要手动执行。
+- 提示 `command not found` 时：确认应用在“应用程序”里并打开过一次，然后新开一个终端窗口；仍不行就检查上面那行 PATH 是否在你的 shell 配置文件里。原因会记在“设置 → 关于与更新 → 打开日志文件夹”的 `client.log` 里（`cctun command` 开头的一行）。
+- 删除应用后 `~/.local/bin/cctun` 指向的文件就不存在了，删掉这个链接，或[单独安装](cli.md#安装) `cctun`。
 
 ## 与 Windows 的不同
 
@@ -45,7 +45,7 @@ shell 的启动脚本（`.zprofile`、`.zshrc` 等）在连接时执行一次。
 
 ## 文件夹授权
 
-macOS 对“桌面”“文稿”“下载”、外接磁盘和网络磁盘里的文件单独授权。Claude 的命令第一次访问这些位置时，系统会弹出询问，授权对象是 CC Desk Tunnel。拒绝之后命令会得到“Operation not permitted”，可以到“系统设置 → 隐私与安全性 → 文件与文件夹”里改回来。
+macOS 对“桌面”“文稿”“下载”、外接磁盘和网络磁盘里的文件单独授权。Claude 的命令第一次访问这些位置时，系统会弹出询问，授权对象是 CC Tunnel。拒绝之后命令会得到“Operation not permitted”，可以到“系统设置 → 隐私与安全性 → 文件与文件夹”里改回来。
 
 因为没有开发者签名，升级到新版本后系统可能把它当作另一个应用，需要重新授权。把项目放在主目录下的其他位置（例如 `~/projects`）可以避开这些询问。
 
@@ -97,4 +97,4 @@ npm run package:macos
 - 大小写敏感的磁盘、外接与网络磁盘上的项目。
 - 一个会话在 Windows 与 Mac 之间接管、分叉后的表现。
 
-遇到问题请到[议题](https://github.com/ipest-info/cc-desk-tunnel/issues)反馈，附上“设置 → 关于与更新”里的连接日志。
+遇到问题请到[议题](https://github.com/ipest-info/cc-tunnel/issues)反馈，附上“设置 → 关于与更新”里的连接日志。

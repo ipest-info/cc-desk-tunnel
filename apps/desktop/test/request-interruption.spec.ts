@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { login, createSession, send } from './helpers.ts';
 import { randomUUID } from 'node:crypto';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 
 for (const delivery of ['not_sent', 'unconfirmed', 'received'] as const) {
   test(`editing a ${delivery} message uses its confirmed delivery state`, async ({ page }) => {

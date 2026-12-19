@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { workspaceSchema, workspaceNetworkSchema } from './workspace.ts';
+export * from './workspace.ts';
 import { webCommandSchemas, webSettingsStateSchema, webTotpSetupSchema } from './web.ts';
 import { webCertificateStateSchema } from './web-certificate.ts';
 import { pluginCommandSchemas, pluginMessageSchemas } from './plugins.ts';
@@ -383,7 +385,7 @@ export const eventPayloadSchema = z.discriminatedUnion('type', [
     surface: z.enum(['chat', 'terminal']).optional(),
     waiting: waitingSchema.optional(),
     activity: terminalActivitySchema.optional(),
-    // The computer whose ccdt shows the terminal, by its name.
+    // The computer whose cctun shows the terminal, by its name.
     holder: z.string().optional(),
     reason: wordsSchema.optional(),
   }),
@@ -739,7 +741,7 @@ export const serviceUpdateSchema = z.object({
 });
 export type ServiceUpdate = z.infer<typeof serviceUpdateSchema>;
 // Which Claude Code a kind of session starts: the one this release came with, or the custom one the user installed
-// beside it. Conversations go through the Agent SDK; terminals run the CLI's own interface (ccdt).
+// beside it. Conversations go through the Agent SDK; terminals run the CLI's own interface (cctun).
 export const claudeUseSchema = z.enum(['bundled', 'custom']);
 export type ClaudeUse = z.infer<typeof claudeUseSchema>;
 export const claudeUsesSchema = z.object({ chat: claudeUseSchema, terminal: claudeUseSchema });
@@ -762,7 +764,7 @@ const request = { requestId: id };
 
 // What tells this service from the user's others, where windows and terminals of several stand side by side: a
 // name, a colour of a fixed few, which each client draws in its own shades, and a mark of a letter or two or an
-// emoji. Kept by the service, so every computer, browser and ccdt shows the same.
+// emoji. Kept by the service, so every computer, browser and cctun shows the same.
 export const IDENTITY_COLORS = [
   'violet',
   'blue',
@@ -848,6 +850,7 @@ export const commandSchema = z.discriminatedUnion('type', [
       plain: z.literal(true).optional(),
     })
     .strict(),
+  z.strictObject({ type: z.literal('workspace.check'), ...request }),
   z.object({ type: z.literal('account.status'), ...request }).strict(),
   z
     .object({
@@ -1104,7 +1107,7 @@ export const commandSchema = z.discriminatedUnion('type', [
       name: z.string().trim().max(60),
     })
     .strict(),
-  // Names one of the user's computers for every window, ccdt and Claude; an empty name gives it back its host name.
+  // Names one of the user's computers for every window, cctun and Claude; an empty name gives it back its host name.
   z
     .object({
       type: z.literal('device.rename'),
@@ -1148,7 +1151,7 @@ export const commandSchema = z.discriminatedUnion('type', [
       type: z.literal('terminal.open'),
       ...request,
       sessionId: id,
-      // Sent by ccdt before 0.3.10, when a terminal could also be one apart from the session's conversation. Every
+      // Sent by cctun before 0.3.10, when a terminal could also be one apart from the session's conversation. Every
       // terminal continues it now, and what it adds is recorded in the session; the field is let through, unread.
       continueSession: z.boolean().optional(),
       // The terminal shown before the connection was lost: shown again, and none opened in its place once it ended.
@@ -1330,7 +1333,7 @@ export const authSchema = z
 // `forwardConsent`: the connection puts the forwards Claude requests to its user (`forward.request`), as the desktop
 // client does; the desktop's main process writes it as it does the system.
 // `desktop`: the connection is the desktop client's. Its execution channel carries the computer's commands while it
-// is there, whatever ccdt of the same computer connects later: some of the computer's MCP servers (the built-in
+// is there, whatever cctun of the same computer connects later: some of the computer's MCP servers (the built-in
 // browser) are served by the desktop process alone. Written by the desktop's main process too.
 export const deviceIdentitySchema = z
   .object({
@@ -1478,6 +1481,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('ready'),
+    workspace: workspaceSchema.optional(),
+    workspaceCheck: z.literal(true).optional(),
     protocolVersion: z.literal(PROTOCOL_VERSION),
     connectionId: id,
     adapter: z.enum(['simulation', 'claude-code']),
@@ -1527,7 +1532,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('session.queue'), sessionId: id, queue: queueSchema }),
   z.object({ type: z.literal('session.snapshot'), ...historyPageSchema.shape }),
   z.object({ type: z.literal('session.updated'), session: sessionSchema }),
-  // What the service alone sees of a session that the user is to be told of: the Claude of a `ccdt` terminal has said
+  // What the service alone sees of a session that the user is to be told of: the Claude of a `cctun` terminal has said
   // what it had to (`done`), or the terminal waits for a choice (`waiting`). It is not sent while that terminal is in
   // front of the user or a window shows the session (`presence`), nor for a muted session.
   z.object({ type: z.literal('session.notice'), sessionId: id, kind: sessionNoticeSchema }),
@@ -1540,6 +1545,11 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     sessionId: id,
     runId: id,
     payload: eventPayloadSchema,
+  }),
+  z.strictObject({
+    type: z.literal('workspace.network'),
+    requestId: id,
+    result: workspaceNetworkSchema,
   }),
   z.object({ type: z.literal('account.state'), ...accountStateSchema.shape }),
   // One-time result for the connection that generated it; never part of broadcast account state or history.
@@ -1625,6 +1635,9 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     message: z.string(),
     phrase: phraseSchema.optional(),
     service: versionSchema.optional(),
+    // With `version_mismatch`, the protocol version the service speaks. A service built from source between two
+    // releases carries the number of the last one but may speak a newer protocol, so `service` alone does not tell.
+    protocol: z.number().int().positive().optional(),
     // The installer of the service's version, while the service is still fetching it.
     preparing: z
       .object({
@@ -1718,7 +1731,7 @@ export const filesAttachSchema = z
   .object({ type: z.literal('files.attach'), connectionId: id, secret: tunnelSecret })
   .strict();
 export type FilesAttach = z.infer<typeof filesAttachSchema>;
-export const FILES_TARGET_ENV = 'CC_DESK_TUNNEL_FILES';
+export const FILES_TARGET_ENV = 'CC_TUNNEL_FILES';
 
 export const tunnelCredentialsSchema = z
   .object({

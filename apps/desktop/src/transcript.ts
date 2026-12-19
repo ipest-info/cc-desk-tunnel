@@ -1,5 +1,5 @@
-import { wordsText } from '@cc-desk-tunnel/i18n';
-import type { PlanMode, SessionEvent, TurnStats } from '@cc-desk-tunnel/protocol';
+import { wordsText } from '@cc-tunnel/i18n';
+import type { PlanMode, SessionEvent, TurnStats } from '@cc-tunnel/protocol';
 import type { T } from './i18n.ts';
 import { modeName } from './modes.ts';
 

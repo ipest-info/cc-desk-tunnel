@@ -1,6 +1,6 @@
-import { QUEUE_ITEM_LIMIT, QUEUE_TEXT_LIMIT } from '@cc-desk-tunnel/protocol';
-import type { Command, MessageQueue, QueueItem } from '@cc-desk-tunnel/protocol';
-import { phrase } from '@cc-desk-tunnel/i18n';
+import { QUEUE_ITEM_LIMIT, QUEUE_TEXT_LIMIT } from '@cc-tunnel/protocol';
+import type { Command, MessageQueue, QueueItem } from '@cc-tunnel/protocol';
+import { phrase } from '@cc-tunnel/i18n';
 import { DomainError } from './errors.ts';
 import type { SessionStore } from './store.ts';
 
@@ -99,7 +99,7 @@ export class MessageQueues {
         if (!item) throw gone();
         if (item.compact) throw new DomainError('queue_compact', phrase('service:queue.compact'));
         if (available === 'terminal')
-          throw new DomainError('native_busy', phrase('service:session.inCcdt'));
+          throw new DomainError('native_busy', phrase('service:session.inCctun'));
         const error = this.deliver(sessionId, queue, item, submit, true);
         if (error) throw error;
         return;

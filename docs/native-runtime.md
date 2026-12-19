@@ -12,11 +12,11 @@
 
 模型列表来自 CLI 初始化，桌面端不维护型号名单。CLI 按账号和提供方使用官方动态目录或内置目录；SDK 的 `supportedModels()` 返回初始化快照。空闲时“刷新模型列表”启动新的 CLI 读取状态。动态目录可带来新型号，内置目录和能力支持仍随 CLI 版本更新。
 
-代理有意变化限于外层：稳定 cwd / session ID、追加的会话提示词、用户选择的审批模式、发往设备的命令上补的删除检查（PreToolUse 钩子，只让 CLI 拒绝或多问，见[架构](architecture.md#关键决定)；终端的设置写明 `disableAllHooks: false`，用户设置里关掉钩子时，终端仍运行它和汇报状态的钩子，用户自己的钩子也照常运行）、可选的提供方 settings、公开增量输出、思考摘要显示（无界面运行不读 `showThinkingSummaries`，该项开启时代为传 `--thinking-display summarized`，未设置时与交互式 CLI 一样不显示）和官方持久化 / 恢复。不设置禁用遥测的变量，不默认限制任务轮数。自动更新关闭（`DISABLE_AUTOUPDATER=1`）：CLI 版本随服务端发布固定，交互式 CLI 不再在 ccdt 里提示更新、也不再自己执行 `npm install -g`。服务读完自身配置后即从进程环境删除 `PROXY_*` / `FRPS_*` 与四个服务专用的 `CLAUDE_*` 变量，原生 CLI、其 shell 与控制终端继承到的只有宿主环境本身（容器内为 `HOME`、`PATH` 等），不含代理 token 或部署配置；用户有意放进环境的其他变量原样保留。这只避免无意带出：CLI 与服务同属一个 Linux 用户，读不到服务的配置文件靠的是内核的 Landlock（见[部署与安全边界](deployment.md#信任边界)），不是多用户隔离。对“内层完全不变”的工程解释是同一原生可执行与 agent 引擎，不是声称 headless / SDK 和终端 TTY 环境或未公开服务端判断逐项相同。
+代理有意变化限于外层：稳定 cwd / session ID、追加的会话提示词、用户选择的审批模式、发往设备的命令上补的删除检查（PreToolUse 钩子，只让 CLI 拒绝或多问，见[架构](architecture.md#关键决定)；终端的设置写明 `disableAllHooks: false`，用户设置里关掉钩子时，终端仍运行它和汇报状态的钩子，用户自己的钩子也照常运行）、可选的提供方 settings、公开增量输出、思考摘要显示（无界面运行不读 `showThinkingSummaries`，该项开启时代为传 `--thinking-display summarized`，未设置时与交互式 CLI 一样不显示）和官方持久化 / 恢复。不设置禁用遥测的变量，不默认限制任务轮数。自动更新关闭（`DISABLE_AUTOUPDATER=1`）：CLI 版本随服务端发布固定，交互式 CLI 不再在 cctun 里提示更新、也不再自己执行 `npm install -g`。服务读完自身配置后即从进程环境删除 `PROXY_*` / `FRPS_*` 与四个服务专用的 `CLAUDE_*` 变量，原生 CLI、其 shell 与控制终端继承到的只有宿主环境本身（容器内为 `HOME`、`PATH` 等），不含代理 token 或部署配置；用户有意放进环境的其他变量原样保留。这只避免无意带出：CLI 与服务同属一个 Linux 用户，读不到服务的配置文件靠的是内核的 Landlock（见[部署与安全边界](deployment.md#信任边界)），不是多用户隔离。对“内层完全不变”的工程解释是同一原生可执行与 agent 引擎，不是声称 headless / SDK 和终端 TTY 环境或未公开服务端判断逐项相同。
 
 后台任务（后台 Bash 命令、子代理）活在 CLI 进程里，任务结束时 CLI 自己开始下一轮。一轮结束时若还有后台任务，服务端不关闭 CLI：运行状态改为“等待后台任务”，界面把这一轮视为已完成，列出任务并可逐个结束，期间可以继续发消息。任务结束后 CLI 开始的那一轮照常显示；任务全部结束且没有新的一轮时运行结束。停止运行会结束 CLI，后台任务随之终止。任务列表取自 SDK 的 `background_tasks_changed` 消息，不计标记为 ambient 的任务；结束单个任务用 SDK 的 `stopTask`。
 
-`ccdt` 的终端另外用 node-pty 启动同一 CLI 交互式入口，不走 SDK、不设置 SDK 入口标记、不启动通用 shell。正常 flags / 私有提供方 env / 追加的会话提示词属于外层配置；用户已有 settings.env 原样复用。键盘与画面经 WSS 接至用户自己的终端，不解释 OAuth 内容或存储终端日志。终端接着会话的原生会话（`--resume`，或以会话 ID 新建）。hooks 报告终端在做什么，也给出 CLI 记录的位置：服务端在记录变动时（所在目录的变更通知；系统不给通知时退回定时查看）只读新写的行，分段记入会话，一轮结束时直接结算已读的内容；只有记录被改写，或对话接在更早的条目上（回退）时，才经 SDK 完整读一遍。轮次结束时按状态行和本轮的 usage 记下上下文与缓存时长，供空闲提醒使用。
+`cctun` 的终端另外用 node-pty 启动同一 CLI 交互式入口，不走 SDK、不设置 SDK 入口标记、不启动通用 shell。正常 flags / 私有提供方 env / 追加的会话提示词属于外层配置；用户已有 settings.env 原样复用。键盘与画面经 WSS 接至用户自己的终端，不解释 OAuth 内容或存储终端日志。终端接着会话的原生会话（`--resume`，或以会话 ID 新建）。hooks 报告终端在做什么，也给出 CLI 记录的位置：服务端在记录变动时（所在目录的变更通知；系统不给通知时退回定时查看）只读新写的行，分段记入会话，一轮结束时直接结算已读的内容；只有记录被改写，或对话接在更早的条目上（回退）时，才经 SDK 完整读一遍。轮次结束时按状态行和本轮的 usage 记下上下文与缓存时长，供空闲提醒使用。
 
 浏览器登录由服务端驱动官方 `claude auth login`，授权链接与回填代码经桌面端转交，原生凭据只由 CLI 自己读写；setup token 使用官方用户设置，见下节。状态由官方 `claude auth status` 读取。官方 `auth login` 不记下首次引导已完成（2.1.286 实测），交互式终端因此会让已登录账号重走主题与登录。
 
@@ -30,10 +30,10 @@
 
 会话可以改指另一个项目目录，也可以从使用者的另一台电脑接过去。系统提示词不在原生记录里，每次启动 CLI 时由 `systemPrompt.append` 给出，它一变，模型侧的提示缓存从它之后全部失效。为了不让更换项目和重连白白丢掉提示缓存，一个会话的系统提示词在压缩之前逐字不变：
 
-- 更换之后，系统提示词继续写原来的路径；变更由下一条用户消息前面的一段说明告诉 Claude（`[CC Desk Tunnel: the user moved this session …]`），界面只显示用户自己写的内容。
-- 换电脑同理：会话被另一台设备接过去之后，说明里写明换了电脑、那台电脑的名字和它上面的项目目录（`[CC Desk Tunnel: the user now continues this session from another of their computers …]`）。会话在服务端的项目和电脑上的项目之间移动时，说明写明项目现在在哪里、怎样操作它（`[CC Desk Tunnel: the user moved this session to a project on this server …]`、`[… to a project on one of their computers …]`）。
-- 设备能用的 shell 变了（装上或卸掉 Git for Windows），或用户在“设置 → Shell”里改了偏好，也由下一条消息前的说明告诉 Claude，连同新的脚本写法（`[CC Desk Tunnel: the shells the device runs scripts in changed …]`、`[CC Desk Tunnel: the user now prefers …]`）。
-- 重连不需要说明：会话的 `ssh` 读会话固定的配置（见下文“存储”），不随连接变化；提示词里不写服务端或设备上任何程序和文件的位置，PowerShell、Git Bash 和定时任务文件由设备上的环境变量 `CC_DESK_TUNNEL_PWSH`、`CC_DESK_TUNNEL_BASH`、`CC_DESK_TUNNEL_SCHEDULES` 指明，客户端装在哪里都一样。
+- 更换之后，系统提示词继续写原来的路径；变更由下一条用户消息前面的一段说明告诉 Claude（`[CC Tunnel: the user moved this session …]`），界面只显示用户自己写的内容。
+- 换电脑同理：会话被另一台设备接过去之后，说明里写明换了电脑、那台电脑的名字和它上面的项目目录（`[CC Tunnel: the user now continues this session from another of their computers …]`）。会话在服务端的项目和电脑上的项目之间移动时，说明写明项目现在在哪里、怎样操作它（`[CC Tunnel: the user moved this session to a project on this server …]`、`[… to a project on one of their computers …]`）。
+- 设备能用的 shell 变了（装上或卸掉 Git for Windows），或用户在“设置 → Shell”里改了偏好，也由下一条消息前的说明告诉 Claude，连同新的脚本写法（`[CC Tunnel: the shells the device runs scripts in changed …]`、`[CC Tunnel: the user now prefers …]`）。
+- 重连不需要说明：会话的 `ssh` 读会话固定的配置（见下文“存储”），不随连接变化；提示词里不写服务端或设备上任何程序和文件的位置，PowerShell、Git Bash 和定时任务文件由设备上的环境变量 `CC_TUNNEL_PWSH`、`CC_TUNNEL_BASH`、`CC_TUNNEL_SCHEDULES` 指明，客户端装在哪里都一样。
 - 系统提示词在缓存前缀本来就要失效的时刻跟上当前值：观察到压缩事件之后的下一轮。
 - 还没有原生上下文的会话直接改路径，没有说明。
 
@@ -46,7 +46,7 @@ Linux 工作目录（见下文“上下文的权威”）在会话有了原生�
 Claude Code 原生存储是模型会话上下文的唯一权威，包含原生消息链、工具结果、压缩记录与原生长期记忆。Linux 普通用户的原生配置目录由 CLI 决定（默认 `~/.claude/`）；本项目不改写 JSONL（终端会话只读它新写的行来显示），不在 Windows 自建上下文管理器，也不用 UI transcript 重新拼历史提示词。
 
 - 每个代理会话绑定同一个 native session ID。Linux cwd 按项目分配：一台设备上的一个项目目录对应 `PROXY_DATA_DIR/native/<root>/`，该项目的会话共用它，如同在本机项目目录里使用 Claude Code，原生的会话历史、自动记忆和项目级设置因此按项目共享。没有项目的普通会话各有自己的文件夹，也就各有一个目录。对应关系记在 `sessions.sqlite` 的 `native_roots` 表里，项目路径按 Windows 不区分大小写、两种分隔符等同的规则比较；会话记下自己的 `nativeRoot`。按项目分配之前建立的会话没有记下它，仍在 `native/<会话 ID>/`，照常恢复，不迁移。
-- 项目由服务端登记：`sessions.sqlite` 的 `projects` 表按设备和路径（与 `native_roots` 同一个键）记下用户的项目、显示名称和加入的先后，经 `ready` 与 `projects` 消息发给每个窗口，各台电脑、浏览器和 `ccdt` 看到的是同一份，离线电脑的项目也在其中。会话所在的设备和文件夹登记为项目，它就属于这个项目，否则是普通会话。在一个文件夹里新建（普通会话除外）、移入或分叉会话时，这个文件夹随之登记；“添加项目”只登记。移除项目只删登记：文件夹、其中的会话和 `native/<root>/` 都留着，会话从此是普通会话；重新添加后它们回到项目里，Claude Code 的记忆也还在。登记表第一次建立时取自已有会话所在的文件夹，桌面为普通会话建的 `<日期>\<时间>` 文件夹和服务端自己的 `native/` 除外；客户端以前在本机保存的项目列表和名称，由升级时已有的每个连接第一次连上时交给自己的服务。
+- 项目由服务端登记：`sessions.sqlite` 的 `projects` 表按设备和路径（与 `native_roots` 同一个键）记下用户的项目、显示名称和加入的先后，经 `ready` 与 `projects` 消息发给每个窗口，各台电脑、浏览器和 `cctun` 看到的是同一份，离线电脑的项目也在其中。会话所在的设备和文件夹登记为项目，它就属于这个项目，否则是普通会话。在一个文件夹里新建（普通会话除外）、移入或分叉会话时，这个文件夹随之登记；“添加项目”只登记。移除项目只删登记：文件夹、其中的会话和 `native/<root>/` 都留着，会话从此是普通会话；重新添加后它们回到项目里，Claude Code 的记忆也还在。登记表第一次建立时取自已有会话所在的文件夹，桌面为普通会话建的 `<日期>\<时间>` 文件夹和服务端自己的 `native/` 除外；客户端以前在本机保存的项目列表和名称，由升级时已有的每个连接第一次连上时交给自己的服务。
 - 同一项目的记忆：上面的工作目录按电脑和路径分，同一个项目在两台电脑上原本是两份自动记忆。项目可以属于一个记忆组，组的记忆在 `PROXY_DATA_DIR/memory/<组>/`；服务端启动会话的 CLI 时，若会话当前所在的项目属于某个组，或用户给这个会话选了某个项目的记忆，就在启动设置里写上 `autoMemoryDirectory`（对话经 SDK 的 `settings`，终端经生成的设置文件），不属于任何组的项目不加这一项。电脑上的客户端报告项目的 Git `origin` 地址（规范化后，不含用户名和密码），地址相同的项目自动成组；用户也可以在项目的“记忆…”里手动关联或取消，取消后用一份自己的副本，不再按地址自动并回去。加入时把项目原来的记忆只读地并进组里，原目录不动。表在 `sessions.sqlite` 的 `project_memory`，代码在 `apps/server/src/shared-memory.ts`；设计与取舍见[设计记录](research/shared-memory.md)。
 - 首轮 `sessionId`，后续 `resume`；显式 `persistSession: true`。即使每轮启动新 CLI 进程，原生上下文仍由同一 session 恢复。
 - 恢复前通过官方 `getSessionInfo` 检查原生记录存在；缺失则明确失败，不静默另开会话，不用代理事件假装恢复。
@@ -79,17 +79,17 @@ OAuth 错误保留官方的具体说明，包括多行网络错误；设置保�
 | 订阅额度 | SDK 可请求完整订阅额度 | SDK 报告完整额度不可用；仍显示模型回复携带的额度窗口与本项目记录的调用统计 |
 | 对话与终端 | 同一官方 CLI / SDK | 同一官方 CLI / SDK，继续使用现有会话、模型与审批机制 |
 
-账号变更沿用原有运行与终端互斥，浏览器授权进行中需先取消。更换令牌通过“退出登录 → 使用 setup token”，不引入独立账号库。退出先调用官方 `auth logout`，再移除设置中的 token，并清空额度缓存；会话记录保留，也不会撤销该令牌在其他地方的使用。在 `ccdt` 内单独执行官方 `/logout` 不会移除用户设置里的 token，请用桌面账号页退出。直接在部署环境或提供方配置中设置的认证仍由部署方管理。
+账号变更沿用原有运行与终端互斥，浏览器授权进行中需先取消。更换令牌通过“退出登录 → 使用 setup token”，不引入独立账号库。退出先调用官方 `auth logout`，再移除设置中的 token，并清空额度缓存；会话记录保留，也不会撤销该令牌在其他地方的使用。在 `cctun` 内单独执行官方 `/logout` 不会移除用户设置里的 token，请用桌面账号页退出。直接在部署环境或提供方配置中设置的认证仍由部署方管理。
 
 验证使用官方 CLI 2.1.321 与 SDK 0.3.321，在隔离 Linux 容器中对接本地模拟接口，分别装载合成的浏览器登录凭据与 setup token：两种方式的首轮、续聊、Bearer 认证、回复额度均正常；无效 token 的 401 正确导致失败。真实服务端的 WebSocket 保存、重启恢复、退出、浏览器授权链接与两种方式的终端启动均已检查。官方 `setup-token` 的授权链接（`user:inference`）和错误授权码已实测；成功签发输出用夹具模拟，再由真实服务端保存、官方 CLI 读取状态，并验证重启与退出。未使用真实账号，未验证真实授权兑换、订阅权益、服务端风控、实际令牌到期或长期续期。
 
 ### API key
 
-账号页还可以保存一个 Anthropic API key（`account.apiKey`，`ccdt account api-key`），与上面的订阅登录并存；服务端级的“当前使用”（`account.use`）在两者之间切换，不退出任何一方。key 存在数据目录的 `credentials.json`（`0600`，与服务凭据同处，Landlock 下 CLI 读不到），客户端只拿到末 4 位。它不写进官方用户设置：写在那里就会一直生效，无法与订阅并存。
+账号页还可以保存一个 Anthropic API key（`account.apiKey`，`cctun account api-key`），与上面的订阅登录并存；服务端级的“当前使用”（`account.use`）在两者之间切换，不退出任何一方。key 存在数据目录的 `credentials.json`（`0600`，与服务凭据同处，Landlock 下 CLI 读不到），客户端只拿到末 4 位。它不写进官方用户设置：写在那里就会一直生效，无法与订阅并存。
 
-服务端每启动一个 CLI（对话、状态读取、终端）时读一次当前选择。用 API key 时，给这个进程的环境加上 `CC_DESK_TUNNEL_API_KEY`，并在服务端为它准备的设置（SDK 的 `settings`、终端的 `--settings` 文件）里加官方的 `apiKeyHelper`，命令只是把这个变量原样输出（`printf '%s' "$CC_DESK_TUNNEL_API_KEY"`），设置里不含 key 本身。正在运行的那一次保留它启动时的凭据，所以切换、保存、删除都不必等运行和终端结束。
+服务端每启动一个 CLI（对话、状态读取、终端）时读一次当前选择。用 API key 时，给这个进程的环境加上 `CC_TUNNEL_API_KEY`，并在服务端为它准备的设置（SDK 的 `settings`、终端的 `--settings` 文件）里加官方的 `apiKeyHelper`，命令只是把这个变量原样输出（`printf '%s' "$CC_TUNNEL_API_KEY"`），设置里不含 key 本身。正在运行的那一次保留它启动时的凭据，所以切换、保存、删除都不必等运行和终端结束。
 
-为什么不用 `ANTHROPIC_API_KEY`：CLI 2.1.321 实测，交互式 CLI 在环境里看到它时先问一次“Detected a custom API key in your environment… Do you want to use this API key?”，默认选中“No (recommended)”，答案记在 CLI 自己的状态文件里；`ccdt` 的终端运行的就是交互式 CLI。`apiKeyHelper` 给出的 key 不问，经 SDK 和终端都直接使用，界面显示 “API Usage Billing”，`apiKeySource` 为 `apiKeyHelper`。按官方的认证优先级，它高于 `CLAUDE_CODE_OAUTH_TOKEN` 与已保存的订阅登录；但设置里同时有 setup token 时，交互式 CLI 会提示两者都已设置，所以用 API key 时，这一次启动的设置把 `CLAUDE_CODE_OAUTH_TOKEN` 置空。部署方在服务环境或提供方设置里直接给的 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN` 和云厂商变量优先级更高，仍由部署方管理。
+为什么不用 `ANTHROPIC_API_KEY`：CLI 2.1.321 实测，交互式 CLI 在环境里看到它时先问一次“Detected a custom API key in your environment… Do you want to use this API key?”，默认选中“No (recommended)”，答案记在 CLI 自己的状态文件里；`cctun` 的终端运行的就是交互式 CLI。`apiKeyHelper` 给出的 key 不问，经 SDK 和终端都直接使用，界面显示 “API Usage Billing”，`apiKeySource` 为 `apiKeyHelper`。按官方的认证优先级，它高于 `CLAUDE_CODE_OAUTH_TOKEN` 与已保存的订阅登录；但设置里同时有 setup token 时，交互式 CLI 会提示两者都已设置，所以用 API key 时，这一次启动的设置把 `CLAUDE_CODE_OAUTH_TOKEN` 置空。部署方在服务环境或提供方设置里直接给的 `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN` 和云厂商变量优先级更高，仍由部署方管理。
 
 `apiKeyHelper` 发出的请求同时带 `x-api-key` 和 `Authorization: Bearer`，值都是这个 key（官方行为）。用 API key 时订阅额度不适用：服务端不读额度，界面在额度的位置显示调用日志里按 API 价格估算的费用。只有 API key、没有订阅登录时，第一次打开终端会走一遍 CLI 自己的首次引导（主题、安全提示），之后不再出现；服务端不为它改 CLI 的状态文件。key 与 setup token 一样会出现在 CLI 进程的环境里，Claude 在服务器上运行的命令能读到。
 

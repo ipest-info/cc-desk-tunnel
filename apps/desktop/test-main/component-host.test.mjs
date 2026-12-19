@@ -11,7 +11,7 @@ import { Client } from 'ssh2';
 const vendor = resolve('apps/desktop/vendor');
 const available =
   process.platform === 'win32' &&
-  (await access(join(vendor, 'openssh/ccdt-sshd.exe')).then(
+  (await access(join(vendor, 'openssh/cctun-sshd.exe')).then(
     () => true,
     () => false,
   ));
@@ -27,7 +27,7 @@ function execute(file, args) {
   );
 }
 async function prepare(powershell = 'pwsh.exe', legacyEncoding = false, made = undefined) {
-  const directory = made ?? (await mkdtemp(join(tmpdir(), 'cc-desk-tunnel-ssh-')));
+  const directory = made ?? (await mkdtemp(join(tmpdir(), 'cc-tunnel-ssh-')));
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
@@ -122,7 +122,7 @@ test(
     timeout: 30000,
   },
   async () => {
-    const fixture = await mkdtemp(join(tmpdir(), 'cc-desk-tunnel-test-'));
+    const fixture = await mkdtemp(join(tmpdir(), 'cc-tunnel-test-'));
     const alias = join(fixture, '\u5b89\u88c5 \u8def\u5f84');
     let directory;
     try {
@@ -141,7 +141,7 @@ test(
             .once('error', reject)
             .once('ready', () =>
               client.exec(
-                `"%CC_DESK_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from('[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);[Environment]::ProcessPath', 'utf16le').toString('base64')}`,
+                `"%CC_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from('[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);[Environment]::ProcessPath', 'utf16le').toString('base64')}`,
                 (error, stream) => {
                   if (error) return reject(error);
                   let text = '';
@@ -225,7 +225,7 @@ test(
           .once('error', reject)
           .once('ready', () =>
             client.exec(
-              `"%CC_DESK_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(script, 'utf16le').toString('base64')}`,
+              `"%CC_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(script, 'utf16le').toString('base64')}`,
               (error, stream) => {
                 if (error) return reject(error);
                 let text = '';
@@ -304,7 +304,7 @@ test(
   { skip: !available, timeout: 30000 },
   async () => {
     const { directory, port, metadata } = await prepare();
-    const fixture = await mkdtemp(join(tmpdir(), 'cc-desk-tunnel-test-'));
+    const fixture = await mkdtemp(join(tmpdir(), 'cc-tunnel-test-'));
     const host = spawn('pwsh.exe', hostArgs(directory), { windowsHide: true, stdio: 'ignore' });
     const stopped = new Promise((resolve) => host.once('close', resolve));
     const marker = join(fixture, 'command-side-effect');
@@ -328,7 +328,7 @@ test(
           '-o',
           `UserKnownHostsFile=${join(directory, 'known_hosts')}`,
           `${metadata.username}@127.0.0.1`,
-          `"%CC_DESK_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(script, 'utf16le').toString('base64')}`,
+          `"%CC_TUNNEL_PWSH%" -NoLogo -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(script, 'utf16le').toString('base64')}`,
         ],
         { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
       );
@@ -397,7 +397,7 @@ test(
   'a runtime directory that already keeps its own entries ends reachable by this user alone',
   { skip: !available, timeout: 30000 },
   async () => {
-    const made = await mkdtemp(join(tmpdir(), 'cc-desk-tunnel-ssh-'));
+    const made = await mkdtemp(join(tmpdir(), 'cc-tunnel-ssh-'));
     // Inherited entries become entries of its own, those of SYSTEM and Administrators among them.
     await execute('icacls.exe', [made, '/inheritance:d']);
     const { directory } = await prepare('pwsh.exe', false, made);
@@ -414,7 +414,7 @@ test(
   'preparing fails at once where this user may write but not change permissions',
   { skip: !available, timeout: 30000 },
   async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'cc-desk-tunnel-ssh-'));
+    const directory = await mkdtemp(join(tmpdir(), 'cc-tunnel-ssh-'));
     try {
       // OWNER RIGHTS takes the place of what the owner may implicitly do, here everything but changing permissions.
       await execute('icacls.exe', [

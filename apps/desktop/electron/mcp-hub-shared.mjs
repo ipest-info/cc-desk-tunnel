@@ -17,17 +17,17 @@ import { isMcpOpenTo, readMcpConfig, redactMcpServer } from './mcp-config.mjs';
 
 export const SHARED_HUB_VERSION = 2;
 // The service whose requests come over a connection to the hub, which reach only the servers open to it.
-export const MCP_SERVICE = Symbol('ccdt.mcpService');
+export const MCP_SERVICE = Symbol('cctun.mcpService');
 
-const STATE_PATH = '/_ccdt/hub/state';
+const STATE_PATH = '/_cctun/hub/state';
 // Says which service the rest of a borrower's forwarded connection comes from.
-const SCOPE_PATH = '/_ccdt/hub/scope';
+const SCOPE_PATH = '/_cctun/hub/scope';
 const MAX_SCOPE_RESPONSE = 4096;
-const RELOAD_PATH = '/_ccdt/hub/reload';
-const BYE_PATH = '/_ccdt/hub/bye';
-const SESSION_MCP_PATH = '/_ccdt/hub/session-mcp';
-const AUTH_HEADER = 'x-ccdt-hub-auth';
-const PROOF_HEADER = 'x-ccdt-hub-proof';
+const RELOAD_PATH = '/_cctun/hub/reload';
+const BYE_PATH = '/_cctun/hub/bye';
+const SESSION_MCP_PATH = '/_cctun/hub/session-mcp';
+const AUTH_HEADER = 'x-cctun-hub-auth';
+const PROOF_HEADER = 'x-cctun-hub-proof';
 const HUB_KEY_FILE = 'mcp-hub.key';
 const KEY_PATTERN = /^[a-f0-9]{64,}$/;
 const NONCE_PATTERN = /^[a-f0-9]{16,64}$/;
@@ -133,7 +133,7 @@ export function canonicalBase(base, platform = process.platform) {
 }
 
 // Computes the per-`<base>` local IPC endpoint (no TCP ports):
-// - Windows: named pipe `\\.\pipe\cc-desk-tunnel-mcp-<sha256(lowercased resolve(base))[0..16]>`
+// - Windows: named pipe `\\.\pipe\cc-tunnel-mcp-<sha256(lowercased resolve(base))[0..16]>`
 //   (matching `controlPath` in `connections.cjs`).
 // - POSIX: `<base>/mcp-hub.sock` (0600), keeping it out of shared tmpdir; only if `sun_path`
 //   would exceed 100 bytes does it fall back to a private 0700 per-uid subdirectory.
@@ -153,7 +153,7 @@ export function ipcEndpointOf(
       .digest('hex')
       .slice(0, 16);
     return {
-      endpoint: `\\\\.\\pipe\\cc-desk-tunnel-mcp-${hash}`,
+      endpoint: `\\\\.\\pipe\\cc-tunnel-mcp-${hash}`,
       kind: 'pipe',
       dir: null,
       privateDir: false,
@@ -172,7 +172,7 @@ export function ipcEndpointOf(
   }
 
   const ownerUid = uid ?? (typeof process.getuid === 'function' ? process.getuid() : 'user');
-  const dir = pathOps.join(tmpDir, `cc-desk-tunnel-mcp-${ownerUid}`);
+  const dir = pathOps.join(tmpDir, `cc-tunnel-mcp-${ownerUid}`);
   const hash = createHash('sha256').update(norm).digest('hex').slice(0, 16);
   return {
     endpoint: pathOps.join(dir, `${hash}.sock`),
@@ -386,7 +386,7 @@ function sendJson(res, status, payload) {
 // Cross-process shared MCP hub handle for one `<base>` directory.
 // Exactly one process per `<base>` wins the local IPC pipe/UDS and runs the real `McpHub`
 // ("holder"); every other process acts as a "borrower" that pipes `accept(stream)` traffic to the
-// holder and stays synchronized via long-polling on `/_ccdt/hub/state`. When the holder exits or
+// holder and stays synchronized via long-polling on `/_cctun/hub/state`. When the holder exits or
 // crashes, borrowers automatically race to take over so subsequent calls continue seamlessly.
 export class SharedMcpHub {
   #base;
@@ -733,7 +733,7 @@ export class SharedMcpHub {
     }
 
     if (result.outcome === 'borrower') {
-      // Keep `#mode === 'starting'` until the first `/_ccdt/hub/state` handshake completes mutual
+      // Keep `#mode === 'starting'` until the first `/_cctun/hub/state` handshake completes mutual
       // HMAC authentication and verifies `v`, so queued `accept()` streams are never
       // forwarded to an unauthenticated or incompatible peer.
       this.#borrowerActive = true;

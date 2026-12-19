@@ -1,9 +1,9 @@
-import type { AccountQuota } from '@cc-desk-tunnel/protocol';
+import type { AccountQuota } from '@cc-tunnel/protocol';
 import type { T } from './i18n.ts';
 
 type Window = NonNullable<AccountQuota['rateLimits']>['windows'][number];
 
-// The quota windows the account's plan reports, by name (account:quota.window.<name>), as the clients and ccdt call
+// The quota windows the account's plan reports, by name (account:quota.window.<name>), as the clients and cctun call
 // them. The last is read from a long-lived token's replies, which do not name the models it counts.
 const quotaWindows = [
   'five_hour',

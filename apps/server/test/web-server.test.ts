@@ -11,7 +11,7 @@ import {
   commandSchema,
   serverMessageSchema,
   type ServerMessage,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { createProxyServer } from '../src/server.ts';
 import { browserActivity, browserCommands } from '../src/web-commands.ts';
 import { terminalArguments } from '../src/native-terminal.ts';

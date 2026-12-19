@@ -1,4 +1,4 @@
-import type { ServiceUpdate } from '@cc-desk-tunnel/protocol';
+import type { ServiceUpdate } from '@cc-tunnel/protocol';
 
 // The service looks for a new release by itself every six hours. While someone uses a client, the client asks it to
 // look again once its last look is an hour old, so that a release shows within the hour for whoever is there. Any

@@ -1,4 +1,4 @@
-import type { ServiceIdentity } from '@cc-desk-tunnel/protocol';
+import type { ServiceIdentity } from '@cc-tunnel/protocol';
 
 // The mark a service is shown by: the one the user chose, or the first letter of its name. Without an identity, a
 // grey one from the connection's label, where several connections need telling apart.

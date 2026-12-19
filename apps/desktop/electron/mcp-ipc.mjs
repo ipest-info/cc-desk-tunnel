@@ -153,7 +153,7 @@ export function createMcpFailureTracker() {
             entry.armed = false;
             entry.notified = false;
           } else if (entry.state === 'disabled') {
-            // Re-enabled by the user or `ccdt mcp enable`.
+            // Re-enabled by the user or `cctun mcp enable`.
             entry.armed = true;
             entry.notified = false;
           } else if (state === 'ready') {
@@ -252,7 +252,7 @@ export function createMcpIpc({
   function ensureWatching() {
     if (disposed || stopWatch) return;
     stopWatch = watchMcpConfig(base, () => {
-      // Keep the hub aligned with external edits (e.g. `ccdt mcp`) before notifying the renderer.
+      // Keep the hub aligned with external edits (e.g. `cctun mcp`) before notifying the renderer.
       getHub?.()?.reload();
       scheduleNotify();
     });

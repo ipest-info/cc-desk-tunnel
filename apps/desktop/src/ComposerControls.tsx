@@ -10,7 +10,7 @@ import type {
   NativeCapabilities,
   NativeMetrics,
   NativeSession,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import ContextMeter from './ContextMeter.tsx';
 import { dollars } from './UsagePanel.tsx';
 import { IconButton } from './ui.tsx';

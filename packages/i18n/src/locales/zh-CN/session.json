@@ -367,15 +367,15 @@
     "title": "重命名会话",
     "name": "名称"
   },
-  "ccdt": {
-    "update": "更新 ccdt",
-    "install": "安装 ccdt",
-    "needed": "用 ccdt 打开需要先安装终端客户端 ccdt：在自己的终端里使用原版 Claude Code，与这里共用会话。",
+  "cctun": {
+    "update": "更新 cctun",
+    "install": "安装 cctun",
+    "needed": "用 cctun 打开需要先安装终端客户端 cctun：在自己的终端里使用原版 Claude Code，与这里共用会话。",
     "copy": "复制命令",
     "guide": "安装说明",
-    "outdated": "这台电脑上的 ccdt 是 {{installed}}，要与服务端同为 {{version}} 才能连接。",
-    "runPowerShell": "在 PowerShell 里运行下面这行，装好后再选一次“在 ccdt 中打开”：",
-    "runTerminal": "在终端里运行下面这行，装好后再选一次“在 ccdt 中打开”："
+    "outdated": "这台电脑上的 cctun 是 {{installed}}，要与服务端同为 {{version}} 才能连接。",
+    "runPowerShell": "在 PowerShell 里运行下面这行，装好后再选一次“在 cctun 中打开”：",
+    "runTerminal": "在终端里运行下面这行，装好后再选一次“在 cctun 中打开”："
   },
   "stats": {
     "session": "会话统计",
@@ -522,7 +522,7 @@
     "export": "导出 Markdown",
     "resync": "重新同步",
     "move": "移到项目…",
-    "ccdt": "用 ccdt 打开",
+    "cctun": "用 cctun 打开",
     "refresh": "刷新状态",
     "delete": "删除",
     "sync": "同步项目说明与技能…"

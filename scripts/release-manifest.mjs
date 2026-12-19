@@ -6,26 +6,26 @@ import { fileURLToPath } from 'node:url';
 
 // Describes the files of a release, which the `package` workflow has gathered in one directory: release.json
 // is what programs read, SHA256SUMS the same hashes for `sha256sum -c`. A release has exactly these files: the
-// desktop packages, the server bundle, the ccdt packages and the scripts that install the server and ccdt (the
+// desktop packages, the server bundle, the cctun packages and the scripts that install the server and cctun (the
 // README's one-line installs fetch them from the newest release, so that a script always matches the release it
 // installs); one missing or one too many stops it.
 const root = fileURLToPath(new URL('..', import.meta.url));
 const directory = resolve(process.argv[2] ?? 'artifacts/release');
 const version = JSON.parse(readFileSync(join(root, 'apps/desktop/package.json'), 'utf8')).version;
 export const releaseFiles = (version) => [
-  `CC-Desk-Tunnel-Setup-${version}-x64.exe`,
-  `cc-desk-tunnel-server-${version}.tar.gz`,
-  `CC-Desk-Tunnel-${version}-linux-amd64.deb`,
-  `CC-Desk-Tunnel-${version}-mac-arm64.dmg`,
-  `CC-Desk-Tunnel-${version}-mac-x64.dmg`,
-  `ccdt-${version}-windows-x64.zip`,
-  `ccdt-${version}-linux-x64.tar.gz`,
-  `ccdt-${version}-linux-arm64.tar.gz`,
-  `ccdt-${version}-mac-arm64.tar.gz`,
-  `ccdt-${version}-mac-x64.tar.gz`,
+  `CC-Tunnel-Setup-${version}-x64.exe`,
+  `cc-tunnel-server-${version}.tar.gz`,
+  `CC-Tunnel-${version}-linux-amd64.deb`,
+  `CC-Tunnel-${version}-mac-arm64.dmg`,
+  `CC-Tunnel-${version}-mac-x64.dmg`,
+  `cctun-${version}-windows-x64.zip`,
+  `cctun-${version}-linux-x64.tar.gz`,
+  `cctun-${version}-linux-arm64.tar.gz`,
+  `cctun-${version}-mac-arm64.tar.gz`,
+  `cctun-${version}-mac-x64.tar.gz`,
   'install.sh',
-  'install-ccdt.sh',
-  'install-ccdt.ps1',
+  'install-cctun.sh',
+  'install-cctun.ps1',
 ];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
-import { MESSAGE_LIMIT } from '@cc-desk-tunnel/protocol';
+import { MESSAGE_LIMIT } from '@cc-tunnel/protocol';
 import { fileName, pieces, quote } from './attachments.ts';
 import { t as say, useT } from './i18n.ts';
 import { isPicture, localPicture } from './links.ts';

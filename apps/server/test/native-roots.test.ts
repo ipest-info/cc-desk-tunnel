@@ -12,7 +12,7 @@ const desktop = { id: randomUUID(), name: '台式机' };
 const laptop = { id: randomUUID(), name: '笔记本' };
 const mac = { id: randomUUID(), name: 'MacBook', platform: 'darwin' as const };
 function fixture(t: TestContext) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-roots-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-roots-'));
   let store = new SessionStore(directory);
   t.after(() => {
     store.close();
@@ -52,8 +52,8 @@ test('the sessions of a project share its directory, as written in any form of t
   const others = [
     create(store, 'D:\\项目\\乙').nativeRoot,
     create(store, 'D:\\项目\\甲', laptop).nativeRoot,
-    create(store, 'D:\\Documents\\CC Desk Tunnel\\2026-10-19\\101500').nativeRoot,
-    create(store, 'D:\\Documents\\CC Desk Tunnel\\2026-10-19\\101502').nativeRoot,
+    create(store, 'D:\\Documents\\CC Tunnel\\2026-10-19\\101500').nativeRoot,
+    create(store, 'D:\\Documents\\CC Tunnel\\2026-10-19\\101502').nativeRoot,
   ];
   assert.equal(new Set([first, ...others]).size, 5);
   // A POSIX path is taken as written, letter case included.

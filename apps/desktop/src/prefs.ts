@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { isLanguageChoice } from '@cc-desk-tunnel/i18n';
-import type { LanguageChoice } from '@cc-desk-tunnel/i18n';
+import { isLanguageChoice } from '@cc-tunnel/i18n';
+import type { LanguageChoice } from '@cc-tunnel/i18n';
 import { onSharedChange, saveShared, shareOnce, shared } from './shared.ts';
 import { defaultView, viewModes } from './transcriptView.ts';
 import type { TranscriptView } from './transcriptView.ts';

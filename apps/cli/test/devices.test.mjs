@@ -5,18 +5,18 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { WebSocket } from 'ws';
 import { createProxyServer } from '../../server/src/server.ts';
 import { Service } from '../src/connection.mjs';
 import { computersNamed, devicesCommand } from '../src/devices.mjs';
 
-// `ccdt devices` against a service of the offline simulation, with this computer as ccdt's own connection and a
+// `cctun devices` against a service of the offline simulation, with this computer as cctun's own connection and a
 // laptop sending what its client would.
 const token = 'devices-test-' + randomUUID();
 
 async function fixture(t) {
-  const directory = mkdtempSync(join(tmpdir(), 'ccdt-devices-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cctun-devices-test-'));
   const server = createProxyServer({ token, dataDir: directory, stepMs: 2 });
   const url = (await server.listen(0)).replace('http', 'ws') + '/ws';
   const deviceId = randomUUID();
@@ -68,7 +68,7 @@ async function fixture(t) {
   return { computer, devices, deviceId };
 }
 
-test('ccdt devices: lists the computers, names one by any of its names, and gives it its host name back', async (t) => {
+test('cctun devices: lists the computers, names one by any of its names, and gives it its host name back', async (t) => {
   const f = await fixture(t);
   const laptopId = randomUUID();
   await f.computer(laptopId, 'LAPTOP-7Q2');

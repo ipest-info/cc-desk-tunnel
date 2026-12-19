@@ -1,6 +1,6 @@
-// The `ccdt` of a test's command lines, loaded once: each message is a command line it runs as `ccdt` runs in a
+// The `cctun` of a test's command lines, loaded once: each message is a command line it runs as `cctun` runs in a
 // process of its own, with the environment given, a standard input that is no terminal and holds the text given, and
-// its output and exit code taken apart. See ccdt.mjs.
+// its output and exit code taken apart. See cctun.mjs.
 import { Readable } from 'node:stream';
 import { main } from '../../src/main.mjs';
 

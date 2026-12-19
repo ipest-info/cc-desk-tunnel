@@ -2,7 +2,7 @@ import { said } from './agent.mjs';
 import { pad, widthOf } from './picker.mjs';
 import { t } from './i18n.mjs';
 
-// `ccdt devices`: the user's computers as the service names them, as the desktop client's “Device names” settings show
+// `cctun devices`: the user's computers as the service names them, as the desktop client's “Device names” settings show
 // them, and the same change: give one a name of its own, or its host name back. The service keeps the names (see
 // device-names.ts there); this reads its lists and asks it.
 
@@ -81,7 +81,7 @@ function told(service, deviceId, ms = 3000) {
   });
 }
 
-// `ccdt devices [rename <computer> [name]]`. `context` gives this computer's ID, a connection, and where to write.
+// `cctun devices [rename <computer> [name]]`. `context` gives this computer's ID, a connection, and where to write.
 export async function devicesCommand(context, values, [action, ...words]) {
   const { deviceId, out, err } = context;
   if (action === 'help') return (err(t('cli:devices.usage')), 0);

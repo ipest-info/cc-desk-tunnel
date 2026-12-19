@@ -3,6 +3,74 @@ import type { ListValue, Value } from './phrase.ts';
 
 export type Resources = {
   account: {
+    setup: {
+      session: 'Claude Code 登录';
+      title: '工作空间设置';
+      heading: '工作空间 · {{id}}';
+      direct: '工作空间使用直连配置。';
+      proxy: '工作空间已配置出站代理。浏览器代理需要单独设置。';
+      api: '管理员已选择企业 API。无需登录个人账号。首次模型请求会按用量计费。';
+      prepare: '准备 RoxyBrowser 窗口';
+      alias: '选择本人专用窗口，在「代理 IP → 已有代理」中选择“{{alias}}”，测试通过后保存并打开。';
+      browserDirect: '在本人专用窗口中选择「不使用代理」，保存并打开窗口。';
+      confirm: '我已确认浏览器网络可用';
+      openRoxy: '打开 RoxyBrowser';
+      roxyFailed: '无法从默认位置打开 RoxyBrowser，请手动启动。';
+      signIn: '在官方终端发起登录';
+      instructions: '打开此工作空间的 cctun 终端，按首次登录提示操作或输入 /login。将本次登录链接粘贴到刚才的窗口，核对组织并完成本人验证。';
+      openTerminal: '打开官方终端';
+      terminalFailed: '打开失败，请在本机运行 cctun 并核对服务地址。';
+      verify: '返回原终端确认';
+      finish: '如需填写一次性代码，只在原终端输入。看到登录成功后检查状态，再发送一条消息验证模型是否可用。';
+      unknown: '状态待核实';
+      pending: '等待本人登录';
+      signedIn: '终端已登录 · {{name}}';
+      check: '重新检查';
+      configured: '企业 API 已配置，未验证额度';
+      failed: '未读到账号状态，请检查工作空间连接后重试。';
+      connected: '工作空间已连接';
+      offline: '连接已断开';
+      network: '检查工作空间网络';
+      probe: '测试出网';
+      waiting: '检查中…';
+      proxyAuth: '代理要求认证，请联系管理员。';
+      http: '收到 HTTP {{code}} 响应';
+      probeHelp: '从服务端访问 api.anthropic.com。收到响应只说明网络有回包，未验证账号、模型或额度。';
+      askAdmin: '当前服务未提供自检，请联系管理员测试工作空间出网。';
+      apiTitle: '核对企业 API 配置';
+      local: '通过本机接口打开已有窗口（可选）';
+      localHint: '请核对 RoxyBrowser 的本地 API 端口、工作空间 ID 和本人窗口 ID。仅使用 Roxy 本机 API Key，点击操作后清空输入框。也可手动打开窗口。';
+      port: '本机端口';
+      team: 'Roxy 工作空间 ID';
+      profile: '窗口 ID';
+      localCheck: '检查本机接口';
+      openProfile: '打开指定窗口';
+      confirmProfile: '确认在本机打开此 RoxyBrowser 窗口？';
+      profileDetail: '请核对本人窗口。\n本机端口 {{port}}\nRoxy 工作空间 {{workspaceId}}\n窗口 {{dirId}}';
+      cancel: '取消';
+      roxy: {
+        ok: '本机接口已响应，请另行核对窗口代理。';
+        opened: '已请求打开窗口，请在 RoxyBrowser 中核对并测试网络。';
+        unavailable: '本机接口无响应，请检查端口或手动打开窗口。';
+        denied: '请核对 Roxy API Key、权限和窗口 ID，或手动打开窗口。';
+        uncertain: '没有收到打开结果。请先在 RoxyBrowser 查看窗口，避免重复打开。';
+        cancelled: '已取消打开窗口。';
+        busy: '正在打开该窗口。';
+        timeout: '本机接口响应超时。';
+        invalid: '请核对端口和窗口信息。';
+      };
+      error: {
+        'proxy-refused': '企业代理拒绝连接 Claude，请联系管理员检查代理的访问规则。';
+        'proxy-dns': '企业代理地址解析失败，请联系管理员。';
+        dns: '域名解析失败，请联系管理员。';
+        connect: '无法连接，请核对工作空间网络。';
+        timeout: '连接超时，请稍后重试。';
+        tls: 'TLS 连接失败，请联系管理员。';
+        certificate: '证书验证失败，请联系管理员检查证书。';
+        check: '检测未完成，请检查连接后重试。';
+      };
+      localKey: 'Roxy 本机 API Key（仅本次操作）';
+    };
     readFailed: '读取失败。';
     usage: {
       title: '调用日志';
@@ -432,8 +500,8 @@ export type Resources = {
   };
   cli: {
     help: {
-      main: 'ccdt：在自己的终端里使用 CC Desk Tunnel 服务端上的原版 Claude Code，与图形客户端共用会话。\n\n用法：\n  ccdt                   接着当前目录这个项目最近的会话；没有就新建\n  ccdt -r                从当前项目的会话里选一个打开（加 --all 从全部会话里选）\n  ccdt new [标题]        在当前目录新建会话\n  ccdt sessions [--all]  列出当前项目的会话；--all 列出全部；--json 输出 JSON\n  ccdt online            不开终端，让这台电脑保持在线，Claude 可以在这里执行命令、留后台服务；\n                         断线自动重连，Ctrl+C 结束。无图形界面的服务器上可放到后台运行\n  ccdt forward           端口转发：列出；add <端口> <地址> [名称] 添加，remove 删除，on|off 开关；\n                         添加和打开须在终端里确认\n  ccdt mcp               本机 MCP：list 列出，get 查看，add|add-json 添加，remove 删除，enable|disable 开关；\n                         写法同 claude mcp，修改后即时生效\n  ccdt memory            当前项目的记忆：单独一份还是和哪些项目共用；--json 输出 JSON。\n                         link <项目> 关联到另一个项目的记忆，unlink 取消关联，\n                         use <项目|default> --session <会话> 让一个会话用别的项目的记忆\n  ccdt devices           你的各台电脑：名字、主机名、是否在线、Claude 连接用的主机名；--json 输出 JSON。\n                         rename <电脑> <名字> 起名，rename <电脑> 不写名字时恢复为主机名\n  ccdt usage [--here]    订阅额度与调用统计；--here 只统计这台电脑\n  ccdt account           Claude 账号：当前用订阅还是 API key；api-key 添加或更换 API key，\n                         api-key remove 删除，use subscription|api-key 切换；--json 输出 JSON\n  ccdt config            查看和修改设置：在终端里用方向键逐项选择\n  ccdt config 名称 [值]  查看或修改一项，供脚本使用；值写 default 恢复默认\n  ccdt server            已登录的服务端：选一个作为默认连接的，或登录新的\n  ccdt login [wss 地址]  登录服务端；不写地址时从图形客户端保存的里选。--fingerprint 证书指纹，\n                         --token-stdin 从标准输入读凭据，--no-save 不保存\n  ccdt logout            退出一个服务端（登录了几个时先选），其他的不受影响\n  ccdt open <会话 ID>    按 ID 打开（ID 可只写开头几位），供脚本使用\n  ccdt upgrade [--yes]   升级服务端（升级前会问；--yes 不问），再把 ccdt 换成与服务端相同的版本；\n                         有会话正在运行时会说明，可以选择强行升级（--force 不问）\n  ccdt upgrade --check   只检查有没有新版本\n  ccdt --version         版本，须与服务端相同\n\n供程序和其他 agent 使用（写法同 claude -p；详见 ccdt help agents）：\n  ccdt -p "任务"         在当前目录的项目里新建会话、发出任务，这一轮结束后输出 Claude 的回复\n                         -c 接最近的会话，-r <会话> 接指定的会话，--bg 发出后立即返回，\n                         --queue 排进队列，等前面的做完再作为新的一轮发出\n  ccdt status <会话>     在做什么、在等什么、任务清单做到哪\n  ccdt tell <会话> "…"   追加指示：运行中就加进正在进行的这一轮；--queue 改为排队\n  ccdt wait <会话>       等到这一轮结束，或 Claude 等人批准、回答\n  ccdt approve|deny <会话>  批准或拒绝 Claude 等待的请求，再等到它下次停下；ccdt answer <会话> "答案" 回答提问\n  ccdt logs <会话>       最近的对话和工具调用\n  ccdt stop <会话>       停止正在进行的这一轮；会话开在 ccdt 终端里时关闭终端\n  ccdt mute|unmute <会话>  免打扰：各窗口不提醒、插件不推送这个会话；unmute 恢复\n  ccdt acp               作为 ACP（Agent Client Protocol）agent 运行，供 Zed、JetBrains、acpx 等接入\n\n选项：\n  -s                     先选服务端，再做后面的事，如 ccdt -s -r\n  --server <名称>        直接指定服务端：图形客户端里的连接名、主机名或地址，写出能区分的一段即可\n  --compose              本次一开始就打开本地输入框；一直如此：ccdt config ccdt.composeOpen on\n  --no-compose           本次不用本地输入框，打开键照常交给 Claude Code；一直不用：ccdt config ccdt.compose off\n不指定服务端时连接上一次连接的服务端。\n\n终端里：\n  Ctrl+]                 在底部打开本地输入框：在本机写好整条消息，打字不用等网络，上方 Claude Code 照常显示；\n                         Enter 发出，再按一次收起。换成 F2：ccdt config ccdt.compose f2\n\n用法和本地的 claude 一样：窗口开着它就一直运行，断网会自动接回；退出 Claude Code 或关掉窗口就结束。';
-      agents: 'ccdt 供程序和其他 agent 使用：把任务交给服务端上的 Claude Code，跟进到它完成。\n会话和图形客户端里的是同一个：窗口里能看到它在做什么，也能插话、批准。\n\n派发（写法同 claude -p）：\n  ccdt -p "任务" [选项]\n    默认在当前目录的项目里新建会话；-c 接这个项目最近的会话；-r <会话> 接指定会话\n    --bg                    发出后立即返回会话 ID，不等结果\n    --queue                 排进会话的队列：前面的这一轮（和排着的）做完后作为新的一轮发出，\n                            等的就是它那一轮；会话空闲、队列为空时立即发出\n    --output-format text|json|stream-json   默认 text：只输出 Claude 最后的回复；\n                            stream-json 逐行输出文字、思考、工具调用与结果、状态\n    --permission-mode auto|default|plan|acceptEdits|bypassPermissions\n    --model <模型>  --effort low|medium|high|xhigh|max  --title <标题>\n    --timeout <秒>          最多等这么久；到时仍在运行就返回（退出码 6）\n  任务也可以从标准输入传入：echo "任务" | ccdt -p\n\n跟进（<会话> 写会话 ID，可只写开头几位）：\n  ccdt status <会话> [--json]     在做什么、在等什么、任务清单做到哪\n  ccdt wait <会话> [--timeout 秒] [--output-format …]   等到这一轮结束或需要人处理\n  ccdt tell <会话> "补充"          追加指示；Claude 正在做时加进这一轮，用来中途纠偏；\n                                  加 --queue 改为排队，等这一轮做完再发\n  ccdt approve <会话> [--mode auto|acceptEdits|default]   批准请求；--mode 只用于计划\n  ccdt deny <会话> ["意见"]        拒绝；对计划，意见是让它怎么改\n  ccdt answer <会话> "答案1" ["答案2" …]   按顺序回答 Claude 的提问；多选用逗号隔开\n  ccdt logs <会话> [--last N] [--json]   最近 N 条（默认 20）对话和工具调用\n  ccdt stop <会话>                停止这一轮；会话开在 ccdt 终端里时关闭终端\n  ccdt mute|unmute <会话>         免打扰或恢复：派发的会话不想打扰人时用\n  ccdt sessions [--all] --json    列出会话\n\n本机 MCP（写法同 claude mcp，非交互即可执行，改完即时生效）：\n  ccdt mcp list [--json] [--server <名称>]        列出这台电脑配置的 MCP（密钥已打码）\n  ccdt mcp get <名称> [--json] [--server <名称>]  查看一项配置（密钥已打码）\n  ccdt mcp add [选项] <名称> <命令|URL> [-- 参数…]  添加：-t stdio|http|sse、-e KEY=VAL、-H "K: V"、--cwd、--server、--all-services\n  ccdt mcp add-json [--server <名称>|--all-services] <名称> <JSON|->  用 JSON 添加（- 表示从标准输入读）\n  ccdt mcp remove <名称>                          删除\n  ccdt mcp enable|disable [--server <名称>|--all-services] <名称>     开关\n  新加的默认只给当前服务端用，enable/disable 默认只改当前服务端；--server 指定服务端，--all-services 给所有服务端。\n\nACP：会说 Agent Client Protocol 的编辑器和 agent（Zed、JetBrains、acpx 等）把 ccdt acp 配成 agent 命令即可，\n会话就在启动它的目录对应的项目里。\n\n退出码：0 完成（或 --bg 已发出）；2 在等批准、回答或终端里的确认；3 失败；4 已停止（排着的消息因队列暂停或被撤回而没发出也是 4）；5 连不上或未登录；\n6 到 --timeout 时仍在运行；1 其他错误。结果在标准输出，说明和下一步该怎么做在标准错误。\n\njson 结果：{"session_id","state","result","is_error","approval"?,"queued"?}。state 为 completed、background（这一轮\n结束，后台任务还在运行，完成后 Claude 会自动接着做）、awaiting_approval、awaiting_answer、awaiting_terminal（ccdt 终端在等确认）、\nfailed、cancelled、running，以及 --queue 时的 queue_paused（队列暂停，这条还排着）、withdrawn（被撤回）。\nqueued 是会话队列里还排着的：{"count","paused"}，ccdt status --json 里也有。\napproval 说明在等什么：{"kind":"tool","tool","input","reason"?}、{"kind":"plan","plan"}\n或 {"kind":"question","questions":[{"question","options","multiSelect"}]}。\n\n审批：Claude 请求批准或提问时，ccdt -p 和 ccdt wait 停下来，交给调用方用 approve、deny、answer 处理。\n这三个命令回复后像 ccdt -p 一样接着等、输出结果、退出码相同，等待期间提供这台电脑的执行通道；\n加 --bg 只回复不等（之后命令要在这台电脑上运行时，需图形客户端或 ccdt online 开着）。\n图形客户端里同时也能处理，谁先回答算谁的。要少被问，派发时带 --permission-mode。\n\n会话开在 ccdt 终端里时：tell、-p -r 和 acp 像在终端里输入一样发进去（Claude 正在做时加进这一轮），\nwait 等到 Claude 说完；终端在等确认时返回 awaiting_terminal，要在终端里处理。\n\n用法提示：\n- 任务长时，把 ccdt -p 放进你自己的后台任务里跑，它结束时你就会得知；或用 --bg 发出，之后 ccdt wait。\n- Claude 在哪台电脑上执行命令：会话所在的那台，新建的会话就是运行 ccdt 的这台。\n  ccdt -p 等待期间自己提供这台电脑的执行通道；用 --bg 发出后，要有图形客户端或 ccdt online 开着。\n- 从服务端发到这台电脑的命令里，ccdt 默认用那个服务端（不改用户的默认服务端）；没有登录那个服务端时会报错，用 --server 指定。';
+      main: 'cctun：在自己的终端里使用 CC Tunnel 服务端上的原版 Claude Code，与图形客户端共用会话。\n\n用法：\n  cctun                   接着当前目录这个项目最近的会话；没有就新建\n  cctun -r                从当前项目的会话里选一个打开（加 --all 从全部会话里选）\n  cctun new [标题]        在当前目录新建会话\n  cctun sessions [--all]  列出当前项目的会话；--all 列出全部；--json 输出 JSON\n  cctun online            不开终端，让这台电脑保持在线，Claude 可以在这里执行命令、留后台服务；\n                          断线自动重连，Ctrl+C 结束。无图形界面的服务器上可放到后台运行\n  cctun forward           端口转发：列出；add <端口> <地址> [名称] 添加，remove 删除，on|off 开关；\n                          添加和打开须在终端里确认\n  cctun mcp               本机 MCP：list 列出，get 查看，add|add-json 添加，remove 删除，enable|disable 开关；\n                          写法同 claude mcp，修改后即时生效\n  cctun memory            当前项目的记忆：单独一份还是和哪些项目共用；--json 输出 JSON。\n                          link <项目> 关联到另一个项目的记忆，unlink 取消关联，\n                          use <项目|default> --session <会话> 让一个会话用别的项目的记忆\n  cctun devices           你的各台电脑：名字、主机名、是否在线、Claude 连接用的主机名；--json 输出 JSON。\n                          rename <电脑> <名字> 起名，rename <电脑> 不写名字时恢复为主机名\n  cctun usage [--here]    订阅额度与调用统计；--here 只统计这台电脑\n  cctun account           Claude 账号：当前用订阅还是 API key；api-key 添加或更换 API key，\n                          api-key remove 删除，use subscription|api-key 切换；--json 输出 JSON\n  cctun config            查看和修改设置：在终端里用方向键逐项选择\n  cctun config 名称 [值]  查看或修改一项，供脚本使用；值写 default 恢复默认\n  cctun server            已登录的服务端：选一个作为默认连接的，或登录新的\n  cctun login [wss 地址]  登录服务端；不写地址时从图形客户端保存的里选。--fingerprint 证书指纹，\n                          --token-stdin 从标准输入读凭据，--no-save 不保存\n  cctun logout            退出一个服务端（登录了几个时先选），其他的不受影响\n  cctun open <会话 ID>    按 ID 打开（ID 可只写开头几位），供脚本使用\n  cctun upgrade [--yes]   升级服务端（升级前会问；--yes 不问），再把 cctun 换成与服务端相同的版本；\n                          有会话正在运行时会说明，可以选择强行升级（--force 不问）\n  cctun upgrade --check   只检查有没有新版本\n  cctun --version         版本，须与服务端相同\n\n供程序和其他 agent 使用（写法同 claude -p；详见 cctun help agents）：\n  cctun -p "任务"         在当前目录的项目里新建会话、发出任务，这一轮结束后输出 Claude 的回复\n                          -c 接最近的会话，-r <会话> 接指定的会话，--bg 发出后立即返回，\n                          --queue 排进队列，等前面的做完再作为新的一轮发出\n  cctun status <会话>     在做什么、在等什么、任务清单做到哪\n  cctun tell <会话> "…"   追加指示：运行中就加进正在进行的这一轮；--queue 改为排队\n  cctun wait <会话>       等到这一轮结束，或 Claude 等人批准、回答\n  cctun approve|deny <会话>  批准或拒绝 Claude 等待的请求，再等到它下次停下；cctun answer <会话> "答案" 回答提问\n  cctun logs <会话>       最近的对话和工具调用\n  cctun stop <会话>       停止正在进行的这一轮；会话开在 cctun 终端里时关闭终端\n  cctun mute|unmute <会话>  免打扰：各窗口不提醒、插件不推送这个会话；unmute 恢复\n  cctun acp               作为 ACP（Agent Client Protocol）agent 运行，供 Zed、JetBrains、acpx 等接入\n\n选项：\n  -s                      先选服务端，再做后面的事，如 cctun -s -r\n  --server <名称>         直接指定服务端：图形客户端里的连接名、主机名或地址，写出能区分的一段即可\n  --compose               本次一开始就打开本地输入框；一直如此：cctun config cctun.composeOpen on\n  --no-compose            本次不用本地输入框，打开键照常交给 Claude Code；一直不用：cctun config cctun.compose off\n不指定服务端时连接上一次连接的服务端。\n\n终端里：\n  Ctrl+]                  在底部打开本地输入框：在本机写好整条消息，打字不用等网络，上方 Claude Code 照常显示；\n                          Enter 发出，再按一次收起。换成 F2：cctun config cctun.compose f2\n\n用法和本地的 claude 一样：窗口开着它就一直运行，断网会自动接回；退出 Claude Code 或关掉窗口就结束。';
+      agents: 'cctun 供程序和其他 agent 使用：把任务交给服务端上的 Claude Code，跟进到它完成。\n会话和图形客户端里的是同一个：窗口里能看到它在做什么，也能插话、批准。\n\n派发（写法同 claude -p）：\n  cctun -p "任务" [选项]\n    默认在当前目录的项目里新建会话；-c 接这个项目最近的会话；-r <会话> 接指定会话\n    --bg                    发出后立即返回会话 ID，不等结果\n    --queue                 排进会话的队列：前面的这一轮（和排着的）做完后作为新的一轮发出，\n                            等的就是它那一轮；会话空闲、队列为空时立即发出\n    --output-format text|json|stream-json   默认 text：只输出 Claude 最后的回复；\n                            stream-json 逐行输出文字、思考、工具调用与结果、状态\n    --permission-mode auto|default|plan|acceptEdits|bypassPermissions\n    --model <模型>  --effort low|medium|high|xhigh|max  --title <标题>\n    --timeout <秒>          最多等这么久；到时仍在运行就返回（退出码 6）\n  任务也可以从标准输入传入：echo "任务" | cctun -p\n\n跟进（<会话> 写会话 ID，可只写开头几位）：\n  cctun status <会话> [--json]     在做什么、在等什么、任务清单做到哪\n  cctun wait <会话> [--timeout 秒] [--output-format …]   等到这一轮结束或需要人处理\n  cctun tell <会话> "补充"          追加指示；Claude 正在做时加进这一轮，用来中途纠偏；\n                                  加 --queue 改为排队，等这一轮做完再发\n  cctun approve <会话> [--mode auto|acceptEdits|default]   批准请求；--mode 只用于计划\n  cctun deny <会话> ["意见"]        拒绝；对计划，意见是让它怎么改\n  cctun answer <会话> "答案1" ["答案2" …]   按顺序回答 Claude 的提问；多选用逗号隔开\n  cctun logs <会话> [--last N] [--json]   最近 N 条（默认 20）对话和工具调用\n  cctun stop <会话>                停止这一轮；会话开在 cctun 终端里时关闭终端\n  cctun mute|unmute <会话>         免打扰或恢复：派发的会话不想打扰人时用\n  cctun sessions [--all] --json    列出会话\n\n本机 MCP（写法同 claude mcp，非交互即可执行，改完即时生效）：\n  cctun mcp list [--json] [--server <名称>]        列出这台电脑配置的 MCP（密钥已打码）\n  cctun mcp get <名称> [--json] [--server <名称>]  查看一项配置（密钥已打码）\n  cctun mcp add [选项] <名称> <命令|URL> [-- 参数…]  添加：-t stdio|http|sse、-e KEY=VAL、-H "K: V"、--cwd、--server、--all-services\n  cctun mcp add-json [--server <名称>|--all-services] <名称> <JSON|->  用 JSON 添加（- 表示从标准输入读）\n  cctun mcp remove <名称>                          删除\n  cctun mcp enable|disable [--server <名称>|--all-services] <名称>     开关\n  新加的默认只给当前服务端用，enable/disable 默认只改当前服务端；--server 指定服务端，--all-services 给所有服务端。\n\nACP：会说 Agent Client Protocol 的编辑器和 agent（Zed、JetBrains、acpx 等）把 cctun acp 配成 agent 命令即可，\n会话就在启动它的目录对应的项目里。\n\n退出码：0 完成（或 --bg 已发出）；2 在等批准、回答或终端里的确认；3 失败；4 已停止（排着的消息因队列暂停或被撤回而没发出也是 4）；5 连不上或未登录；\n6 到 --timeout 时仍在运行；1 其他错误。结果在标准输出，说明和下一步该怎么做在标准错误。\n\njson 结果：{"session_id","state","result","is_error","approval"?,"queued"?}。state 为 completed、background（这一轮\n结束，后台任务还在运行，完成后 Claude 会自动接着做）、awaiting_approval、awaiting_answer、awaiting_terminal（cctun 终端在等确认）、\nfailed、cancelled、running，以及 --queue 时的 queue_paused（队列暂停，这条还排着）、withdrawn（被撤回）。\nqueued 是会话队列里还排着的：{"count","paused"}，cctun status --json 里也有。\napproval 说明在等什么：{"kind":"tool","tool","input","reason"?}、{"kind":"plan","plan"}\n或 {"kind":"question","questions":[{"question","options","multiSelect"}]}。\n\n审批：Claude 请求批准或提问时，cctun -p 和 cctun wait 停下来，交给调用方用 approve、deny、answer 处理。\n这三个命令回复后像 cctun -p 一样接着等、输出结果、退出码相同，等待期间提供这台电脑的执行通道；\n加 --bg 只回复不等（之后命令要在这台电脑上运行时，需图形客户端或 cctun online 开着）。\n图形客户端里同时也能处理，谁先回答算谁的。要少被问，派发时带 --permission-mode。\n\n会话开在 cctun 终端里时：tell、-p -r 和 acp 像在终端里输入一样发进去（Claude 正在做时加进这一轮），\nwait 等到 Claude 说完；终端在等确认时返回 awaiting_terminal，要在终端里处理。\n\n用法提示：\n- 任务长时，把 cctun -p 放进你自己的后台任务里跑，它结束时你就会得知；或用 --bg 发出，之后 cctun wait。\n- Claude 在哪台电脑上执行命令：会话所在的那台，新建的会话就是运行 cctun 的这台。\n  cctun -p 等待期间自己提供这台电脑的执行通道；用 --bg 发出后，要有图形客户端或 cctun online 开着。\n- 从服务端发到这台电脑的命令里，cctun 默认用那个服务端（不改用户的默认服务端）；没有登录那个服务端时会报错，用 --server 指定。';
     };
     cancelled: '已取消。';
     unknownCommand: '没有这个命令：{{command}}';
@@ -442,9 +510,9 @@ export type Resources = {
       channelNotReady: '本机的执行通道没有就绪。';
     };
     session: {
-      idNeeded: '要写会话 ID（可只写开头几位）：ccdt sessions --json 列出这个目录的会话。';
+      idNeeded: '要写会话 ID（可只写开头几位）：cctun sessions --json 列出这个目录的会话。';
       ambiguous_other: '有 {{count}} 个会话以 {{ref}} 开头，请多写几位。';
-      none: '没有会话 {{ref}}：ccdt sessions --all --json 列出全部会话。';
+      none: '没有会话 {{ref}}：cctun sessions --all --json 列出全部会话。';
       readFailed: '读取会话失败。';
     };
     online: {
@@ -459,25 +527,25 @@ export type Resources = {
       off: '端口转发已关闭。';
       ssh: '执行通道，始终开启';
       route: '服务器 127.0.0.1:{{port}} → {{target}}';
-      usage: '用法：ccdt forward [list]\n      ccdt forward add <服务器端口> <主机:端口> [名称]\n      ccdt forward remove <名称|端口>\n      ccdt forward on|off';
+      usage: '用法：cctun forward [list]\n      cctun forward add <服务器端口> <主机:端口> [名称]\n      cctun forward remove <名称|端口>\n      cctun forward on|off';
       needsTerminal: '这一步须在终端里由人确认，不能由程序代办。Claude 要转发时，请在服务器上运行 forward，由用户在桌面客户端同意。';
       cancel: '取消';
       add: '添加';
       addQuestion: '添加转发：服务器上的程序经 127.0.0.1:{{port}} 访问这台电脑能到达的 {{target}}？';
-      added: '已添加：服务器 127.0.0.1:{{port}}。持有执行通道的程序（桌面客户端或 ccdt online）会立即登记。';
-      addedOff: '已添加；端口转发打开后生效（ccdt forward on）。';
+      added: '已添加：服务器 127.0.0.1:{{port}}。持有执行通道的程序（桌面客户端或 cctun online）会立即登记。';
+      addedOff: '已添加；端口转发打开后生效（cctun forward on）。';
       unknown: '没有名为 {{name}} 的转发。';
       removed: '已删除 {{name}}。';
       onQuestion: '打开端口转发？服务器上的程序将能经已添加的端口访问对应地址。';
       turnOn: '打开';
     };
     mcp: {
-      usage: '用法：ccdt mcp [list] [--json] [--server <名称>]\n      ccdt mcp get <名称> [--json] [--server <名称>]\n      ccdt mcp add [-t stdio|http|sse] [-e KEY=VALUE]... [-H "Name: Value"]... [--cwd <目录>] [--server <名称>|--all-services] <名称> <命令|URL> [-- 参数…]\n      ccdt mcp add-json [--server <名称>|--all-services] <名称> <JSON|->\n      ccdt mcp remove <名称>\n      ccdt mcp enable|disable [--server <名称>|--all-services] <名称>\n新加的只给当前服务端用；enable、disable 只改当前服务端。--server 指定服务端；--all-services 对所有服务端。';
-      none: '尚未配置本机 MCP 服务。运行 ccdt mcp add 添加。';
+      usage: '用法：cctun mcp [list] [--json] [--server <名称>]\n      cctun mcp get <名称> [--json] [--server <名称>]\n      cctun mcp add [-t stdio|http|sse] [-e KEY=VALUE]... [-H "Name: Value"]... [--cwd <目录>] [--server <名称>|--all-services] <名称> <命令|URL> [-- 参数…]\n      cctun mcp add-json [--server <名称>|--all-services] <名称> <JSON|->\n      cctun mcp remove <名称>\n      cctun mcp enable|disable [--server <名称>|--all-services] <名称>\n新加的只给当前服务端用；enable、disable 只改当前服务端。--server 指定服务端；--all-services 对所有服务端。';
+      none: '尚未配置本机 MCP 服务。运行 cctun mcp add 添加。';
       disabled: '已停用';
       enabledState: '已启用';
-      added: '已添加 {{name}}。{{scope}}运行中的桌面客户端或 ccdt online 会立即生效。';
-      updated: '已更新 {{name}}。{{scope}}运行中的桌面客户端或 ccdt online 会立即生效。';
+      added: '已添加 {{name}}。{{scope}}运行中的桌面客户端或 cctun online 会立即生效。';
+      updated: '已更新 {{name}}。{{scope}}运行中的桌面客户端或 cctun online 会立即生效。';
       removed: '已删除 {{name}}。';
       enabled: '已启用 {{name}}。';
       disabledDone: '已停用 {{name}}。';
@@ -487,7 +555,7 @@ export type Resources = {
       scopeHere: '只给 {{service}} 用。';
       scopeHereAndOthers_other: '{{service}} 和另外 {{count}} 个服务端可用。';
       scopeElsewhere: '当前服务端不可用。';
-      unknown: '没有名为 {{name}} 的 MCP 服务。运行 ccdt mcp list 查看已有服务。';
+      unknown: '没有名为 {{name}} 的 MCP 服务。运行 cctun mcp list 查看已有服务。';
       fieldType: '类型';
       fieldStatus: '状态';
       fieldCommand: '命令';
@@ -519,19 +587,19 @@ export type Resources = {
     };
     picker: {
       hint: '↑↓ 选择 · Enter 打开 · Esc 取消';
-      notTty: '选择会话需要在终端里运行；也可以用 ccdt open <会话 ID>。';
+      notTty: '选择会话需要在终端里运行；也可以用 cctun open <会话 ID>。';
     };
     upgrade: {
-      noPackage: '没有这个系统（{{system}}）的 ccdt 包。';
+      noPackage: '没有这个系统（{{system}}）的 cctun 包。';
       downloadFailed: '下载 {{file}} 失败：{{reason}}。需要代理时，设置 HTTPS_PROXY 和 NODE_USE_ENV_PROXY=1 再试。';
       httpFailed: '下载 {{file}} 失败（HTTP {{status}}）。';
       notListed: '{{release}} 的校验清单里没有 {{name}}。';
       badHash: '下载的 {{name}} 校验不符，没有安装。';
       installFailed: '新版本没有装上：{{reason}}';
-      withWindow: '这个 ccdt 随图形客户端安装，跟着它更新：打开图形客户端，按提示升级到 {{version}} 即可。';
-      withWindowPage: '这个 ccdt 随图形客户端安装，跟着它更新：到 {{page}} 下载图形客户端 {{version}} 重新安装即可。';
+      withWindow: '这个 cctun 随图形客户端安装，跟着它更新：打开图形客户端，按提示升级到 {{version}} 即可。';
+      withWindowPage: '这个 cctun 随图形客户端安装，跟着它更新：到 {{page}} 下载图形客户端 {{version}} 重新安装即可。';
       checking: '服务端是 {{version}}，正在检查新版本……';
-      confirmFirst: '升级服务端要先确认：在终端里运行 ccdt upgrade，或加 --yes。';
+      confirmFirst: '升级服务端要先确认：在终端里运行 cctun upgrade，或加 --yes。';
       question: '服务端有新版本 {{latest}}（现在是 {{current}}）。升级时服务端会重启，正在运行的会话要先结束。';
       yes: '升级服务端';
       no: '不升级';
@@ -541,21 +609,21 @@ export type Resources = {
       declined: '没有升级服务端。';
       restarting: '服务端已升级到 {{version}}，正在重启，约一分钟后可以连接。';
       current: '服务端已是最新的正式版本 {{version}}。';
-      same: 'ccdt 是 {{version}}，与服务端相同。';
-      tooOld: 'ccdt 不能自己换成 {{first}} 以前的版本：到 {{page}} 下载 ccdt {{version}}，运行其中的安装脚本。';
-      fromSource: '从源码运行的 ccdt 不自行更新：服务端是 {{version}}，请换到这个版本的源码。';
-      downloading: '正在下载 ccdt {{version}}……';
-      done: 'ccdt 已换成 {{version}}。';
-      othersOld: '其他已打开的 ccdt 窗口仍是原来的版本，关掉重开即可。';
+      same: 'cctun 是 {{version}}，与服务端相同。';
+      tooOld: 'cctun 不能自己换成 {{first}} 以前的版本：到 {{page}} 下载 cctun {{version}}，运行其中的安装脚本。';
+      fromSource: '从源码运行的 cctun 不自行更新：服务端是 {{version}}，请换到这个版本的源码。';
+      downloading: '正在下载 cctun {{version}}……';
+      done: 'cctun 已换成 {{version}}。';
+      othersOld: '其他已打开的 cctun 窗口仍是原来的版本，关掉重开即可。';
     };
     check: {
       failed: '检查新版本失败：{{reason}}';
       unknown: '原因不明';
-      now: '服务端和 ccdt 现在是 {{version}}。';
-      latest: '服务端和 ccdt 都是 {{version}}，已是最新的正式版本。';
+      now: '服务端和 cctun 现在是 {{version}}。';
+      latest: '服务端和 cctun 都是 {{version}}，已是最新的正式版本。';
     };
     update: {
-      available: '服务端有新版本 {{version}}：运行 ccdt upgrade 升级服务端和 ccdt。';
+      available: '服务端有新版本 {{version}}：运行 cctun upgrade 升级服务端和 cctun。';
       manual: '服务端有新版本 {{version}}，要在服务器上重新运行安装命令升级。';
     };
     when: {
@@ -569,14 +637,14 @@ export type Resources = {
     };
     server: {
       current: '（当前）';
-      noneLogin: '还没有登录服务端：先运行 ccdt login。';
+      noneLogin: '还没有登录服务端：先运行 cctun login。';
       noneFirst: '还没有登录服务端，先登录一个。';
       ambiguous: '有几个服务端都符合 {{name}}：{{found, series}}，请写得更具体。';
-      unknown: '没有登录过 {{name}}：运行 ccdt server 查看已登录的服务端，或运行 ccdt login 登录。';
+      unknown: '没有登录过 {{name}}：运行 cctun server 查看已登录的服务端，或运行 cctun login 登录。';
       pickNotTty: '选服务端需要在终端里运行；也可以用 --server 指定。';
       pick: '连接哪个服务端：';
       pickHint: '↑↓ 选择 · Enter 连接 · Esc 取消';
-      noToken: '没有保存这个服务端的凭据：运行 ccdt login 重新登录，或设置 CCDT_TOKEN。';
+      noToken: '没有保存这个服务端的凭据：运行 cctun login 重新登录，或设置 CCTUN_TOKEN。';
       connecting: '正在连接 {{name}} ……';
       none: '还没有登录服务端。';
       list: '已登录的服务端：';
@@ -585,41 +653,41 @@ export type Resources = {
       chosen: '之后默认连接 {{name}}。';
       noneAtAll: '没有登录任何服务端。';
       loggedOut: '已退出 {{name}}。';
-      callerNotSignedIn: 'ccdt 没有登录 {{caller}}：用 --server 指定要用的服务端。';
+      callerNotSignedIn: 'cctun 没有登录 {{caller}}：用 --server 指定要用的服务端。';
     };
     login: {
       pick: '登录哪个服务端：';
       signedIn: '（已登录）';
       other: '输入其他地址…';
       pickHint: '↑↓ 选择 · Enter 登录 · Esc 取消';
-      usage: '用法：ccdt login <wss 地址> [--fingerprint 证书指纹]';
+      usage: '用法：cctun login <wss 地址> [--fingerprint 证书指纹]';
       fromWindow: '服务端：{{name}}（{{url}}，取自图形客户端）';
       address: '服务端地址（wss://…）：';
       token: '服务凭据（与图形客户端填的相同，输入时不显示）：';
       done: '已登录 {{url}}。';
       verifying: '正在验证……';
-      fingerprintWhere: '没有域名时，安装脚本用的是自签证书，要用安装时给出的 SHA256 指纹来认这台服务器。在服务器上运行 sudo cc-desk-tunnel connection（或在部署目录里运行 sudo bash deploy/manage.sh connection）查看，把指纹粘贴到下面。';
+      fingerprintWhere: '没有域名时，安装脚本用的是自签证书，要用安装时给出的 SHA256 指纹来认这台服务器。在服务器上运行 sudo cc-tunnel connection（或在部署目录里运行 sudo bash deploy/manage.sh connection）查看，把指纹粘贴到下面。';
       fingerprint: '服务证书指纹（SHA256，Esc 取消）：';
       fingerprintInvalid: '这不是 SHA256 指纹：应为 64 位十六进制数字，可带冒号，如 AB:CD:…';
-      fingerprintFlag: '使用自签证书时，在服务器上运行 sudo cc-desk-tunnel connection 查看 SHA256 指纹，再用 ccdt login {{url}} --fingerprint <指纹> 登录。';
+      fingerprintFlag: '使用自签证书时，在服务器上运行 sudo cc-tunnel connection 查看 SHA256 指纹，再用 cctun login {{url}} --fingerprint <指纹> 登录。';
       doneVersion: '已登录 {{url}}（服务端版本 {{version}}）。';
-      onlineTip: '不开终端、让这台电脑一直在线：ccdt online';
-      notSaved: '凭据没有保存；之后用 CCDT_TOKEN 环境变量提供。';
+      onlineTip: '不开终端、让这台电脑一直在线：cctun online';
+      notSaved: '凭据没有保存；之后用 CCTUN_TOKEN 环境变量提供。';
       savedInFile: '系统没有可用的密钥服务，凭据存在只有本账号可读的 {{path}}。';
     };
     config: {
       notSignedIn: '还没有登录服务端';
       localOnly: '连不上服务端，只能改本机的设置：{{reason}}';
-      unknown: '没有这个设置：{{name}}。运行 ccdt config 查看全部。';
+      unknown: '没有这个设置：{{name}}。运行 cctun config 查看全部。';
       value: '{{title}}：{{value}}';
-      title: 'ccdt 设置';
+      title: 'cctun 设置';
       hint: '↑↓ 选择 · Enter 修改 · Esc 退出';
       choiceHint: '↑↓ 选择 · Enter 确定 · Esc 返回';
       type: '{{title}}（写 default 恢复默认，Esc 返回）：';
       notSaved: '没有保存：{{reason}}';
       options: '可选：{{options}}';
       option: '{{value}}（{{words}}）';
-      howTo: '改一项：ccdt config <名称> <值>；值写 default 恢复默认。';
+      howTo: '改一项：cctun config <名称> <值>；值写 default 恢复默认。';
     };
     settings: {
       on: '开启';
@@ -644,12 +712,12 @@ export type Resources = {
       };
       account: {
         title: 'Claude 账号';
-        where: '订阅在 Claude Code 里用 /login、/logout，或在图形客户端的“设置 → 账号与额度”里；API key 用 ccdt account。';
+        where: '订阅在 Claude Code 里用 /login、/logout，或在图形客户端的“设置 → 账号与额度”里；API key 用 cctun account。';
       };
       pending: '暂不支持';
       secondsDefault: '{{seconds}} 秒（默认）';
       seconds: '{{seconds}} 秒';
-      notHere: '{{title}}暂不支持在 ccdt 里设置：{{where}}';
+      notHere: '{{title}}暂不支持在 cctun 里设置：{{where}}';
       onOff: '{{title}}只能是 on 或 off。';
       onOffDefault: '{{title}}只能是 on 或 off，或 default。';
       secondsRange: '{{title}}要填 {{min}}–{{max}} 之间的整数秒，或 default。';
@@ -657,31 +725,31 @@ export type Resources = {
       connectFirst: '改服务端的设置要先连上服务端。';
       compose: {
         title: '本地输入框的打开键';
-        detail: '按这个键在终端底部打开输入框，再按一次收起：在本机写好整条消息，Enter 发出，上方 Claude Code 照常显示。选中的键由 ccdt 留用，不再交给 Claude Code（Ctrl+] 在 Claude Code 里是“重新打开最近的 artifact”，F2 它没有用到）；选“关”则不用输入框，按键全部交给 Claude Code';
+        detail: '按这个键在终端底部打开输入框，再按一次收起：在本机写好整条消息，Enter 发出，上方 Claude Code 照常显示。选中的键由 cctun 留用，不再交给 Claude Code（Ctrl+] 在 Claude Code 里是“重新打开最近的 artifact”，F2 它没有用到）；选“关”则不用输入框，按键全部交给 Claude Code';
       };
       composeOpen: {
         title: '启动时打开输入框';
-        detail: 'ccdt 打开会话的终端时就带着底部的输入框，不用先按打开键；之后仍用打开键收起和再打开。输入框打开时按键都进输入框，要操作 Claude Code 自己的界面（确认审批、打断、菜单）先收起。打开键选“关”时不起作用';
+        detail: 'cctun 打开会话的终端时就带着底部的输入框，不用先按打开键；之后仍用打开键收起和再打开。输入框打开时按键都进输入框，要操作 Claude Code 自己的界面（确认审批、打断、菜单）先收起。打开键选“关”时不起作用';
       };
       language: {
-        title: 'ccdt 的语言';
-        detail: 'ccdt 输出的语言；跟随系统时按 LANG 等环境变量';
+        title: 'cctun 的语言';
+        detail: 'cctun 输出的语言；跟随系统时按 LANG 等环境变量';
       };
       claude: {
         group: '版本';
         detail: '自带 {{bundled}}，npm 最新 {{latest}}。填版本号或 latest 安装，none 卸载';
         words: '{{title}}：填版本号（如 2.1.337）、latest 或 none';
         installing: '正在安装，需要几分钟…';
-        notDone: '安装还没结束，稍后用 ccdt config 查看';
+        notDone: '安装还没结束，稍后用 cctun config 查看';
       };
     };
     sessions: {
       device: '（{{name}}）';
       none: '还没有会话。';
-      noneHere: '这个目录还没有会话：运行 ccdt 新建一个，或用 ccdt sessions --all 看全部。';
+      noneHere: '这个目录还没有会话：运行 cctun 新建一个，或用 cctun sessions --all 看全部。';
       ambiguous: '有几个会话以此开头，请多写几位。';
       unknown: '没有这个会话。';
-      noneToPick: '这个目录还没有会话：运行 ccdt 新建一个，或用 ccdt -r --all 从全部会话里选。';
+      noneToPick: '这个目录还没有会话：运行 cctun 新建一个，或用 cctun -r --all 从全部会话里选。';
       pick: '选择会话：';
       pickHere: '选择 {{here}} 的会话：';
       muted: '免打扰';
@@ -700,12 +768,12 @@ export type Resources = {
       session: '会话';
       new: '（新建）';
       busy: '这个会话正在图形客户端里运行，这一轮结束后再打开。';
-      ended: '已退出。对话记录在这个会话里，在这个目录运行 ccdt 可以接着聊。';
-      reconnectingTitle: 'ccdt：连接断开，正在重连';
+      ended: '已退出。对话记录在这个会话里，在这个目录运行 cctun 可以接着聊。';
+      reconnectingTitle: 'cctun：连接断开，正在重连';
       reconnecting: '连接断开，正在重连……Claude Code 在服务端继续运行。';
     };
     compose: {
-      hint: 'ccdt 输入框 · Enter 发送 · {{key}} 收起 · Alt+Enter 或 Ctrl+J 换行 · Esc 清空';
+      hint: 'cctun 输入框 · Enter 发送 · {{key}} 收起 · Alt+Enter 或 Ctrl+J 换行 · Esc 清空';
       sending: '正在发送…';
       refused: '未发出：{{reason}}';
     };
@@ -718,12 +786,16 @@ export type Resources = {
       reconnecting: '连接断开，正在重连……';
     };
     mismatch: {
-      question: '这个 ccdt 是 {{version}}，服务端是 {{service}}，两边要同一版本才能连接。';
-      switch: '把 ccdt 换成 {{version}}';
-      upgrade: '升级服务端，再把 ccdt 换成同一版本';
+      release: '{{version}}（协议 {{protocol}}）';
+      question: '这个 cctun 是 {{version}}，服务端是 {{service}}，两边要同一版本才能连接。';
+      switch: '把 cctun 换成 {{version}}';
+      upgrade: '升级服务端，再把 cctun 换成同一版本';
       later: '暂不升级';
-      again: '重新运行 ccdt 即可接着用。';
-      howTo: '这个 ccdt 是 {{version}}，服务端是 {{service}}：运行 ccdt upgrade 升级，或安装与服务端相同版本的 ccdt：{{page}}';
+      again: '重新运行 cctun 即可接着用。';
+      howTo: '这个 cctun 是 {{version}}，服务端是 {{service}}：运行 cctun upgrade 升级，或安装与服务端相同版本的 cctun：{{page}}';
+      sameNumber: '这个 cctun 是 {{version}}，服务端是 {{service}}：版本号相同，协议不同，其中一方是用两次发布之间的源码构建的。';
+      serviceBuilt: '发布页上这个版本号的 cctun 与服务端协议不同：在服务端所用的那份代码里运行 npm run package:cli，安装打出的 cctun。';
+      selfBuilt: '这个 cctun 是用两次发布之间的源码构建的：安装 {{version}} 正式版的 cctun：{{page}}，或用服务端所用的那份代码重新打包。';
     };
     next: {
       plan: 'Claude 写好了计划，等待批准：\n{{plan}}';
@@ -731,48 +803,48 @@ export type Resources = {
       approvalSafety: 'Claude 请求批准（Claude Code 安全检查）：{{tool}} {{input}}';
       reason: '原因：{{reason}}';
       deadline: '约 {{seconds}} 秒内没人回答就会自动拒绝。';
-      approvePlan: '批准：ccdt approve {{id}} [--mode auto|acceptEdits|default]；要它改计划：ccdt deny {{id}} "意见"';
-      approveTool: '批准：ccdt approve {{id}}；拒绝：ccdt deny {{id}}';
-      afterReplyOrWindow: '回复后 ccdt 接着等到它再停下。也可以在图形客户端里处理。';
+      approvePlan: '批准：cctun approve {{id}} [--mode auto|acceptEdits|default]；要它改计划：cctun deny {{id}} "意见"';
+      approveTool: '批准：cctun approve {{id}}；拒绝：cctun deny {{id}}';
+      afterReplyOrWindow: '回复后 cctun 接着等到它再停下。也可以在图形客户端里处理。';
       asking: 'Claude 在提问：';
       options: '（可选：{{options}}）';
       optionsMulti: '（可选：{{options}}，可多选，用逗号隔开）';
-      answer: '回答：ccdt answer {{id}} "第 1 题的答案" ["第 2 题的答案" …]；不答：ccdt deny {{id}}';
-      afterReply: '回复后 ccdt 接着等到它再停下。';
-      background: '这一轮已结束，Claude 启动的后台任务还在运行，结束后它会自动接着做：ccdt wait {{id}} 等到那时。';
-      running: '还在运行：ccdt wait {{id}} 接着等，ccdt status {{id}} 看进度，ccdt tell {{id}} "补充" 追加指示。';
+      answer: '回答：cctun answer {{id}} "第 1 题的答案" ["第 2 题的答案" …]；不答：cctun deny {{id}}';
+      afterReply: '回复后 cctun 接着等到它再停下。';
+      background: '这一轮已结束，Claude 启动的后台任务还在运行，结束后它会自动接着做：cctun wait {{id}} 等到那时。';
+      running: '还在运行：cctun wait {{id}} 接着等，cctun status {{id}} 看进度，cctun tell {{id}} "补充" 追加指示。';
       failedWith: '运行失败：{{errors}}';
       errorSeparator: '；';
       failed: '运行失败。';
       cancelled: '运行已停止。';
-      terminalWaiting: '终端在等你确认，到终端里处理；之后 ccdt wait {{id}} 接着等。';
-      queuePaused: '队列已暂停（停止、出错或服务重启后），这条还排着没发：在图形客户端点「继续」接着发，之后 ccdt wait {{id}} 等结果。';
+      terminalWaiting: '终端在等你确认，到终端里处理；之后 cctun wait {{id}} 接着等。';
+      queuePaused: '队列已暂停（停止、出错或服务重启后），这条还排着没发：在图形客户端点「继续」接着发，之后 cctun wait {{id}} 等结果。';
       withdrawn: '这条排着的消息被撤回或删除了，没有发出。';
       queuedAfter_other: '队列里还有 {{count}} 条，接着会各作为新的一轮发出。';
     };
     task: {
-      uncarried: 'Claude 在这台电脑上执行命令要靠它的连接：保持图形客户端或 ccdt online 开着。';
+      uncarried: 'Claude 在这台电脑上执行命令要靠它的连接：保持图形客户端或 cctun online 开着。';
       reconnecting: '连接断开，正在重连……Claude 在服务端继续运行。';
       badFormat: '--output-format 只能是 text、json 或 stream-json。';
       badTimeout: '--timeout 写秒数，如 --timeout 600。';
-      noText: '要写任务内容：ccdt -p "任务"，或从标准输入传入。';
+      noText: '要写任务内容：cctun -p "任务"，或从标准输入传入。';
       noSession: '这个目录还没有会话：去掉 -c 新建一个。';
-      sent: '已发出。ccdt wait {{id}} 等结果，ccdt status {{id}} 看进度。';
-      noTell: '要写追加的内容：ccdt tell <会话> "内容"。';
-      added: '已追加到正在进行的这一轮。ccdt wait {{id}} 等结果。';
-      told: '已发出。ccdt wait {{id}} 等结果。';
-      toTerminal: '已发到终端，和在那里输入一样。ccdt wait {{id}} 等结果。';
+      sent: '已发出。cctun wait {{id}} 等结果，cctun status {{id}} 看进度。';
+      noTell: '要写追加的内容：cctun tell <会话> "内容"。';
+      added: '已追加到正在进行的这一轮。cctun wait {{id}} 等结果。';
+      told: '已发出。cctun wait {{id}} 等结果。';
+      toTerminal: '已发到终端，和在那里输入一样。cctun wait {{id}} 等结果。';
       notRunning: '这个会话没有在运行。';
       stopped: '已停止。';
-      nothingWaiting: '这个会话现在没有等待批准或回答的请求：ccdt status 看它在做什么。';
-      replied: '已回复。ccdt wait {{id}} 等它接着做。';
-      askingNotApproval: 'Claude 在提问，不是请求批准：用 ccdt answer {{id}} "答案"。';
+      nothingWaiting: '这个会话现在没有等待批准或回答的请求：cctun status 看它在做什么。';
+      replied: '已回复。cctun wait {{id}} 等它接着做。';
+      askingNotApproval: 'Claude 在提问，不是请求批准：用 cctun answer {{id}} "答案"。';
       badMode: '--mode 只能是 auto、acceptEdits 或 default。';
-      approvalNotAsking: 'Claude 在请求批准，不是提问：用 ccdt approve {{id}} 或 ccdt deny。';
+      approvalNotAsking: 'Claude 在请求批准，不是提问：用 cctun approve {{id}} 或 cctun deny。';
       answerCount_other: 'Claude 问了 {{count}} 个问题，要按顺序给 {{count}} 个答案：';
       muted: '已设免打扰：各窗口不再提醒，插件不再推送。';
       unmuted: '已取消免打扰。';
-      queued_other: '已排进队列，排在第 {{count}} 条，前面的做完后作为新的一轮发出。要等它的结果，用 ccdt -p -r {{id}} --queue "…" 排。';
+      queued_other: '已排进队列，排在第 {{count}} 条，前面的做完后作为新的一轮发出。要等它的结果，用 cctun -p -r {{id}} --queue "…" 排。';
       queuedPaused_other: '已排进队列，排在第 {{count}} 条，但队列已暂停：在图形客户端点「继续」接着发。';
     };
     status: {
@@ -783,7 +855,7 @@ export type Resources = {
         background: '这一轮已结束，后台任务还在运行';
         awaiting_approval: '等待批准';
         awaiting_answer: '等待回答';
-        terminal: '在 ccdt 终端里打开着';
+        terminal: '在 cctun 终端里打开着';
       };
       latest: '最近：{{tool}} {{input}}';
       reply: 'Claude 最后说：{{reply}}';
@@ -862,45 +934,45 @@ export type Resources = {
       inputEnded: '输入已结束。';
     };
     memory: {
-      usage: '用法：\n  ccdt memory                      当前项目的记忆：仓库地址、单独一份还是和哪些项目共用、索引是否过长；--json 输出 JSON\n  ccdt memory link [项目]          把当前项目关联到另一个项目的记忆；不写项目时从列表里选\n  ccdt memory unlink               取消关联：改用自己的一份（当时共用记忆的副本），以后不再按仓库地址自动共用\n  ccdt memory use <项目> --session <会话>     让一个会话用别的项目的记忆；项目写 default 恢复默认\n\n项目可以写路径（本机的可写相对路径）、项目名，或“电脑名:路径”；对得上不止一个时会列出来，不会猜。\n改动从下一次运行起生效。';
+      usage: '用法：\n  cctun memory                      当前项目的记忆：仓库地址、单独一份还是和哪些项目共用、索引是否过长；--json 输出 JSON\n  cctun memory link [项目]          把当前项目关联到另一个项目的记忆；不写项目时从列表里选\n  cctun memory unlink               取消关联：改用自己的一份（当时共用记忆的副本），以后不再按仓库地址自动共用\n  cctun memory use <项目> --session <会话>     让一个会话用别的项目的记忆；项目写 default 恢复默认\n\n项目可以写路径（本机的可写相对路径）、项目名，或“电脑名:路径”；对得上不止一个时会列出来，不会猜。\n改动从下一次运行起生效。';
       unknown: '没有 memory {{action}} 这个子命令。';
       project: '项目：{{name}}';
       remote: '仓库地址：{{remote}}';
       noRemote: '仓库地址：还没有（不是 Git 仓库，或这台电脑还没报上去）';
       alone: '记忆：单独一份，只给这个项目的会话用。';
       shared_other: '记忆：和下面 {{count}} 个项目共用一份，在哪个项目里记下的，别的项目的会话都知道：';
-      hintShared: '取消关联：ccdt memory unlink　改关联到别的项目：ccdt memory link <项目>';
-      hintAlone: '关联到另一个项目的记忆：ccdt memory link <项目>';
+      hintShared: '取消关联：cctun memory unlink　改关联到别的项目：cctun memory link <项目>';
+      hintAlone: '关联到另一个项目的记忆：cctun memory link <项目>';
       notProject: '当前文件夹 {{here}} 不在已登记的项目里：这里的会话用 Claude Code 自己按文件夹记的记忆。在图形客户端里把它添加为项目后，才能共用或关联记忆。';
       noMatch: '没有找到项目“{{ref}}”。可以写路径、项目名，或“电脑名:路径”，比如：';
       ambiguous: '“{{ref}}”对得上不止一个项目，请写成“电脑名:路径”：';
       noOthers: '没有别的项目可以关联。';
-      targetNeeded: '要写关联到哪个项目：ccdt memory link <路径 | 项目名 | 电脑名:路径>。可以选的有：';
+      targetNeeded: '要写关联到哪个项目：cctun memory link <路径 | 项目名 | 电脑名:路径>。可以选的有：';
       pick: '把「{{name}}」关联到哪个项目的记忆';
       self: '不能关联到它自己。';
       linked: '「{{name}}」现在和 {{project}} 共用记忆（手动关联），原有的记忆已并进去，原来那份不删。从下一次运行起生效。';
       notShared: '「{{name}}」没有和别的项目共用记忆，不用取消。';
       unlinked: '「{{name}}」改用自己的一份记忆，内容是刚才共用记忆的副本；以后不会再按仓库地址自动共用。从下一次运行起生效。';
-      sessionNeeded: '要用 --session <会话 ID> 指明是哪个会话（ccdt sessions 可以看 ID）。';
-      useNeeded: '要写用哪个项目的记忆，或写 default 恢复默认：ccdt memory use <项目|default> --session <会话 ID>';
+      sessionNeeded: '要用 --session <会话 ID> 指明是哪个会话（cctun sessions 可以看 ID）。';
+      useNeeded: '要写用哪个项目的记忆，或写 default 恢复默认：cctun memory use <项目|default> --session <会话 ID>';
       used: '会话「{{title}}」改用 {{project}} 的记忆，从下一次运行起生效。';
       usedDefault: '会话「{{title}}」恢复用默认的记忆，从下一次运行起生效。';
-      sessionShared: '记忆和 {{projects}} 共用 · ccdt memory 查看或取消';
-      sessionChosen: '记忆用的是 {{project}} 的（为这个会话选的）· ccdt memory use default --session {{id}} 恢复';
+      sessionShared: '记忆和 {{projects}} 共用 · cctun memory 查看或取消';
+      sessionChosen: '记忆用的是 {{project}} 的（为这个会话选的）· cctun memory use default --session {{id}} 恢复';
       separator: '、';
     };
     devices: {
-      usage: '用法：\n  ccdt devices                     你的各台电脑：名字、主机名、是否在线、Claude 连接用的主机名；--json 输出 JSON\n  ccdt devices rename <电脑> <名字>   给电脑起名，各个窗口、ccdt 和 Claude 都用它\n  ccdt devices rename <电脑>          不写名字：恢复为它的主机名\n\n电脑可以写它现在的名字、主机名、Claude 连接用的主机名（如 device-laptop），或 ID 的开头几位。\nClaude 连接它用的主机名不随名字改变。';
+      usage: '用法：\n  cctun devices                     你的各台电脑：名字、主机名、是否在线、Claude 连接用的主机名；--json 输出 JSON\n  cctun devices rename <电脑> <名字>   给电脑起名，各个窗口、cctun 和 Claude 都用它\n  cctun devices rename <电脑>          不写名字：恢复为它的主机名\n\n电脑可以写它现在的名字、主机名、Claude 连接用的主机名（如 device-laptop），或 ID 的开头几位。\nClaude 连接它用的主机名不随名字改变。';
       unknown: '没有 devices {{action}} 这个子命令。';
       none: '服务端还不知道你的任何电脑。';
       here: '{{name}}（这台电脑）';
       hostname: '主机名 {{name}}';
       online: '在线';
       offline: '离线';
-      renameNeeded: '要写给哪台电脑起名：ccdt devices rename <电脑> <名字>。你的电脑有：';
+      renameNeeded: '要写给哪台电脑起名：cctun devices rename <电脑> <名字>。你的电脑有：';
       noMatch: '没有找到电脑“{{ref}}”。你的电脑有：';
       ambiguous: '“{{ref}}”对得上不止一台电脑，请写得更具体：';
-      renamed: '这台电脑现在叫“{{name}}”（主机名 {{hostname}}）。各个窗口、ccdt 和 Claude 都用这个名字。';
+      renamed: '这台电脑现在叫“{{name}}”（主机名 {{hostname}}）。各个窗口、cctun 和 Claude 都用这个名字。';
       reset: '这台电脑恢复为主机名 {{hostname}}。';
     };
     account: {
@@ -909,7 +981,7 @@ export type Resources = {
       apiKeyBilled: 'API key（按量计费）';
       subscriptionLine: '订阅：{{what}}';
       apiKeyLine: 'API key：{{what}}';
-      signedOut: '未登录（在图形客户端的“设置 → 账号与额度”里登录，或在 ccdt 终端里用 /login）';
+      signedOut: '未登录（在图形客户端的“设置 → 账号与额度”里登录，或在 cctun 终端里用 /login）';
       signedIn: '已登录';
       setupToken: 'Setup token 已配置';
       none: '未保存';
@@ -925,7 +997,7 @@ export type Resources = {
       noKey: '没有保存 API key。';
       removeUsed: '删除服务端保存的 API key，改用订阅登录？正在运行的不受影响；这不会在 Claude Console 里吊销它。';
       removeKept: '删除服务端保存的 API key？这不会在 Claude Console 里吊销它。';
-      usage: '用法：ccdt account [--json]｜ccdt account api-key [remove]｜ccdt account use subscription|api-key';
+      usage: '用法：cctun account [--json]｜cctun account api-key [remove]｜cctun account use subscription|api-key';
     };
   };
   common: {
@@ -1112,7 +1184,7 @@ export type Resources = {
       githubWorking_other: '从 GitHub 下载并升级到 {{version}}（{{count}} 个会话正在运行）';
       notes: '查看 {{version}} 的更新内容';
       clientAvailable: '客户端可升级到 {{version}}';
-      confirmInstall: '安装 {{version}} 会退出这份应用的所有连接，其他连接上正在运行的任务可能中断；终端里打开的 ccdt 也请先退出。安装后客户端会自动重启。继续升级？';
+      confirmInstall: '安装 {{version}} 会退出这份应用的所有连接，其他连接上正在运行的任务可能中断；终端里打开的 cctun 也请先退出。安装后客户端会自动重启。继续升级？';
     };
     reconnect: {
       body: '与服务端的连接断开了，正在重新连接。服务端上的任务照常运行，连上后补上期间的内容。';
@@ -1172,7 +1244,7 @@ export type Resources = {
       already: '客户端已经在升级了。';
       connectFirst: '请先连接服务。';
       othersOpen: '其他连接的窗口没有退出，请先退出它们再升级。';
-      title: '正在升级 CC Desk Tunnel';
+      title: '正在升级 CC Tunnel';
       body: '安装完成后会自动重新打开。';
       macPrepareFailed: '准备 macOS 更新失败（{{reason}}）。当前应用仍可使用，请重试。';
       macInstallLocation: '应用所在位置无法自动更新。请将应用安装到你有写入权限的“应用程序”目录后重试。';
@@ -1187,11 +1259,11 @@ export type Resources = {
       copy: '复制';
       paste: '粘贴';
       selectAll: '全选';
-      about: '关于 CC Desk Tunnel';
-      hide: '隐藏 CC Desk Tunnel';
+      about: '关于 CC Tunnel';
+      hide: '隐藏 CC Tunnel';
       hideOthers: '隐藏其他';
       unhide: '全部显示';
-      quit: '退出 CC Desk Tunnel';
+      quit: '退出 CC Tunnel';
       edit: '编辑';
       window: '窗口';
       develop: '开发';
@@ -1201,7 +1273,7 @@ export type Resources = {
       newLogin: '新的登录窗口';
       stayInBackground: '关闭窗口时留在后台';
       quit: '退出';
-      backgroundTitle: 'CC Desk Tunnel 仍在后台运行';
+      backgroundTitle: 'CC Tunnel 仍在后台运行';
       backgroundBody: '点击托盘图标恢复窗口；右键图标选择“退出”才会结束连接。';
     };
     bridge: {
@@ -1324,8 +1396,8 @@ export type Resources = {
       blocked: '{{name}} 被 Windows 或安全软件拦截，无法启动（系统错误 {{code}}）。\n{{hint}}';
       cannotStart: '{{name}} 无法启动（系统错误 {{code}}）。\n请重新安装本应用；仍然出现时检查安全软件的拦截记录。';
       exitCode: '（退出代码 {{code}}）';
-      sshdSaid: '内置的 OpenSSH 服务（ccdt-sshd.exe）已退出{{code}}。\n它的输出：{{said}}';
-      sshdExited: '内置的 OpenSSH 服务（ccdt-sshd.exe）已退出{{code}}。\n请重新连接；反复出现时重新安装本应用。';
+      sshdSaid: '内置的 OpenSSH 服务（cctun-sshd.exe）已退出{{code}}。\n它的输出：{{said}}';
+      sshdExited: '内置的 OpenSSH 服务（cctun-sshd.exe）已退出{{code}}。\n请重新连接；反复出现时重新安装本应用。';
       notStartedSaid: '本机的 SSH 服务没能启动。\n它的输出：{{said}}';
       exitedSaid: '本机的 SSH 服务已退出。\n它的输出：{{said}}';
       notStarted: '本机的 SSH 服务没能启动。\n常见原因是内置的 PowerShell 或 OpenSSH 被安全软件拦截。{{hint}}';
@@ -1386,7 +1458,7 @@ export type Resources = {
       upgradeRefused: '服务端拒绝了升级。';
       declined: '没有升级服务端。';
       upgradeFailed: '服务端升级失败。';
-      manual: '服务端 {{version}} 需要更新镜像，请在服务器上执行 sudo cc-desk-tunnel upgrade；没有这个命令的旧部署重新运行安装命令即可。';
+      manual: '服务端 {{version}} 需要更新镜像，请在服务器上执行 sudo cc-tunnel upgrade；没有这个命令的旧部署重新运行安装命令即可。';
       noNewer: '服务端没有找到更新的正式版本。';
       closed: '与服务端的连接断开了；稍后重新连接，查看它是否已经升级。';
       unreachable: '连不上服务端：{{reason}}';
@@ -1401,12 +1473,12 @@ export type Resources = {
       noServer: '服务端没有提供文件访问。';
       unreachable: '这台电脑现在连不上：它可能不在线，或执行通道尚未就绪。';
     };
-    ccdt: {
-      said: 'ccdt：{{said}}';
-      failed: 'ccdt 没有运行成功：{{reason}}';
-      noTerminal: '没有找到可以打开的终端程序：请在终端里运行 ccdt open。';
+    cctun: {
+      said: 'cctun：{{said}}';
+      failed: 'cctun 没有运行成功：{{reason}}';
+      noTerminal: '没有找到可以打开的终端程序：请在终端里运行 cctun open。';
       terminalFailed: '打开终端失败：{{reason}}';
-      badAddress: '这个连接的地址不能交给 ccdt。';
+      badAddress: '这个连接的地址不能交给 cctun。';
     };
     connections: {
       nameTooLong: '名称最多 {{max}} 个字。';
@@ -1611,7 +1683,7 @@ export type Resources = {
       newTag: '新';
       changed: '这一版有新内容';
       changedTag: '更新';
-      kicker: 'CC Desk Tunnel 帮助';
+      kicker: 'CC Tunnel 帮助';
       hero: {
         line1: 'Claude Code 住在服务器上，';
         line2: '你的每台电脑都是它的手';
@@ -1682,7 +1754,7 @@ export type Resources = {
       compose: {
         claude: '登录页的测试补好了，全部通过。';
         working: '✻ 你写的时候，Claude 在上方照常输出';
-        hint: ' ccdt 输入框 · Enter 发送 · Ctrl+] 收起 · Alt+Enter 换行 · Esc 清空 ';
+        hint: ' cctun 输入框 · Enter 发送 · Ctrl+] 收起 · Alt+Enter 换行 · Esc 清空 ';
         draft: '注册页也照这样补上';
       };
       agents: {
@@ -1813,7 +1885,7 @@ export type Resources = {
           steps1: readonly [
             {
               title: '登录 Claude 账号';
-              text: '服务端登录一次，所有电脑、浏览器和 `ccdt` 共用。';
+              text: '服务端登录一次，所有电脑、浏览器和 `cctun` 共用。';
               action: '账号与额度';
             },
             {
@@ -1857,11 +1929,11 @@ export type Resources = {
         words: '项目 文件夹 分叉 编辑重发 置顶 重命名 导出 移除 普通会话 最近';
         blocks: {
           list1: readonly [
-            '**项目**：左栏“项目”旁点 + 添加，可以改名。在 `ccdt` 里开会话，也会把那个文件夹登记为项目。按住项目那一行拖到别的项目前后，或在项目的右键菜单（或 ⋯）里选“上移”“下移”，可以调整顺序；置顶的项目在别的电脑上也排在这台电脑的项目前面。',
-            '**普通会话**：点“新建会话”得到，不属于项目，列在“最近”。工作目录默认在“文档\\CC Desk Tunnel”下，可在[常规](settings:general)里更换。',
+            '**项目**：左栏“项目”旁点 + 添加，可以改名。在 `cctun` 里开会话，也会把那个文件夹登记为项目。按住项目那一行拖到别的项目前后，或在项目的右键菜单（或 ⋯）里选“上移”“下移”，可以调整顺序；置顶的项目在别的电脑上也排在这台电脑的项目前面。',
+            '**普通会话**：点“新建会话”得到，不属于项目，列在“最近”。工作目录默认在“文档\\CC Tunnel”下，可在[常规](settings:general)里更换。',
           ];
           list2: readonly [
-            '**各端同一份项目**：项目由服务端登记，每台电脑、浏览器和 `ccdt` 看到的一样，离线电脑的项目也在；改名和顺序各端一致。',
+            '**各端同一份项目**：项目由服务端登记，每台电脑、浏览器和 `cctun` 看到的一样，离线电脑的项目也在；改名和顺序各端一致。',
             '**移除项目**：只是不再列为项目。文件夹、会话和项目记忆都不动，其中的会话变成普通会话；再添加同一个文件夹，就都回来了。',
           ];
           list3: readonly [
@@ -1870,7 +1942,7 @@ export type Resources = {
           ];
           tip1: {
             title: '右键会话';
-            text: '置顶、重命名、导出 Markdown、用 `ccdt` 打开，都在会话的右键菜单（或 ⋯）里。';
+            text: '置顶、重命名、导出 Markdown、用 `cctun` 打开，都在会话的右键菜单（或 ⋯）里。';
           };
           export: '导出 Markdown';
           p1: '会话右键（或 ⋯）→“导出 Markdown”。可以只要问答，或加上中途插话、全部步骤（思考与工具调用）；也可以只要最近几轮。超出已加载的部分时另外读取更早的历史，不会加载进对话。';
@@ -1900,9 +1972,9 @@ export type Resources = {
           };
           queue: '排队发送';
           queueActions: readonly ['打开外观设置', '打开快捷键设置'];
-          queueUsage: '插话加进正在进行的这一轮；排队则等这一轮做完，再作为新的一轮发出。运行中按 [[queueSend]] 或长按发送键排队（设置的“外观”里可以改成 Enter 排队），每轮发一条，压缩上下文也可排队。排着的消息显示在输入框上方，每条只显示第一行：鼠标停在上面一会儿，或在手机上点它，就展开全文。按住左侧拖动柄排序，也可立即插话、撤回修改或删除。停止、出错或服务重启后队列暂停，点队列上方的「继续」接着发，会话列表里也标着。还在等后台任务做完时，队列上方会写明。会话开在 `ccdt` 终端里时，排着的消息等终端关掉后暂停，同样点「继续」接着发。';
+          queueUsage: '插话加进正在进行的这一轮；排队则等这一轮做完，再作为新的一轮发出。运行中按 [[queueSend]] 或长按发送键排队（设置的“外观”里可以改成 Enter 排队），每轮发一条，压缩上下文也可排队。排着的消息显示在输入框上方，每条只显示第一行：鼠标停在上面一会儿，或在手机上点它，就展开全文。按住左侧拖动柄排序，也可立即插话、撤回修改或删除。停止、出错或服务重启后队列暂停，点队列上方的「继续」接着发，会话列表里也标着。还在等后台任务做完时，队列上方会写明。会话开在 `cctun` 终端里时，排着的消息等终端关掉后暂停，同样点「继续」接着发。';
           tasks: '任务清单';
-          p2: '较长的工作，Claude 会先列出步骤，做完一步勾一步。没做完时清单显示在输入框上方，点标题可以折叠；`ccdt status` 和 ACP 编辑器里也看得到进度。较新的模型本来不列清单，本服务替它打开了；不需要时在 CLI 设置里关掉“任务清单”。';
+          p2: '较长的工作，Claude 会先列出步骤，做完一步勾一步。没做完时清单显示在输入框上方，点标题可以折叠；`cctun status` 和 ACP 编辑器里也看得到进度。较新的模型本来不列清单，本服务替它打开了；不需要时在 CLI 设置里关掉“任务清单”。';
           prompts1: {
             title: '试试这样说';
             items: readonly [
@@ -2039,7 +2111,7 @@ export type Resources = {
           ];
           list1: readonly [
             '由这台电脑上的客户端到点发送：客户端要开着并已连接。关窗口只是收到托盘，不影响。',
-            '会话开在终端（ccdt）里时，等终端空闲、输入框空着，再像手打一样输进去，用的是终端当前的模型。',
+            '会话开在终端（cctun）里时，等终端空闲、输入框空着，再像手打一样输进去，用的是终端当前的模型。',
             '晚了 10 分钟还发不出的那一次跳过，并通知你。',
             '用自动审批，否则会停在审批处等人；怎么让它一路做完见[让任务自己跑完](#unattended)。',
           ];
@@ -2051,7 +2123,7 @@ export type Resources = {
         words: '其他设备 多台 另一台 电脑 移动 离线 在线 分叉 新建 项目 起名 重命名 改名 别名 主机名';
         blocks: {
           list1: readonly [
-            '**接入**：在另一台电脑上装图形客户端，登录同一个服务端。没有图形界面的机器用 [ccdt online](#always-online)。',
+            '**接入**：在另一台电脑上装图形客户端，登录同一个服务端。没有图形界面的机器用 [cctun online](#always-online)。',
             '**那台在线时**：会话照常操作，命令在那台执行。输入框上方的提示可以关掉，关掉后那里显示那台电脑的名字，点它提示回来；接到本机、分叉也在会话的右键菜单里。',
             '**那台离线时**：会话只能查看，可以接到本机继续，或分叉到本机。',
           ];
@@ -2062,7 +2134,7 @@ export type Resources = {
           'no-project': '那台电脑上还没有项目';
           p1: '这里只能在别的电脑已有的项目里开会话。它还没有项目时，两种办法：';
           list3: readonly [
-            '**在那台电脑上添加**：在它的客户端里添加项目，或在它的项目文件夹里运行一次 `ccdt`。之后这里就能在它的项目里开会话。',
+            '**在那台电脑上添加**：在它的客户端里添加项目，或在它的项目文件夹里运行一次 `cctun`。之后这里就能在它的项目里开会话。',
             '**不建项目，直接让 Claude 过去做**：在这台电脑的任何会话里说出那台电脑的名字。',
           ];
           prompts1: {
@@ -2074,14 +2146,14 @@ export type Resources = {
           };
           names: '给电脑起名';
           namesList: readonly [
-            '**在哪里改**：在侧栏里右键那台电脑（或点它的 ⋯）选“重命名”，或在“设置 → 设备名称”里改；终端里用 `ccdt devices rename <电脑> <名字>`。留空恢复为主机名。',
-            '**谁跟着改**：各个窗口、手机和 `ccdt` 都显示这个名字，鼠标停在侧栏的电脑名上能看到它的主机名。Claude 也知道这个名字，说“在书房那台上跑一下测试”就行。',
+            '**在哪里改**：在侧栏里右键那台电脑（或点它的 ⋯）选“重命名”，或在“设置 → 设备名称”里改；终端里用 `cctun devices rename <电脑> <名字>`。留空恢复为主机名。',
+            '**谁跟着改**：各个窗口、手机和 `cctun` 都显示这个名字，鼠标停在侧栏的电脑名上能看到它的主机名。Claude 也知道这个名字，说“在书房那台上跑一下测试”就行。',
             '**不变的**：Claude 连接它用的主机名（如 `device-laptop-7q2`）在它第一次连上时定下，改名、换主机名都不变，以前对话里写下的路径照样能打开。名字不能和别的电脑重复；服务器本身的名字在[服务端标识](#background)里改。',
           ];
         };
         news: {
           list2: '在另一台电脑的项目里开会话，或把会话移过去';
-          names: '给电脑起个好认的名字，各个窗口、ccdt 和 Claude 都用它';
+          names: '给电脑起个好认的名字，各个窗口、cctun 和 Claude 都用它';
         };
       };
       'remote-ops': {
@@ -2112,7 +2184,7 @@ export type Resources = {
           list1: readonly [
             '你提到别的电脑时它才过去；没说时，命令都在会话自己的那台电脑上执行。',
             '在那边只做你要求的事，改动前先问你。',
-            '那台电脑要在线：图形客户端开着（收在托盘也算），或运行着 `ccdt online`。',
+            '那台电脑要在线：图形客户端开着（收在托盘也算），或运行着 `cctun online`。',
             '名字写出能区分的一段就行。不确定时问它“现在哪些电脑在线”。',
             '要在那台电脑上留着开发服务、`watch` 或长任务跑，让它在后台跑即可：Claude 会交给那台电脑的[后台服务](#bg-services)持有，网络闪断或换个会话都不影响。',
           ];
@@ -2121,9 +2193,9 @@ export type Resources = {
       'bg-services': {
         title: '后台服务';
         lead: '开发服务器、watch、要跑几个小时的其他 agent，由电脑上的客户端直接持有，不随 ssh 命令、断线重连或服务端升级而中断。';
-        words: '后台服务 services bg 开发服务器 dev server watch 长驻 进程 日志 退出 通知 ccdt online';
+        words: '后台服务 services bg 开发服务器 dev server watch 长驻 进程 日志 退出 通知 cctun online';
         blocks: {
-          p1: '单条 `ssh` 命令结束或网络闪断时，它启动的子进程会被执行通道一并回收。需要一直跑在电脑上的进程，Claude 会改用 `services` 交给那台电脑的图形客户端或 [ccdt online](#always-online) 持有：这一轮回答完它继续跑，断线重连和服务端重启都不影响。';
+          p1: '单条 `ssh` 命令结束或网络闪断时，它启动的子进程会被执行通道一并回收。需要一直跑在电脑上的进程，Claude 会改用 `services` 交给那台电脑的图形客户端或 [cctun online](#always-online) 持有：这一轮回答完它继续跑，断线重连和服务端重启都不影响。';
           prompts1: {
             title: '试试这样说';
             items: readonly [
@@ -2165,8 +2237,8 @@ export type Resources = {
           };
           control: '生命周期与开关';
           list1: readonly [
-            '**随连接结束，不留孤儿进程**：网络闪断、自动重连和服务端升级期间，服务留在电脑上继续跑；你在图形客户端里断开连接或退出程序（托盘退出、关窗退出、升级重启）前，若有服务在跑会先弹窗确认，确认后一并结束；被服务端断开或退出 `ccdt online` 时也会自动结束。',
-            '**服务归谁持有**：由正在执行这台电脑命令的程序启动，图形客户端优先于 `ccdt online`。两个都开着时，各自持有的服务都会列出，只随持有它的程序退出而结束。在终端 ccdt 里打开的会话不影响归属，关掉那个终端，服务照常运行；只开着 ccdt 终端时不能启动后台服务。',
+            '**随连接结束，不留孤儿进程**：网络闪断、自动重连和服务端升级期间，服务留在电脑上继续跑；你在图形客户端里断开连接或退出程序（托盘退出、关窗退出、升级重启）前，若有服务在跑会先弹窗确认，确认后一并结束；被服务端断开或退出 `cctun online` 时也会自动结束。',
+            '**服务归谁持有**：由正在执行这台电脑命令的程序启动，图形客户端优先于 `cctun online`。两个都开着时，各自持有的服务都会列出，只随持有它的程序退出而结束。在终端 cctun 里打开的会话不影响归属，关掉那个终端，服务照常运行；只开着 cctun 终端时不能启动后台服务。',
             '**意外退出通知**：不是主动停止、且退出码不为 0 时，图形客户端会发出失败通知，点开回到启动它的会话并选中该服务的输出。',
             '**随时可关掉启动权限**：在[常规](settings:general)里关掉“允许 Claude 启动后台服务”后，这台电脑拒绝 Claude 发起的 `services run` / `services restart`，已经在跑的和你在界面上手动点重启不受影响。每台电脑最多同时运行 16 个服务。',
           ];
@@ -2176,7 +2248,7 @@ export type Resources = {
       forwards: {
         title: '端口转发';
         lead: '让服务器上的程序（包括 Claude）访问这台电脑或其局域网里的服务，比如开发服务器、数据库。';
-        words: '端口转发 转发 隧道 端口 本机服务 开发服务器 数据库 局域网 NAS localhost 回环 ccdt forward mcp 杀毒 安全软件 防火墙';
+        words: '端口转发 转发 隧道 端口 本机服务 开发服务器 数据库 局域网 NAS localhost 回环 cctun forward mcp 杀毒 安全软件 防火墙';
         blocks: {
           p1: '服务器在自己的回环上监听一个端口，连接经已有的加密通道到这台电脑，再由这台电脑连到你指定的地址。默认关闭。';
           steps1: readonly [
@@ -2203,17 +2275,17 @@ export type Resources = {
               },
             ];
           };
-          ccdt: '在终端里设置';
+          cctun: '在终端里设置';
           code1: {
             label: '添加并打开';
-            text: 'ccdt forward add 8080 127.0.0.1:3000 web\nccdt forward on';
+            text: 'cctun forward add 8080 127.0.0.1:3000 web\ncctun forward on';
           };
-          p3: '`ccdt forward` 列出规则，`remove` 删除，`off` 关闭。添加和打开须在终端里由人确认。';
+          p3: '`cctun forward` 列出规则，`remove` 删除，`off` 关闭。添加和打开须在终端里由人确认。';
           list1: readonly [
-            '**随客户端启停**：桌面客户端开着时由它登记，没开时由 [ccdt online](#always-online) 登记，都退出后转发随之关闭。',
+            '**随客户端启停**：桌面客户端开着时由它登记，没开时由 [cctun online](#always-online) 登记，都退出后转发随之关闭。',
             '**目标地址不离开这台电脑**：服务端只知道端口和名称。',
             '**只在服务器的回环上监听**：外网连不上，但服务器上的任何程序都能用这个端口。',
-            '**安全软件**：去连目标的是桌面客户端（或 `ccdt`）自己，不另起程序，也不在这台电脑上开端口。安全软件或防火墙询问时，确认是你设置的目标再允许；没有询问却连不上时，查它的拦截记录。公司电脑先问 IT。',
+            '**安全软件**：去连目标的是桌面客户端（或 `cctun`）自己，不另起程序，也不在这台电脑上开端口。安全软件或防火墙询问时，确认是你设置的目标再允许；没有询问却连不上时，查它的拦截记录。公司电脑先问 IT。',
           ];
           note1: {
             title: '同意是把关，不是隔离';
@@ -2226,7 +2298,7 @@ export type Resources = {
       mcp: {
         title: '电脑上的 MCP';
         lead: 'Claude Code 运行在服务端：服务端连得到的 MCP 一直可以直接配在服务器上用；只在你电脑上或内网里的 MCP，交给那台电脑接过来。';
-        words: 'MCP 本机 本地 工具 stdio Streamable HTTP SSE JSON Playwright 浏览器 Figma 数据库 ccdt mcp mcp.json 端口转发 安全软件 服务端 服务器 云端 公网';
+        words: 'MCP 本机 本地 工具 stdio Streamable HTTP SSE JSON Playwright 浏览器 Figma 数据库 cctun mcp mcp.json 端口转发 安全软件 服务端 服务器 云端 公网';
         blocks: {
           where: '两种放法';
           table1: {
@@ -2243,7 +2315,7 @@ export type Resources = {
             ];
           };
           p0: '没有这项时，Claude 只能经 ssh 在电脑上跑命令间接用这类工具；接成 MCP 后，它们就是 Claude 自己的工具，审批、图片、进度都和平常一样。';
-          p1: '桌面客户端或 [ccdt online](#always-online) 会在电脑里直接托管你配置的 MCP，经已有的加密通道接给服务端上的 Claude；同一台电脑上的多个桌面窗口与 `ccdt` 自动共用同一套 MCP 进程，不会重复启动。聊天会话和 [ccdt](#ccdt) 终端都能直接用，不改服务器上的全局 Claude Code 配置。';
+          p1: '桌面客户端或 [cctun online](#always-online) 会在电脑里直接托管你配置的 MCP，经已有的加密通道接给服务端上的 Claude；同一台电脑上的多个桌面窗口与 `cctun` 自动共用同一套 MCP 进程，不会重复启动。聊天会话和 [cctun](#cctun) 终端都能直接用，不改服务器上的全局 Claude Code 配置。';
           add: '在设置里添加';
           steps1: readonly [
             {
@@ -2287,7 +2359,7 @@ export type Resources = {
             text: '{\n  "mcpServers": {\n    "playwright": {\n      "command": "npx",\n      "args": ["-y", "@playwright/mcp@latest"]\n    }\n  }\n}';
           };
           claude: '直接让 Claude 代加';
-          p2: '不用自己动手，可以直接跟 Claude 说，它会在会话所在的电脑上运行 `ccdt mcp add` 帮你配好，改完立刻生效。';
+          p2: '不用自己动手，可以直接跟 Claude 说，它会在会话所在的电脑上运行 `cctun mcp add` 帮你配好，改完立刻生效。';
           prompts1: {
             items: readonly [
               {
@@ -2298,27 +2370,27 @@ export type Resources = {
               },
             ];
           };
-          ccdt: '在终端里管理';
+          cctun: '在终端里管理';
           code1: {
             label: '命令与 URL 示例';
-            text: 'ccdt mcp add playwright -- npx -y @playwright/mcp@latest\nccdt mcp add -t http figma http://127.0.0.1:3845/mcp\nccdt mcp list';
+            text: 'cctun mcp add playwright -- npx -y @playwright/mcp@latest\ncctun mcp add -t http figma http://127.0.0.1:3845/mcp\ncctun mcp list';
           };
-          p3: '写法同 `claude mcp`：`add-json` 用 JSON 添加，`enable` / `disable` 开关，`remove` 删除，`get` 查看（密钥自动打码）。无界面机器配合 [ccdt online](#always-online) 同样可用。';
+          p3: '写法同 `claude mcp`：`add-json` 用 JSON 添加，`enable` / `disable` 开关，`remove` 删除，`get` 查看（密钥自动打码）。无界面机器配合 [cctun online](#always-online) 同样可用。';
           servers: '连着几个服务端时';
           p4: '配置一台电脑一份，每项分别记着给哪些服务端用：';
           list2: readonly [
             '**新加的只给当前服务端**：在哪个服务端的窗口里加，就只给那个服务端；让 Claude 代加的，只给它所在的服务端。',
             '**开关管当前服务端**：设置页每项的开关只开关当前窗口的服务端；条目下注明“所有服务端”或“另有 N 个服务端”。',
             '**早先加的给所有服务端**：在某个服务端关掉后，其他服务端照常可用。',
-            '**终端里**：`ccdt mcp add`、`add-json`、`enable`、`disable` 默认只作用于当前服务端，加 `--server <名称>` 可指定服务端（`list`、`get` 也按它显示开关状态），加 `--all-services` 则作用于所有服务端。',
+            '**终端里**：`cctun mcp add`、`add-json`、`enable`、`disable` 默认只作用于当前服务端，加 `--server <名称>` 可指定服务端（`list`、`get` 也按它显示开关状态），加 `--all-services` 则作用于所有服务端。',
           ];
           status: '状态与排错';
           list1: readonly [
             '**只在电脑在线时可用**：MCP 跑在会话所在的那台电脑上；电脑离线时工具不可用，连回来后自动恢复。',
-            '**终端会话沿用打开时的 MCP**：[ccdt](#ccdt) 终端里新加的 MCP 要下次打开才接上；聊天会话随时接上。',
+            '**终端会话沿用打开时的 MCP**：[cctun](#cctun) 终端里新加的 MCP 要下次打开才接上；聊天会话随时接上。',
             '**连不上时看通知和设置页**：这台电脑上的 MCP 启动或运行失败时，桌面端会发出通知，点开即可跳到设置页查看具体原因；会话里也会有一条简短提醒。',
-            '**网页和手机只读查看**：在浏览器或手机的“各电脑 MCP”可看各台在线电脑的 MCP 状态；增删请在对应电脑的桌面客户端、终端 `ccdt mcp` 或让 Claude 代劳。',
-            '**安全软件**：客户端和 `ccdt` 直接托管上游进程，不在电脑上开监听端口。若安全软件拦截了某个 MCP 命令，查看保护历史记录；公司电脑先问 IT。',
+            '**网页和手机只读查看**：在浏览器或手机的“各电脑 MCP”可看各台在线电脑的 MCP 状态；增删请在对应电脑的桌面客户端、终端 `cctun mcp` 或让 Claude 代劳。',
+            '**安全软件**：客户端和 `cctun` 直接托管上游进程，不在电脑上开监听端口。若安全软件拦截了某个 MCP 命令，查看保护历史记录；公司电脑先问 IT。',
           ];
           note1: {
             title: '和端口转发的区别';
@@ -2430,7 +2502,7 @@ export type Resources = {
           how: '它怎么接给 Claude';
           p2: '内置浏览器是这台电脑自带的一个 [MCP](#mcp)，名字是 `browser`，不用配置：桌面客户端连着时，这台电脑上的会话里 Claude 就有这组工具。';
           list3: readonly [
-            '**要桌面客户端开着**：浏览器在客户端里；只运行 [ccdt online](#always-online) 的电脑没有。会话开在 ccdt 终端里时照样能用，站点询问和交接显示在客户端的面板里。',
+            '**要桌面客户端开着**：浏览器在客户端里；只运行 [cctun online](#always-online) 的电脑没有。会话开在 cctun 终端里时照样能用，站点询问和交接显示在客户端的面板里。',
             '**审批照常**：Claude 调用浏览器工具时，仍按会话的[权限模式](#approval)审批；站点的允许、询问、禁止是这台电脑另加的一道。',
             '**同名时内置的优先**：在“MCP（这台电脑）”里另配了叫 `browser` 的服务时，内置浏览器开着它就不接入。',
             '**如实报告自己**：浏览器默认不把自己装成别的浏览器，个别网站可能因此拒绝在这里登录。调试页面时让 Claude 模拟别的设备，只影响那个页面。',
@@ -2439,32 +2511,32 @@ export type Resources = {
       };
       'always-online': {
         title: '无界面的机器保持在线';
-        lead: 'NAS、服务器、树莓派这类没有图形界面的机器，用 ccdt online 一直在线，Claude 随时能过去。';
-        words: 'ccdt online 在线 NAS 服务器 树莓派 后台 systemd 无界面 headless';
+        lead: 'NAS、服务器、树莓派这类没有图形界面的机器，用 cctun online 一直在线，Claude 随时能过去。';
+        words: 'cctun online 在线 NAS 服务器 树莓派 后台 systemd 无界面 headless';
         blocks: {
           steps1: readonly [
             {
-              title: '在那台机器上安装 ccdt';
+              title: '在那台机器上安装 cctun';
               text: '只为当前用户安装，不需要管理员权限。';
             },
             {
               title: '登录';
-              text: '运行 `ccdt login`，填服务地址、证书指纹和服务凭据。';
+              text: '运行 `cctun login`，填服务地址、证书指纹和服务凭据。';
             },
             {
               title: '保持在线';
-              text: '运行 `ccdt online`，断线自动重连，Ctrl+C 结束。';
+              text: '运行 `cctun online`，断线自动重连，Ctrl+C 结束。';
             },
           ];
           code1: {
             label: 'Linux、macOS 安装';
-            text: 'curl -fsSL https://github.com/ipest-info/cc-desk-tunnel/releases/latest/download/install-ccdt.sh | sh';
+            text: 'curl -fsSL https://github.com/ipest-info/cc-tunnel/releases/latest/download/install-cctun.sh | sh';
           };
           code2: {
             label: '放到后台运行';
-            text: 'nohup ccdt online >> ~/ccdt-online.log 2>&1 &';
+            text: 'nohup cctun online >> ~/cctun-online.log 2>&1 &';
           };
-          p1: '开机自动在线（systemd 用户服务）和 Windows 的写法见[终端客户端文档](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/cli.md#保持在线)。';
+          p1: '开机自动在线（systemd 用户服务）和 Windows 的写法见[终端客户端文档](https://github.com/ipest-info/cc-tunnel/blob/main/docs/cli.md#保持在线)。';
           prompts1: {
             title: '然后在任何会话里';
             items: readonly [
@@ -2508,12 +2580,12 @@ export type Resources = {
           list1: '网页端能在电脑已有的项目里新建会话';
         };
       };
-      ccdt: {
-        title: '终端客户端 ccdt';
+      cctun: {
+        title: '终端客户端 cctun';
         lead: '在自己的终端里用原版 Claude Code，和这里共用同一批会话。';
-        words: 'ccdt 终端 命令行 CLI 原版 terminal 额度 省';
+        words: 'cctun 终端 命令行 CLI 原版 terminal 额度 省';
         blocks: {
-          workflow: '推荐用法：在 ccdt 里干活，在客户端里看';
+          workflow: '推荐用法：在 cctun 里干活，在客户端里看';
           steps1: readonly [
             {
               title: '在客户端里建好项目和会话';
@@ -2521,49 +2593,49 @@ export type Resources = {
               action: '添加项目';
             },
             {
-              title: '会话右键“用 ccdt 打开”';
+              title: '会话右键“用 cctun 打开”';
               text: '直接在终端里接着这个会话，不用再登录。';
             },
             {
-              title: '一边在 ccdt 里做，一边在客户端里看';
+              title: '一边在 cctun 里做，一边在客户端里看';
               text: '终端里的请求更省 5 小时额度；客户端同步显示它做了什么，折叠排版更好读。';
             },
           ];
           note1: {
             title: '会话开在终端里时';
-            text: '客户端里显示终端开在哪台电脑、在做什么。在这里写的消息发到那边的终端里，和在终端里输入一样，只是开头的 `!` 当普通文字，不会在那边执行命令；终端空闲时也可以在这里压缩。终端在等确认、开着菜单，或输入框里已有内容时不发，要在那边处理。点“接着聊”可以关掉那边的终端，在这里继续；那边的 ccdt 留着待命，电脑仍然在线，按回车就能接回去。';
+            text: '客户端里显示终端开在哪台电脑、在做什么。在这里写的消息发到那边的终端里，和在终端里输入一样，只是开头的 `!` 当普通文字，不会在那边执行命令；终端空闲时也可以在这里压缩。终端在等确认、开着菜单，或输入框里已有内容时不发，要在那边处理。点“接着聊”可以关掉那边的终端，在这里继续；那边的 cctun 留着待命，电脑仍然在线，按回车就能接回去。';
           };
           tip2: {
             title: '在本机写好再发：Ctrl+]';
-            text: '服务端离得远时，在 Claude Code 里每打一个字都要等一次往返，中文输入尤其明显。在 ccdt 里按 `Ctrl+]`，底部打开它自己的输入框：整条写好，Enter 发出，和这里的输入框一样。写的时候 Claude 在上方照常输出。再按 `Ctrl+]` 收起。在 `ccdt config` 里可以把打开键换成 `F2` 或关掉（`ccdt.compose`），也可以让 `ccdt` 一启动就带着输入框（`ccdt.composeOpen`）。';
+            text: '服务端离得远时，在 Claude Code 里每打一个字都要等一次往返，中文输入尤其明显。在 cctun 里按 `Ctrl+]`，底部打开它自己的输入框：整条写好，Enter 发出，和这里的输入框一样。写的时候 Claude 在上方照常输出。再按 `Ctrl+]` 收起。在 `cctun config` 里可以把打开键换成 `F2` 或关掉（`cctun.compose`），也可以让 `cctun` 一启动就带着输入框（`cctun.composeOpen`）。';
           };
           commands: '常用命令';
           table1: {
             head: readonly ['命令', '作用'];
             rows: readonly [
-              readonly ['`ccdt`', '在项目文件夹里运行：接着最近的会话，没有就新建'],
-              readonly ['`ccdt -r`', '从这个项目的会话里选一个'],
-              readonly ['`ccdt new`', '新建会话'],
-              readonly ['`ccdt usage`', '额度与调用统计；`--here` 只看这台电脑'],
-              readonly ['`ccdt devices`', '各台电脑的名字和主机名；`rename` 给电脑起名'],
-              readonly ['`ccdt config`', '查看和修改设置'],
-              readonly ['`ccdt upgrade`', '升级服务端和 ccdt'],
+              readonly ['`cctun`', '在项目文件夹里运行：接着最近的会话，没有就新建'],
+              readonly ['`cctun -r`', '从这个项目的会话里选一个'],
+              readonly ['`cctun new`', '新建会话'],
+              readonly ['`cctun usage`', '额度与调用统计；`--here` 只看这台电脑'],
+              readonly ['`cctun devices`', '各台电脑的名字和主机名；`rename` 给电脑起名'],
+              readonly ['`cctun config`', '查看和修改设置'],
+              readonly ['`cctun upgrade`', '升级服务端和 cctun'],
             ];
           };
           list1: readonly [
-            '**已经装好了**：图形客户端自带 `ccdt`，随它升级，新开一个终端窗口就能用。macOS 要先把应用放进“应用程序”打开一次。',
+            '**已经装好了**：图形客户端自带 `cctun`，随它升级，新开一个终端窗口就能用。macOS 要先把应用放进“应用程序”打开一次。',
           ];
         };
         news: {
-          list1: '图形客户端自带 ccdt';
+          list1: '图形客户端自带 cctun';
           note1: '终端开着的会话，在任一端都能发消息给它，或接过来接着聊';
-          tip2: 'ccdt 里按 Ctrl+] 打开本地输入框，打字不用逐键等网络';
+          tip2: 'cctun 里按 Ctrl+] 打开本地输入框，打字不用逐键等网络';
         };
       };
       agents: {
         title: '与其他 agent 协作';
         lead: 'Claude 能调用你电脑上的 Codex 等 agent；其他 agent 和脚本也能把任务交给 Claude。';
-        words: 'agent Codex Gemini 脚本 ccdt -p 派发 自动化 退出码';
+        words: 'agent Codex Gemini 脚本 cctun -p 派发 自动化 退出码';
         blocks: {
           'call-others': '让 Claude 调用其他 agent';
           prompts1: {
@@ -2575,42 +2647,42 @@ export type Resources = {
             ];
           };
           'called-by-others': '让其他 agent 调用 Claude';
-          p1: '其他 agent 或脚本在电脑上运行 `ccdt -p`，写法与 `claude -p` 相同。派出的任务就是普通会话，这里看得到、能插话、能审批。';
+          p1: '其他 agent 或脚本在电脑上运行 `cctun -p`，写法与 `claude -p` 相同。派出的任务就是普通会话，这里看得到、能插话、能审批。';
           code1: {
             label: '派发';
-            text: 'ccdt -p "修复登录页的报错" --output-format json';
+            text: 'cctun -p "修复登录页的报错" --output-format json';
           };
           table1: {
             head: readonly ['跟进', '作用'];
             rows: readonly [
-              readonly ['`ccdt status <会话>`', '在做什么、在等什么、任务清单做到哪'],
-              readonly ['`ccdt tell <会话> "…"`', '中途追加指示；加 `--queue` 等这一轮做完再发'],
-              readonly ['`ccdt wait <会话>`', '等到这一轮结束'],
-              readonly ['`ccdt approve` · `deny`', 'Claude 要批准时（退出码 2），由调用方回答'],
+              readonly ['`cctun status <会话>`', '在做什么、在等什么、任务清单做到哪'],
+              readonly ['`cctun tell <会话> "…"`', '中途追加指示；加 `--queue` 等这一轮做完再发'],
+              readonly ['`cctun wait <会话>`', '等到这一轮结束'],
+              readonly ['`cctun approve` · `deny`', 'Claude 要批准时（退出码 2），由调用方回答'],
             ];
           };
           tip1: {
             title: '把用法交给你的 agent';
-            text: '告诉它“运行 `ccdt help agents`，按里面的说明把任务交给 Claude”。那是写给模型看的完整说明。';
+            text: '告诉它“运行 `cctun help agents`，按里面的说明把任务交给 Claude”。那是写给模型看的完整说明。';
           };
         };
       };
       acp: {
         title: '在编辑器里用（ACP）';
-        lead: 'Zed、JetBrains、T3 Code、acpx 等支持 ACP 的工具，把 ccdt acp 配成 agent，就能在编辑器里用服务端上的 Claude。';
+        lead: 'Zed、JetBrains、T3 Code、acpx 等支持 ACP 的工具，把 cctun acp 配成 agent，就能在编辑器里用服务端上的 Claude。';
         words: 'ACP Zed JetBrains T3 Code acpx 编辑器 IDE MCP 会话工具';
         blocks: {
           code1: {
             label: 'Zed：settings.json';
-            text: '{ "agent_servers": { "CC Desk Tunnel": { "type": "custom", "command": "ccdt", "args": ["acp"] } } }';
+            text: '{ "agent_servers": { "CC Tunnel": { "type": "custom", "command": "cctun", "args": ["acp"] } } }';
           };
           code2: {
             label: 'acpx：项目里的 .acpxrc.json';
-            text: '{ "agents": { "ccdt": { "argv": ["ccdt", "acp"] } } }';
+            text: '{ "agents": { "cctun": { "argv": ["cctun", "acp"] } } }';
           };
           list1: readonly [
             '会话建在编辑器打开的文件夹对应的项目里，这里同样看得到。',
-            '编辑器提供的 MCP 服务（stdio、Streamable HTTP 或 SSE）仅供新建或载入的会话使用；编辑器连着期间，其他窗口里的同一会话也能用。再次载入时更新清单，关闭会话或断开编辑器连接时撤销。请求头和环境变量只保存在运行 ccdt acp 的电脑内存中。服务端本机的会话不接入这些服务，只用服务端自己的 MCP 配置。',
+            '编辑器提供的 MCP 服务（stdio、Streamable HTTP 或 SSE）仅供新建或载入的会话使用；编辑器连着期间，其他窗口里的同一会话也能用。再次载入时更新清单，关闭会话或断开编辑器连接时撤销。请求头和环境变量只保存在运行 cctun acp 的电脑内存中。服务端本机的会话不接入这些服务，只用服务端自己的 MCP 配置。',
             '审批变成编辑器里的权限请求；模型、推理强度和审批模式在编辑器里直接选。',
             'Claude 的任务清单作为 ACP 的计划（plan）交给编辑器；上下文用了多少、会话累计的估算费用作为用量更新（usage_update），每轮用了多少 token 随这一轮的回复一起交给编辑器。编辑器支持就会显示。',
             '编辑器里发的图片保存在这台电脑上，提示超过 16,000 字时，编辑器附带的文件内容（放不下时整段提示）也一样，由 Claude 经执行通道读取，与图形客户端粘贴截图相同，载入的会话在别的电脑上也能读到；工具返回的图片也会交给编辑器。',
@@ -2629,7 +2701,7 @@ export type Resources = {
         words: '额度 用量 5 小时 每周 限额 费用 token 调用日志 省';
         blocks: {
           list1: readonly [
-            '**5 小时额度紧张时用 `ccdt`**：图形客户端经官方 Agent SDK 运行。据社区实测，同样的用量，计入 5 小时额度的比例约为交互式 CLI 的两倍；每周额度不受影响。见 [ccdt 的推荐用法](#ccdt)。',
+            '**5 小时额度紧张时用 `cctun`**：图形客户端经官方 Agent SDK 运行。据社区实测，同样的用量，计入 5 小时额度的比例约为交互式 CLI 的两倍；每周额度不受影响。见 [cctun 的推荐用法](#cctun)。',
             '**输入框旁显示额度**：在[外观](settings:appearance)里打开。显示 5 小时和整个账号的每周用量；当前模型另有每周限额且用得更多时（如 Max 的 Fable），改显示那一项并标出模型。',
             '**快速模式不走套餐额度**：订阅账号开了它，直接从额外用量扣费，见[快速模式](#model-settings#fast)。',
             '**调用日志**：每次请求的模型、Token 和等价费用；金额按 API 价格估算，不是账单。用了不止一台电脑时，可以按电脑筛选，并看到每台电脑各占多少。',
@@ -2641,17 +2713,17 @@ export type Resources = {
       };
       account: {
         title: 'Claude 账号';
-        lead: '账号登录在服务端，所有电脑、浏览器和 ccdt 共用。';
+        lead: '账号登录在服务端，所有电脑、浏览器和 cctun 共用。';
         words: '登录 退出 账号 setup token 订阅 授权 API key 按量计费 切换';
         blocks: {
           list1: readonly [
             '**普通登录**：打开官方授权页，把页面给出的代码粘贴回来。',
             '**Setup token**：由服务端生成，或粘贴已有的；这种方式可能看不到邮箱、订阅类型和完整额度。',
-            '**退出登录**：移除服务端保存的令牌，保留会话记录。在 `ccdt` 里执行官方的 `/logout` 不会移除它。',
+            '**退出登录**：移除服务端保存的令牌，保留会话记录。在 `cctun` 里执行官方的 `/logout` 不会移除它。',
           ];
           warn1: {
             title: '服务器所在地就是你的使用地点';
-            text: '请求都从服务器发出。请用位于支持地区、来源正常的服务器，见[账号须知](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/account.md)。';
+            text: '请求都从服务器发出。请用位于支持地区、来源正常的服务器，见[账号须知](https://github.com/ipest-info/cc-tunnel/blob/main/docs/account.md)。';
           };
           actions1: readonly ['账号与额度'];
           'api-key': '用 API key 按量计费';
@@ -2659,11 +2731,11 @@ export type Resources = {
           apiKeyList: readonly [
             '**什么时候生效**：切换只影响之后开始的对话和终端；正在运行的那一次继续用它开始时的凭据。',
             '**怎么计费**：用 API key 时按用量计费，订阅额度不适用。账号页显示今天和最近 7 天的估算费用，输入框旁显示本会话的估算费用；以 Claude Console 的账单为准。',
-            '**终端里不再问**：在 `ccdt` 打开的终端里也直接用这个 key，不会弹出“是否使用这个 API key”的确认。',
+            '**终端里不再问**：在 `cctun` 打开的终端里也直接用这个 key，不会弹出“是否使用这个 API key”的确认。',
             '**保存在哪**：只存在服务端，界面上只显示末 4 位。删除后改回订阅登录；删除不会在 Claude Console 里吊销它。',
-            '**在终端里管理**：`ccdt account` 查看、添加、切换和删除，见 [ccdt](#ccdt)。',
+            '**在终端里管理**：`cctun account` 查看、添加、切换和删除，见 [cctun](#cctun)。',
           ];
-          apiKeyActions: readonly ['打开账号与额度', 'ccdt 的用法'];
+          apiKeyActions: readonly ['打开账号与额度', 'cctun 的用法'];
         };
         news: {
           'api-key': '可以用 API key 按量计费，和订阅登录同时保存、随时切换。';
@@ -2672,7 +2744,7 @@ export type Resources = {
       settings: {
         title: '设置指南';
         lead: '设置项多，大多数保持默认就好。先看想达到什么效果，再去改对应的几项；几项合起来才起作用的，下面各篇讲清楚怎么搭配。';
-        words: '设置 选项 配置 本机 服务端 Claude Code CLI config 默认 ccdt';
+        words: '设置 选项 配置 本机 服务端 Claude Code CLI config 默认 cctun';
         blocks: {
           table1: {
             head: readonly ['想要', '看这里'];
@@ -2697,7 +2769,7 @@ export type Resources = {
           };
           tip2: {
             title: '界面语言';
-            text: '默认跟随系统，可在[外观](settings:appearance)里改为中文或 English；`ccdt` 用 `ccdt config ccdt.language`。Claude 用什么语言回复，另在[记忆与说明](#memory#habits)里设。';
+            text: '默认跟随系统，可在[外观](settings:appearance)里改为中文或 English；`cctun` 用 `cctun config cctun.language`。Claude 用什么语言回复，另在[记忆与说明](#memory#habits)里设。';
           };
           scopes: '设置分三组';
           table2: {
@@ -2707,11 +2779,11 @@ export type Resources = {
               readonly ['**服务端**', '连到这个服务端的所有电脑（Shell 只对这台电脑）'],
               readonly [
                 '**Claude Code**',
-                '服务器上 Claude Code 自己的设置，所有会话和 `ccdt` 共用',
+                '服务器上 Claude Code 自己的设置，所有会话和 `cctun` 共用',
               ],
             ];
           };
-          cli: '有几项 CLI 设置只在 ccdt 里起作用';
+          cli: '有几项 CLI 设置只在 cctun 里起作用';
           p1: 'CLI 设置和 Claude Code 的 `/config` 是同一份，从下一次运行起生效。其中几项是官方终端界面的功能，图形客户端里的会话用不上：';
           table3: {
             head: readonly ['设置', '在图形客户端里'];
@@ -2730,9 +2802,9 @@ export type Resources = {
           p2: '服务端自带的 Claude Code 和每个版本一起测试，默认用它。想先用上新版本的功能或模型，可以在 [CLI 设置](settings:claude)顶部另装一个自定义版本（Docker 部署的服务端）：';
           list1: readonly [
             '**安装**：一键装 npm 上的最新版，或填版本号装指定版本。自定义版本只有一个，装新的会替换旧的。',
-            '**选用**：“对话使用”管客户端和浏览器里的会话，“终端使用”管 `ccdt` 打开的终端，可以分开选。对之后启动的会话生效，进行中的不受影响。同一个会话换版本后接着聊，记录照常互通。',
+            '**选用**：“对话使用”管客户端和浏览器里的会话，“终端使用”管 `cctun` 打开的终端，可以分开选。对之后启动的会话生效，进行中的不受影响。同一个会话换版本后接着聊，记录照常互通。',
             '**退回**：随时切回自带版本，或卸载自定义版本；自带版本一直都在。',
-            '**在终端里**：`ccdt config claude.custom latest` 装最新版（或填版本号），`none` 卸载；`ccdt config claude.chat custom`、`claude.terminal` 选用。',
+            '**在终端里**：`cctun config claude.custom latest` 装最新版（或填版本号），`none` 卸载；`cctun config claude.chat custom`、`claude.terminal` 选用。',
             '**保存**：装在服务端的数据目录里，重启、升级服务端后还在，约占 800 MB。被替换或卸载的版本在服务端下次启动时清除。Claude Code 自己的自动更新仍然关闭，版本只在你装的时候变。',
           ];
           note1: {
@@ -2781,14 +2853,14 @@ export type Resources = {
             '**上下文至少**：小会话就算全价重读也不贵，不值得压缩。',
             '**压缩是一次真实请求**，计入额度，摘要也会丢掉细节。离开一会儿就回来的，用不着它。',
             '**关掉时**，快过期时在会话里提醒你，压不压你来定。已经过期的长会话，先切到便宜些的模型再压缩，或者干脆新开一个。',
-            '`ccdt` 里的会话先由 Claude Code 自己压缩：开关和上下文大小用这里的，时间固定在约 54 分钟；它没压缩的，服务端约 56 分钟时在终端里输入 /compact 补上，终端在回答、开着菜单或输入框里有内容时不输入。',
+            '`cctun` 里的会话先由 Claude Code 自己压缩：开关和上下文大小用这里的，时间固定在约 54 分钟；它没压缩的，服务端约 56 分钟时在终端里输入 /compact 补上，终端在回答、开着菜单或输入框里有内容时不输入。',
           ];
           window: '上下文快满时的压缩';
           p5: '这是另一回事：会话长到接近模型的上下文上限时，Claude Code 自动压缩后接着做。由 [CLI 设置](settings:claude)里的“自动压缩上下文”控制，默认开。';
           list3: readonly [
             '**自动压缩窗口**：上下文到多大就压缩，最小 10 万。设小一些，每轮重读的少，更省、Claude 也更专注；代价是更常压缩、丢细节。1M 上下文的模型可以设在 30 万～50 万，免得会话越聊越贵。',
             '**提前准备压缩摘要**：后台先把摘要算好，到压缩时少等一会儿。',
-            '**关掉“自动压缩上下文”**，上下文满了只能手动压缩或新开会话；`ccdt` 里的空闲压缩也随之关闭。',
+            '**关掉“自动压缩上下文”**，上下文满了只能手动压缩或新开会话；`cctun` 里的空闲压缩也随之关闭。',
           ];
           tip1: {
             title: '手动压缩挑时机';
@@ -2829,7 +2901,7 @@ export type Resources = {
           list1: readonly [
             '[CLI 设置](settings:claude)里打开后，要你批准的调用不再等你，立即拒绝；Claude 知道被拒，会换个做法，或者在最后告诉你。',
             '**和自动审批一起用**：允许规则和自动审批照常先判断，自动审批放行它认为安全的，剩下的才被拒绝。手动审批下几乎什么都做不成。',
-            '**对所有会话生效**，包括 `ccdt`。任务跑完记得关掉，不然你在旁边时它也不会再问你。',
+            '**对所有会话生效**，包括 `cctun`。任务跑完记得关掉，不然你在旁边时它也不会再问你。',
           ];
           question: 'Claude 提问';
           p1: '图形客户端里的提问卡片会一直等你回答。无人值守的任务，在提示词里说清楚做到哪一步、不要提问：';
@@ -2840,7 +2912,7 @@ export type Resources = {
               },
             ];
           };
-          p2: '`ccdt` 里还可以用 CLI 设置“提问无人回答时”：过一会儿带着已选的选项自己继续。';
+          p2: '`cctun` 里还可以用 CLI 设置“提问无人回答时”：过一会儿带着已选的选项自己继续。';
           limit: '额度用尽';
           p3: '图形客户端里，额度用尽这一轮就结束了。想让它在额度重置后接着做，直接跟 Claude 说，它会建一个[定时任务](#schedules)：';
           prompts2: {
@@ -2850,7 +2922,7 @@ export type Resources = {
               },
             ];
           };
-          p4: '重置时间在[账号与额度](settings:account)里看。`ccdt` 里不用这样做：CLI 设置“额度用尽后自动继续”默认开，终端会等到重置后接着做。';
+          p4: '重置时间在[账号与额度](settings:account)里看。`cctun` 里不用这样做：CLI 设置“额度用尽后自动继续”默认开，终端会等到重置后接着做。';
           recipe: '一套可靠的搭配';
           steps1: readonly [
             {
@@ -2896,7 +2968,7 @@ export type Resources = {
           list3: readonly [
             '**备用模型**：主模型过载或不可用时，按顺序换下一个，把这一轮做完；下一条消息又先试主模型。不填时只重试主模型，还不行就报错。',
             '最多 3 个，用逗号分开，比如 `sonnet, haiku`。换过去的那一轮没有缓存，会贵一些。',
-            '**触发安全拦截时换模型**：Claude Code 的安全检查偶尔会拦下一条请求，默认换一个模型继续。关掉后，图形客户端里这一轮出错结束；`ccdt` 里会暂停，让你选换模型还是改提示词。',
+            '**触发安全拦截时换模型**：Claude Code 的安全检查偶尔会拦下一条请求，默认换一个模型继续。关掉后，图形客户端里这一轮出错结束；`cctun` 里会暂停，让你选换模型还是改提示词。',
           ];
           actions1: readonly ['打开 CLI 设置'];
         };
@@ -2951,7 +3023,7 @@ export type Resources = {
             '**手动关联**：在侧栏的项目菜单里选“记忆…”，把它关联到另一个项目的记忆，离线电脑上的项目也能选；在那里也能取消关联，取消后它用一份自己的记忆（此刻共用记忆的副本），以后不再按地址自动共用。',
             '**单个会话**：会话菜单里“使用其他项目的记忆…”，让这个会话（比如一个普通会话）用某个项目的记忆。',
             '**自动共用时会告诉你**：这台电脑的项目因为地址相同开始和别的项目共用记忆时，通知（铃铛）里说一次，点它打开那个项目的“记忆…”，不想共用就在那里取消。',
-            '**在终端里**：`ccdt memory` 看当前文件夹所在项目的记忆和与谁共用；`ccdt memory link <项目>` 关联、`ccdt memory unlink` 取消，`ccdt memory use <项目> --session <会话>` 给一个会话选。ccdt 打开共用记忆的会话时，开头多一行说明。',
+            '**在终端里**：`cctun memory` 看当前文件夹所在项目的记忆和与谁共用；`cctun memory link <项目>` 关联、`cctun memory unlink` 取消，`cctun memory use <项目> --session <会话>` 给一个会话选。cctun 打开共用记忆的会话时，开头多一行说明。',
             '加入共用时，原来的记忆会并进去：文件按名合并，同名的保留较新的，另一份改名留着；原来那份不删。从下一次运行起生效。',
             '共用记忆里写的路径、装了什么工具，可能只对某一台电脑成立：Claude 会先在当前电脑上核实再用。',
             '索引 `MEMORY.md` 超过 200 行或 25 KB 时，会话开头读不全，“记忆…”里会提示，可以让 Claude 整理。',
@@ -3034,7 +3106,7 @@ export type Resources = {
             '开启后，这些工具也不能改 Claude Code 自己的设置文件；Claude 的记忆和计划文件不受影响。',
           ];
           checkpoints: '文件检查点';
-          p2: '编辑前留快照，供 `/rewind` 撤回。只在 `ccdt` 里有用，也只覆盖服务器上用编辑工具改的文件。你电脑上的项目用 Git 管理更可靠。';
+          p2: '编辑前留快照，供 `/rewind` 撤回。只在 `cctun` 里有用，也只覆盖服务器上用编辑工具改的文件。你电脑上的项目用 Git 管理更可靠。';
           note1: {
             title: '还有两条';
             text: '“不等审批，直接拒绝”见[让任务自己跑完](#unattended#deny)。Claude Code 安全拦截在任何模式下都会问，见[审批模式](#approval)。';
@@ -3080,8 +3152,8 @@ export type Resources = {
             rows: readonly [
               readonly ['`ApprovalRequested`', '等待审批，包括批准计划'],
               readonly ['`QuestionAsked`', 'Claude 提问，等你回答'],
-              readonly ['`TerminalWaiting`', '`ccdt` 终端里等你确认'],
-              readonly ['`TerminalTurnEnded`', '`ccdt` 终端里 Claude 回答完了'],
+              readonly ['`TerminalWaiting`', '`cctun` 终端里等你确认'],
+              readonly ['`TerminalTurnEnded`', '`cctun` 终端里 Claude 回答完了'],
               readonly ['`WaitResolved`', '上面三种等待已有人处理，或运行已结束'],
               readonly ['`BackgroundOnly`', '这一轮回答完了，只剩后台任务'],
               readonly ['`RunError`', '运行出错'],
@@ -3165,7 +3237,7 @@ export type Resources = {
             '**多个服务端**：每个服务端一个窗口，凭据、草稿和定时任务各自保存。',
           ];
           identity: '分清几个服务端';
-          p3: '在[设置 › 设备名称](settings:identity)给服务端起名、选颜色和图标。标识存在服务端，所有客户端（包括浏览器和手机）和 ccdt 显示的都一样：窗口顶上一条它的颜色，左栏最上面是它的图标，ccdt 终端的标签页标题前带上它的名字。点左栏的图标，可以切到其他服务端的窗口，或登录新的服务端。';
+          p3: '在[设置 › 设备名称](settings:identity)给服务端起名、选颜色和图标。标识存在服务端，所有客户端（包括浏览器和手机）和 cctun 显示的都一样：窗口顶上一条它的颜色，左栏最上面是它的图标，cctun 终端的标签页标题前带上它的名字。点左栏的图标，可以切到其他服务端的窗口，或登录新的服务端。';
           actions1: readonly ['通知设置', '插件设置'];
           push: '推送到手机';
           p1: '不在电脑前时，用[插件](#plugins)把审批、提问、完成推送到手机。插件在服务端运行，所有设备共用；你正在电脑前看着的会话不推送。每个插件推哪些事，可在它的设置里逐个关掉。';
@@ -3173,11 +3245,11 @@ export type Resources = {
           list2: readonly [
             '**哪个会话吵就免打扰它**：在会话菜单、“文件”菜单或通知列表里点“免打扰”。所有窗口都不再提醒，插件也不推送，审批和提问也一样。',
             '**侧栏标出**：免打扰的会话名字旁有个划掉的铃铛；“设置 → 通知”里列出全部，可以一键取消。',
-            '**ccdt 也能设**：`ccdt mute <会话>`、`ccdt unmute <会话>`，派发出去的会话不想打扰人时用。',
+            '**cctun 也能设**：`cctun mute <会话>`、`cctun unmute <会话>`，派发出去的会话不想打扰人时用。',
           ];
           'quiet-devices': '按电脑不提醒';
-          terminal: '用 ccdt 时';
-          p2: '终端里 Claude 回答完、或终端在等你确认时，同样会通知和推送；ccdt 窗口在前台时不提醒。后台还在跑命令不影响：Claude 说完就通知，命令跑完后 Claude 接着说完，再通知一次。';
+          terminal: '用 cctun 时';
+          p2: '终端里 Claude 回答完、或终端在等你确认时，同样会通知和推送；cctun 窗口在前台时不提醒。后台还在跑命令不影响：Claude 说完就通知，命令跑完后 Claude 接着说完，再通知一次。';
           list3: readonly [
             '**不想被某台电脑打扰**：在侧栏“其他设备”里右键它的名字，或在它的会话菜单里，或在[设置 → 通知](settings:notifications)关掉它的开关。这里不弹提醒，也不计入未读，通知列表里仍有记录。',
             '**和会话免打扰不同**：这项只保存在当前客户端（桌面端各窗口共用，浏览器独立），只影响这里的提醒；别的客户端照常，服务端的手机推送插件也不受影响。点侧栏电脑名旁划掉的铃铛即可恢复。',
@@ -3187,12 +3259,12 @@ export type Resources = {
           identity: '给服务端起名、选颜色和图标，几个服务端一眼分开';
           mute: '会话可设免打扰，审批和完成可推送到手机';
           'quiet-devices': '某台电脑的会话可以在这里不弹提醒、不计未读';
-          terminal: '用 ccdt 时也有通知和推送';
+          terminal: '用 cctun 时也有通知和推送';
         };
       };
       upgrade: {
         title: '升级';
-        lead: '客户端、ccdt 和服务端要同一版本；在客户端里点一下就能升级，不用登录服务器。';
+        lead: '客户端、cctun 和服务端要同一版本；在客户端里点一下就能升级，不用登录服务器。';
         words: '升级 更新 版本 不一致 新版本';
         blocks: {
           steps1: readonly [
@@ -3210,7 +3282,7 @@ export type Resources = {
               text: 'Windows 在客户端里下载安装，服务端还没备好安装包时可改从 GitHub 下载；macOS 在“更新”菜单或登录页从 GitHub 下载同一版本，装好后自动重新打开；Linux 重新下载安装。';
             },
           ];
-          list1: readonly ['自带的 `ccdt` 随图形客户端升级；单独安装的运行 `ccdt upgrade`。'];
+          list1: readonly ['自带的 `cctun` 随图形客户端升级；单独安装的运行 `cctun upgrade`。'];
         };
       };
       safety: {
@@ -3219,13 +3291,13 @@ export type Resources = {
         words: '安全 凭据 token 泄漏 沙箱 风险 隐私';
         blocks: {
           list1: readonly [
-            '**服务凭据等于完全控制权**：不要截图、不要贴到聊天和 issue 里。泄漏后在服务器上运行 `sudo cc-desk-tunnel token` 更换。',
+            '**服务凭据等于完全控制权**：不要截图、不要贴到聊天和 issue 里。泄漏后在服务器上运行 `sudo cc-tunnel token` 更换。',
             '**不是沙箱**：Claude 能访问你的用户在那台电脑上能访问的一切，也能连到你其他在线的电脑。自动审批只放行项目内的操作和你要求过的事，但它是逐条判断，可能误判。',
             '**服务端的秘密**：服务器内核支持 Landlock 时，Claude 和插件读不到服务凭据，改不了服务程序，冒充不了你的客户端。',
             '**数据会离开本机**：读到的文件片段和命令输出，经服务器发往模型服务。',
             '**浏览器访问**不用时关掉，开启时用两步验证。',
           ];
-          p1: '完整说明见[安全须知](https://github.com/ipest-info/cc-desk-tunnel#安全须知)。';
+          p1: '完整说明见[安全须知](https://github.com/ipest-info/cc-tunnel#安全须知)。';
         };
       };
       troubleshoot: {
@@ -3248,12 +3320,12 @@ export type Resources = {
               readonly ['版本不一致', '按提示升级其中一端'],
               readonly [
                 'SSH 服务没能启动、被拦截',
-                '多半是杀毒软件隔离了自带的 ccdt-sshd.exe 或 PowerShell，先看它的保护记录',
+                '多半是杀毒软件隔离了自带的 cctun-sshd.exe 或 PowerShell，先看它的保护记录',
               ],
               readonly ['执行通道没有就绪', '经代理连接时，确认代理允许同一地址的多条连接'],
             ];
           };
-          p1: '要查是哪一段断的：[关于与更新](settings:about)里“打开日志文件夹”，看 `client.log`。更多见[常见问题与排查](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/troubleshooting.md)。';
+          p1: '要查是哪一段断的：[关于与更新](settings:about)里“打开日志文件夹”，看 `client.log`。更多见[常见问题与排查](https://github.com/ipest-info/cc-tunnel/blob/main/docs/troubleshooting.md)。';
         };
       };
       faq: {
@@ -3277,7 +3349,7 @@ export type Resources = {
             {
               q: '5 小时额度掉得很快？';
               a: readonly [
-                '图形客户端经 Agent SDK 运行，计入 5 小时额度约为交互式 CLI 的两倍。长任务放到 `ccdt` 里做。见[额度与用量](#quota)。',
+                '图形客户端经 Agent SDK 运行，计入 5 小时额度约为交互式 CLI 的两倍。长任务放到 `cctun` 里做。见[额度与用量](#quota)。',
               ];
             },
             {
@@ -3302,7 +3374,7 @@ export type Resources = {
               q: '安全软件弹窗或拦截怎么办？';
               a: readonly [
                 'Claude 的命令经内置的 SSH 服务在这台电脑上运行，安全软件可能在它运行脚本、改注册表时弹窗，命令停住等你回应。在电脑前时按弹窗写的操作决定；离开时没人回应，命令会等到超时。也有安全软件不弹窗直接拦下，命令报“拒绝访问”或程序刚启动就退出，Claude 看到时会提醒你。同类操作反复弹窗时，可以在安全软件里信任 `sshd-session.exe` 和 `pwsh.exe`，之后经它们运行的命令不再受行为防护检查。',
-                '内置组件被隔离、端口转发连不上、命令被直接拦下时，先看安全软件的保护历史记录，核对数字签名后只为具体文件放行，不要关闭杀毒软件。见[杀毒软件与 SmartScreen](https://github.com/ipest-info/cc-desk-tunnel/blob/main/docs/troubleshooting.md#杀毒软件与-smartscreen)。',
+                '内置组件被隔离、端口转发连不上、命令被直接拦下时，先看安全软件的保护历史记录，核对数字签名后只为具体文件放行，不要关闭杀毒软件。见[杀毒软件与 SmartScreen](https://github.com/ipest-info/cc-tunnel/blob/main/docs/troubleshooting.md#杀毒软件与-smartscreen)。',
               ];
             },
             {
@@ -3338,7 +3410,7 @@ export type Resources = {
       };
     };
     model: {
-      intro: 'CC Desk Tunnel 的使用帮助，与客户端“帮助”里的内容相同，按主题分组。需要时打开对应的文章。';
+      intro: 'CC Tunnel 的使用帮助，与客户端“帮助”里的内容相同，按主题分组。需要时打开对应的文章。';
       here: '用户的这台电脑';
       settingsPage: '设置 → {{section}}';
       settingsLink: '{{words}}（设置 → {{section}}）';
@@ -3512,7 +3584,7 @@ export type Resources = {
     file: {
       key: '说明';
       guide: {
-        intro: 'CC Desk Tunnel 客户端的定时任务。到点时客户端向会话发送一条带“定时任务”标签的消息，内容为 prompt。';
+        intro: 'CC Tunnel 客户端的定时任务。到点时客户端向会话发送一条带“定时任务”标签的消息，内容为 prompt。';
         reload: '修改本文件后几秒内生效，无需重启；格式不对的任务不会运行，并在客户端“定时任务”面板里提示原因。';
         fields: '任务字段：id（任意不重复字符串）、name、enabled（true/false）、prompt（不超过 15000 字）、schedule、target、model、effort。';
         schedule: 'schedule 四选一，时间均为本机时间：{"type":"once","at":"2026-01-31T09:00"}、{"type":"daily","time":"09:00"}、';
@@ -3694,6 +3766,8 @@ export type Resources = {
       codeNotToken: '这是授权页的代码，不是令牌。请点“生成 setup token”，在第 2 步粘贴它。';
       tokenInvalid: '这不是 setup token：令牌以 sk-ant-oat 开头。';
       savedTokenMalformed: '保存的 setup token 格式不对，无法使用。请退出登录后重新配置。';
+      managed: '此工作空间由管理员分配授权。请在官方终端管理个人登录。';
+      terminalOnly: '此工作空间仅提供官方终端，未启用 SDK 对话。';
       apiKeyInvalid: '这不是 API key：Anthropic 的 API key 以 sk-ant-api 开头，在 Claude Console 的 API Keys 页面创建。';
       apiKeyIsToken: '这是 setup token，不是 API key。请用“Setup token 登录”保存它。';
       apiKeyIsAdmin: '这是 Admin API key，只能管理组织，不能调用模型。请在 Claude Console 另建一个普通的 API key。';
@@ -3721,7 +3795,7 @@ export type Resources = {
       moveRunActive: '请先结束当前运行再把会话移到另一台电脑。';
       compactNoContext: '先建立原生会话再压缩上下文。';
       updating: '会话正在更新，请稍后重试。';
-      inCcdt: '这个会话开在 ccdt 终端里：先接过来或关闭终端，再做这项操作。';
+      inCctun: '这个会话开在 cctun 终端里：先接过来或关闭终端，再做这项操作。';
       notFound: '会话不存在。';
       mcpServerSession: '编辑器无法给服务端本机会话接入 MCP 服务。';
       deleteRunActive: '请先停止运行再删除会话。';
@@ -3745,11 +3819,11 @@ export type Resources = {
       inactive: '审批已失效。';
     };
     settings: {
-      failed: '原生设置文件无法读取或写入；请在 ccdt 里用 /config 检查。';
+      failed: '原生设置文件无法读取或写入；请在 cctun 里用 /config 检查。';
     };
     instructions: {
       failed: '全局说明文件无法读取或写入。';
-      tooLong_other: '全局说明超过 {{count}} 字，请在 ccdt 里用 /memory 编辑。';
+      tooLong_other: '全局说明超过 {{count}} 字，请在 cctun 里用 /memory 编辑。';
       changed: '全局说明已在别处修改，请重新载入后再改。';
     };
     stopped: {
@@ -3850,6 +3924,7 @@ export type Resources = {
       signedOut: '登录已失效，请重新登录。';
       certificateDesktopOnly: '请在桌面客户端管理证书。';
       settingDesktopOnly: '此设置需要在桌面客户端修改。';
+      managedSetting: '网页访问由企业管理员统一管理，不能在这里关闭或更改地址。';
       proxyAddress: '请填写可信反向代理的 IP 地址。';
       publicNeedsHttps: '公网 Web 访问需要 HTTPS。';
       domainNeedsHttps: '域名访问需要 HTTPS。';
@@ -4276,15 +4351,15 @@ export type Resources = {
       title: '重命名会话';
       name: '名称';
     };
-    ccdt: {
-      update: '更新 ccdt';
-      install: '安装 ccdt';
-      needed: '用 ccdt 打开需要先安装终端客户端 ccdt：在自己的终端里使用原版 Claude Code，与这里共用会话。';
+    cctun: {
+      update: '更新 cctun';
+      install: '安装 cctun';
+      needed: '用 cctun 打开需要先安装终端客户端 cctun：在自己的终端里使用原版 Claude Code，与这里共用会话。';
       copy: '复制命令';
       guide: '安装说明';
-      outdated: '这台电脑上的 ccdt 是 {{installed}}，要与服务端同为 {{version}} 才能连接。';
-      runPowerShell: '在 PowerShell 里运行下面这行，装好后再选一次“在 ccdt 中打开”：';
-      runTerminal: '在终端里运行下面这行，装好后再选一次“在 ccdt 中打开”：';
+      outdated: '这台电脑上的 cctun 是 {{installed}}，要与服务端同为 {{version}} 才能连接。';
+      runPowerShell: '在 PowerShell 里运行下面这行，装好后再选一次“在 cctun 中打开”：';
+      runTerminal: '在终端里运行下面这行，装好后再选一次“在 cctun 中打开”：';
     };
     stats: {
       session: '会话统计';
@@ -4431,7 +4506,7 @@ export type Resources = {
       export: '导出 Markdown';
       resync: '重新同步';
       move: '移到项目…';
-      ccdt: '用 ccdt 打开';
+      cctun: '用 cctun 打开';
       refresh: '刷新状态';
       delete: '删除';
       sync: '同步项目说明与技能…';
@@ -4538,7 +4613,7 @@ export type Resources = {
       chat: '对话使用';
       chatDetail: '客户端和浏览器里的会话';
       terminal: '终端使用';
-      terminalDetail: 'ccdt 打开的终端会话';
+      terminalDetail: 'cctun 打开的终端会话';
       bundledOption: '自带 {{version}}';
       customOption: '自定义 {{version}}';
       installed: '已安装 {{version}}';
@@ -4598,7 +4673,7 @@ export type Resources = {
       };
       fileCheckpointingEnabled: {
         title: '文件检查点';
-        detail: '编辑前留快照，供 /rewind 撤回；只在 ccdt 里有用';
+        detail: '编辑前留快照，供 /rewind 撤回；只在 cctun 里有用';
       };
       alwaysThinkingEnabled: {
         title: '思考';
@@ -4619,7 +4694,7 @@ export type Resources = {
       };
       autoContinueAtUsageLimit: {
         title: '额度用尽后自动继续';
-        detail: '等额度重置后接着做；只在 ccdt 里有用';
+        detail: '等额度重置后接着做；只在 cctun 里有用';
       };
       switchModelsOnFlag: {
         title: '触发安全拦截时换模型';
@@ -4639,7 +4714,7 @@ export type Resources = {
       };
       askUserQuestionTimeout: {
         title: '提问无人回答时';
-        detail: '提问等多久后自己继续；只在 ccdt 里有用';
+        detail: '提问等多久后自己继续；只在 cctun 里有用';
         '60s': '60 秒后继续';
         '5m': '5 分钟后继续';
         '10m': '10 分钟后继续';
@@ -4685,7 +4760,7 @@ export type Resources = {
         behavior: '行为';
         permissions: '权限';
       };
-      intro: '服务器上 Claude Code 自己的设置，所有会话和 ccdt 共用，从下一次运行起生效。“默认”即不写入，由 CLI 决定。';
+      intro: '服务器上 Claude Code 自己的设置，所有会话和 cctun 共用，从下一次运行起生效。“默认”即不写入，由 CLI 决定。';
     };
     group: {
       local: '本机';
@@ -4753,7 +4828,7 @@ export type Resources = {
       };
       mcp: {
         name: 'MCP（这台电脑）';
-        words: 'MCP 工具 stdio Streamable HTTP SSE 本地 Playwright 浏览器 服务器 ccdt';
+        words: 'MCP 工具 stdio Streamable HTTP SSE 本地 Playwright 浏览器 服务器 cctun';
       };
       browser: {
         name: '内置浏览器';
@@ -4761,7 +4836,7 @@ export type Resources = {
       };
       mcpBrowser: {
         name: '各电脑 MCP';
-        words: 'MCP 工具 各台电脑 状态 本地 只读 ccdt';
+        words: 'MCP 工具 各台电脑 状态 本地 只读 cctun';
       };
       notifications: {
         name: '通知';
@@ -4813,7 +4888,7 @@ export type Resources = {
       };
       identity: {
         name: '设备名称';
-        words: '服务端标识 名称 颜色 图标 头像 标识 区分 多个服务端 多开 容器 窗口 标题 ccdt 终端 标签页 设备名称 电脑 名字 别名 重命名 改名 主机名 Claude ssh';
+        words: '服务端标识 名称 颜色 图标 头像 标识 区分 多个服务端 多开 容器 窗口 标题 cctun 终端 标签页 设备名称 电脑 名字 别名 重命名 改名 主机名 Claude ssh';
       };
     };
     scope: {
@@ -4823,7 +4898,7 @@ export type Resources = {
       thisDevice: '保存在服务端，只对这台电脑生效。';
     };
     forwards: {
-      scope: '保存在这台电脑，桌面客户端与 ccdt 共用；每个服务端各有一套。';
+      scope: '保存在这台电脑，桌面客户端与 cctun 共用；每个服务端各有一套。';
       intro: '让服务器上的程序（包括 Claude）经服务器的回环端口，访问这台电脑能到达的地址。';
       switch: '端口转发';
       switchDetail: '默认关闭；关闭时只保留执行通道。';
@@ -4857,8 +4932,8 @@ export type Resources = {
       };
     };
     mcp: {
-      scope: '保存在这台电脑，桌面客户端与 ccdt 共用。新加的只给这个服务端用。';
-      intro: '改动立即生效。也可以用 ccdt mcp 管理，或让 Claude 代为添加。';
+      scope: '保存在这台电脑，桌面客户端与 cctun 共用。新加的只给这个服务端用。';
+      intro: '改动立即生效。也可以用 cctun mcp 管理，或让 Claude 代为添加。';
       list: '已配置的 MCP';
       empty: '还没有配置 MCP。';
       configFile: '配置文件';
@@ -4906,7 +4981,7 @@ export type Resources = {
       badEnvLine: '环境变量第 {{line}} 行格式有误，请按 KEY=VALUE 填写。';
       badHeaderLine: '请求头第 {{line}} 行格式有误，请按“名称: 值”填写。';
       readonlyScope: '各在线电脑上报的本地 MCP（只读）。';
-      readonlyIntro: '在对应电脑的桌面客户端或用 ccdt mcp 管理，也可以让 Claude 代为添加。';
+      readonlyIntro: '在对应电脑的桌面客户端或用 cctun mcp 管理，也可以让 Claude 代为添加。';
       noComputers: '当前没有在线的电脑。';
       deviceEmpty: '未配置 MCP。';
     };
@@ -5257,7 +5332,7 @@ export type Resources = {
       upstream: '上游 HTTPS 地址';
       upstreamHint: '已按当前连接填写；请核对反代机器可达的后端地址，避免填写新域名造成循环转发。';
       name: '上游证书校验名';
-      nameHint: '必须与上游证书 SAN 中的 DNS 名称一致；默认部署自签名为 cc-desk-tunnel.local。';
+      nameHint: '必须与上游证书 SAN 中的 DNS 名称一致；默认部署自签名为 cc-tunnel.local。';
       trustFile: '受信任 PEM 文件';
       trustFileHint: '填反代机器上的文件路径。自签名使用证书本身；CA 签发的证书使用对应的根 CA 信任文件。';
       prepare: '如何准备信任文件';
@@ -5282,7 +5357,7 @@ export type Resources = {
     };
     identity: {
       heading: '服务端';
-      intro: '同时用着几个服务端时，用名称、颜色和图标区分它们：窗口左上角、顶部色条、窗口标题和 ccdt 终端的标签页都会显示。';
+      intro: '同时用着几个服务端时，用名称、颜色和图标区分它们：窗口左上角、顶部色条、窗口标题和 cctun 终端的标签页都会显示。';
       name: '名称';
       namePlaceholder: '如：M2-开发';
       color: '颜色';
@@ -5306,7 +5381,7 @@ export type Resources = {
     };
     devices: {
       heading: '电脑';
-      intro: '给电脑起个好认的名字，各个窗口、ccdt 和 Claude 都用它。主机名照旧显示在旁边，Claude 连接它用的主机名不变。';
+      intro: '给电脑起个好认的名字，各个窗口、cctun 和 Claude 都用它。主机名照旧显示在旁边，Claude 连接它用的主机名不变。';
       thisComputer: '{{name}}（这台电脑）';
       hostname: '主机名 {{name}}';
       host: 'Claude 用 {{host}} 连接';
@@ -5319,6 +5394,68 @@ export type Resources = {
   };
 };
 export type Messages = {
+  'account:setup.session': Record<string, never>;
+  'account:setup.title': Record<string, never>;
+  'account:setup.heading': { id: Value };
+  'account:setup.direct': Record<string, never>;
+  'account:setup.proxy': Record<string, never>;
+  'account:setup.api': Record<string, never>;
+  'account:setup.prepare': Record<string, never>;
+  'account:setup.alias': { alias: Value };
+  'account:setup.browserDirect': Record<string, never>;
+  'account:setup.confirm': Record<string, never>;
+  'account:setup.openRoxy': Record<string, never>;
+  'account:setup.roxyFailed': Record<string, never>;
+  'account:setup.signIn': Record<string, never>;
+  'account:setup.instructions': Record<string, never>;
+  'account:setup.openTerminal': Record<string, never>;
+  'account:setup.terminalFailed': Record<string, never>;
+  'account:setup.verify': Record<string, never>;
+  'account:setup.finish': Record<string, never>;
+  'account:setup.unknown': Record<string, never>;
+  'account:setup.pending': Record<string, never>;
+  'account:setup.signedIn': { name: Value };
+  'account:setup.check': Record<string, never>;
+  'account:setup.configured': Record<string, never>;
+  'account:setup.failed': Record<string, never>;
+  'account:setup.connected': Record<string, never>;
+  'account:setup.offline': Record<string, never>;
+  'account:setup.network': Record<string, never>;
+  'account:setup.probe': Record<string, never>;
+  'account:setup.waiting': Record<string, never>;
+  'account:setup.proxyAuth': Record<string, never>;
+  'account:setup.http': { code: Value };
+  'account:setup.probeHelp': Record<string, never>;
+  'account:setup.askAdmin': Record<string, never>;
+  'account:setup.apiTitle': Record<string, never>;
+  'account:setup.local': Record<string, never>;
+  'account:setup.localHint': Record<string, never>;
+  'account:setup.port': Record<string, never>;
+  'account:setup.team': Record<string, never>;
+  'account:setup.profile': Record<string, never>;
+  'account:setup.localCheck': Record<string, never>;
+  'account:setup.openProfile': Record<string, never>;
+  'account:setup.confirmProfile': Record<string, never>;
+  'account:setup.profileDetail': { port: Value; workspaceId: Value; dirId: Value };
+  'account:setup.cancel': Record<string, never>;
+  'account:setup.roxy.ok': Record<string, never>;
+  'account:setup.roxy.opened': Record<string, never>;
+  'account:setup.roxy.unavailable': Record<string, never>;
+  'account:setup.roxy.denied': Record<string, never>;
+  'account:setup.roxy.uncertain': Record<string, never>;
+  'account:setup.roxy.cancelled': Record<string, never>;
+  'account:setup.roxy.busy': Record<string, never>;
+  'account:setup.roxy.timeout': Record<string, never>;
+  'account:setup.roxy.invalid': Record<string, never>;
+  'account:setup.error.proxy-refused': Record<string, never>;
+  'account:setup.error.proxy-dns': Record<string, never>;
+  'account:setup.error.dns': Record<string, never>;
+  'account:setup.error.connect': Record<string, never>;
+  'account:setup.error.timeout': Record<string, never>;
+  'account:setup.error.tls': Record<string, never>;
+  'account:setup.error.certificate': Record<string, never>;
+  'account:setup.error.check': Record<string, never>;
+  'account:setup.localKey': Record<string, never>;
   'account:readFailed': Record<string, never>;
   'account:usage.title': Record<string, never>;
   'account:usage.back': Record<string, never>;
@@ -5887,12 +6024,16 @@ export type Messages = {
   'cli:standby.browser': Record<string, never>;
   'cli:standby.keys': Record<string, never>;
   'cli:standby.reconnecting': Record<string, never>;
+  'cli:mismatch.release': { version: Value; protocol: Value };
   'cli:mismatch.question': { version: Value; service: Value };
   'cli:mismatch.switch': { version: Value };
   'cli:mismatch.upgrade': Record<string, never>;
   'cli:mismatch.later': Record<string, never>;
   'cli:mismatch.again': Record<string, never>;
   'cli:mismatch.howTo': { version: Value; service: Value; page: Value };
+  'cli:mismatch.sameNumber': { version: Value; service: Value };
+  'cli:mismatch.serviceBuilt': Record<string, never>;
+  'cli:mismatch.selfBuilt': { version: Value; page: Value };
   'cli:next.plan': { plan: Value };
   'cli:next.approval': { tool: Value; input: Value };
   'cli:next.approvalSafety': { tool: Value; input: Value };
@@ -6425,11 +6566,11 @@ export type Messages = {
   'desktop:files.closed': Record<string, never>;
   'desktop:files.noServer': Record<string, never>;
   'desktop:files.unreachable': Record<string, never>;
-  'desktop:ccdt.said': { said: Value };
-  'desktop:ccdt.failed': { reason: Value };
-  'desktop:ccdt.noTerminal': Record<string, never>;
-  'desktop:ccdt.terminalFailed': { reason: Value };
-  'desktop:ccdt.badAddress': Record<string, never>;
+  'desktop:cctun.said': { said: Value };
+  'desktop:cctun.failed': { reason: Value };
+  'desktop:cctun.noTerminal': Record<string, never>;
+  'desktop:cctun.terminalFailed': { reason: Value };
+  'desktop:cctun.badAddress': Record<string, never>;
   'desktop:connections.nameTooLong': { max: Value };
   'desktop:connections.nameTaken': Record<string, never>;
   'desktop:connections.tooMany': { max: Value };
@@ -6916,7 +7057,7 @@ export type Messages = {
   'help:articles.forwards.blocks.claude': Record<string, never>;
   'help:articles.forwards.blocks.p2': Record<string, never>;
   'help:articles.forwards.blocks.prompts1.items.0.text': Record<string, never>;
-  'help:articles.forwards.blocks.ccdt': Record<string, never>;
+  'help:articles.forwards.blocks.cctun': Record<string, never>;
   'help:articles.forwards.blocks.code1.label': Record<string, never>;
   'help:articles.forwards.blocks.code1.text': Record<string, never>;
   'help:articles.forwards.blocks.p3': Record<string, never>;
@@ -6965,7 +7106,7 @@ export type Messages = {
   'help:articles.mcp.blocks.p2': Record<string, never>;
   'help:articles.mcp.blocks.prompts1.items.0.text': Record<string, never>;
   'help:articles.mcp.blocks.prompts1.items.1.text': Record<string, never>;
-  'help:articles.mcp.blocks.ccdt': Record<string, never>;
+  'help:articles.mcp.blocks.cctun': Record<string, never>;
   'help:articles.mcp.blocks.code1.label': Record<string, never>;
   'help:articles.mcp.blocks.code1.text': Record<string, never>;
   'help:articles.mcp.blocks.p3': Record<string, never>;
@@ -7081,42 +7222,42 @@ export type Messages = {
   'help:articles.browser.blocks.list1.0': Record<string, never>;
   'help:articles.browser.blocks.list1.1': Record<string, never>;
   'help:articles.browser.news.list1': Record<string, never>;
-  'help:articles.ccdt.title': Record<string, never>;
-  'help:articles.ccdt.lead': Record<string, never>;
-  'help:articles.ccdt.words': Record<string, never>;
-  'help:articles.ccdt.blocks.workflow': Record<string, never>;
-  'help:articles.ccdt.blocks.steps1.0.title': Record<string, never>;
-  'help:articles.ccdt.blocks.steps1.0.text': Record<string, never>;
-  'help:articles.ccdt.blocks.steps1.0.action': Record<string, never>;
-  'help:articles.ccdt.blocks.steps1.1.title': Record<string, never>;
-  'help:articles.ccdt.blocks.steps1.1.text': Record<string, never>;
-  'help:articles.ccdt.blocks.steps1.2.title': Record<string, never>;
-  'help:articles.ccdt.blocks.steps1.2.text': Record<string, never>;
-  'help:articles.ccdt.blocks.note1.title': Record<string, never>;
-  'help:articles.ccdt.blocks.note1.text': Record<string, never>;
-  'help:articles.ccdt.blocks.tip2.title': Record<string, never>;
-  'help:articles.ccdt.blocks.tip2.text': Record<string, never>;
-  'help:articles.ccdt.blocks.commands': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.head.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.head.1': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.0.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.0.1': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.1.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.1.1': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.2.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.2.1': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.3.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.3.1': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.4.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.4.1': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.5.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.5.1': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.6.0': Record<string, never>;
-  'help:articles.ccdt.blocks.table1.rows.6.1': Record<string, never>;
-  'help:articles.ccdt.blocks.list1.0': Record<string, never>;
-  'help:articles.ccdt.news.list1': Record<string, never>;
-  'help:articles.ccdt.news.note1': Record<string, never>;
-  'help:articles.ccdt.news.tip2': Record<string, never>;
+  'help:articles.cctun.title': Record<string, never>;
+  'help:articles.cctun.lead': Record<string, never>;
+  'help:articles.cctun.words': Record<string, never>;
+  'help:articles.cctun.blocks.workflow': Record<string, never>;
+  'help:articles.cctun.blocks.steps1.0.title': Record<string, never>;
+  'help:articles.cctun.blocks.steps1.0.text': Record<string, never>;
+  'help:articles.cctun.blocks.steps1.0.action': Record<string, never>;
+  'help:articles.cctun.blocks.steps1.1.title': Record<string, never>;
+  'help:articles.cctun.blocks.steps1.1.text': Record<string, never>;
+  'help:articles.cctun.blocks.steps1.2.title': Record<string, never>;
+  'help:articles.cctun.blocks.steps1.2.text': Record<string, never>;
+  'help:articles.cctun.blocks.note1.title': Record<string, never>;
+  'help:articles.cctun.blocks.note1.text': Record<string, never>;
+  'help:articles.cctun.blocks.tip2.title': Record<string, never>;
+  'help:articles.cctun.blocks.tip2.text': Record<string, never>;
+  'help:articles.cctun.blocks.commands': Record<string, never>;
+  'help:articles.cctun.blocks.table1.head.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.head.1': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.0.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.0.1': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.1.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.1.1': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.2.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.2.1': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.3.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.3.1': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.4.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.4.1': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.5.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.5.1': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.6.0': Record<string, never>;
+  'help:articles.cctun.blocks.table1.rows.6.1': Record<string, never>;
+  'help:articles.cctun.blocks.list1.0': Record<string, never>;
+  'help:articles.cctun.news.list1': Record<string, never>;
+  'help:articles.cctun.news.note1': Record<string, never>;
+  'help:articles.cctun.news.tip2': Record<string, never>;
   'help:articles.agents.title': Record<string, never>;
   'help:articles.agents.lead': Record<string, never>;
   'help:articles.agents.words': Record<string, never>;
@@ -7885,6 +8026,8 @@ export type Messages = {
   'service:account.codeNotToken': Record<string, never>;
   'service:account.tokenInvalid': Record<string, never>;
   'service:account.savedTokenMalformed': Record<string, never>;
+  'service:account.managed': Record<string, never>;
+  'service:account.terminalOnly': Record<string, never>;
   'service:account.apiKeyInvalid': Record<string, never>;
   'service:account.apiKeyIsToken': Record<string, never>;
   'service:account.apiKeyIsAdmin': Record<string, never>;
@@ -7906,7 +8049,7 @@ export type Messages = {
   'service:session.moveRunActive': Record<string, never>;
   'service:session.compactNoContext': Record<string, never>;
   'service:session.updating': Record<string, never>;
-  'service:session.inCcdt': Record<string, never>;
+  'service:session.inCctun': Record<string, never>;
   'service:session.notFound': Record<string, never>;
   'service:session.mcpServerSession': Record<string, never>;
   'service:session.deleteRunActive': Record<string, never>;
@@ -8003,6 +8146,7 @@ export type Messages = {
   'service:web.signedOut': Record<string, never>;
   'service:web.certificateDesktopOnly': Record<string, never>;
   'service:web.settingDesktopOnly': Record<string, never>;
+  'service:web.managedSetting': Record<string, never>;
   'service:web.proxyAddress': Record<string, never>;
   'service:web.publicNeedsHttps': Record<string, never>;
   'service:web.domainNeedsHttps': Record<string, never>;
@@ -8334,14 +8478,14 @@ export type Messages = {
   'session:delete.question': { title: Value };
   'session:rename.title': Record<string, never>;
   'session:rename.name': Record<string, never>;
-  'session:ccdt.update': Record<string, never>;
-  'session:ccdt.install': Record<string, never>;
-  'session:ccdt.needed': Record<string, never>;
-  'session:ccdt.copy': Record<string, never>;
-  'session:ccdt.guide': Record<string, never>;
-  'session:ccdt.outdated': { installed: Value; version: Value };
-  'session:ccdt.runPowerShell': Record<string, never>;
-  'session:ccdt.runTerminal': Record<string, never>;
+  'session:cctun.update': Record<string, never>;
+  'session:cctun.install': Record<string, never>;
+  'session:cctun.needed': Record<string, never>;
+  'session:cctun.copy': Record<string, never>;
+  'session:cctun.guide': Record<string, never>;
+  'session:cctun.outdated': { installed: Value; version: Value };
+  'session:cctun.runPowerShell': Record<string, never>;
+  'session:cctun.runTerminal': Record<string, never>;
   'session:stats.session': Record<string, never>;
   'session:stats.tokens': Record<string, never>;
   'session:stats.details': Record<string, never>;
@@ -8450,7 +8594,7 @@ export type Messages = {
   'session:action.export': Record<string, never>;
   'session:action.resync': Record<string, never>;
   'session:action.move': Record<string, never>;
-  'session:action.ccdt': Record<string, never>;
+  'session:action.cctun': Record<string, never>;
   'session:action.refresh': Record<string, never>;
   'session:action.delete': Record<string, never>;
   'session:action.sync': Record<string, never>;

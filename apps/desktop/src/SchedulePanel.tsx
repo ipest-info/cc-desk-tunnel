@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Trans } from 'react-i18next';
 import { CalendarClock, Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import type { Effort, NativeCapabilities, Session } from '@cc-desk-tunnel/protocol';
+import type { Effort, NativeCapabilities, Session } from '@cc-tunnel/protocol';
 import { folderName } from './paths.ts';
 import {
   describeSchedule,

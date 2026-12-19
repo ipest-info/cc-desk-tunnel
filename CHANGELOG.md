@@ -6,6 +6,60 @@
 
 本仓库 fork 自 [sun168567/cc-desk-tunnel](https://github.com/sun168567/cc-desk-tunnel)。0.3.30 及更早的版本由原项目发布，这些小节里的安装命令、镜像地址、发布页和议题链接都属于原项目，不适用于本仓库；本仓库的安装方法见 [README](README.md#快速开始)。
 
+## 0.3.31
+
+本仓库自己发布的第一版：改名为 CC Tunnel，命令改为 `cctun`；多了企业管理后台，一台或几台服务器上给每名员工开各自的工作空间；电脑可以起名字；项目可以拖动排序；文件面板能直接输入路径；发往电脑的危险删除一律拒绝；下载、升级和镜像都改用本仓库的地址。
+
+### 新增功能
+
+- 企业管理后台（`deploy/enterprise`）：管理员在网页后台给每名员工开一个工作空间，各有独立的容器、工作目录、服务凭据和带账密的出站代理，统一开通、停用、恢复和删除。（zhaihuilin）
+  - `install-admin.sh` 一键安装和升级，升级失败自动回滚；数据库用 Docker 里的或外部的 PostgreSQL，升级前自动备份；
+  - 用域名远程打开后台，证书自动签发和续期，也可以导入自己的证书；员工的网页版和连接走同一域名的独立端口，复用这张证书；
+  - 用 SSH 接入更多服务器开工作空间；代理账密可以轮换，几个工作空间可以共用一个代理地址；
+  - 「测试出网」检查工作空间经代理能否连到 Claude 的服务；
+  - 后台账号、审计记录、用量与预算；
+  - 「客户端下载」页，帮助中心里有员工上手向导。
+- 给电脑起名：在侧栏的电脑菜单或“设置 → 设备名称”里给电脑起名，各端和 Claude 都用这个名字称呼它，旁边附主机名。`cctun devices` 列出各台电脑，`cctun devices rename <电脑> [名字]` 起名或恢复主机名。（sun168567/cc-desk-tunnel#440）
+- 项目排序：按住侧栏的项目拖到别的项目前后，或在项目菜单里上移、下移，各端看到同一个顺序；置顶的项目在别的电脑上也排在前面。（sun168567/cc-desk-tunnel#441，Pandaver；sun168567/cc-desk-tunnel#442）
+- 文件面板的路径栏可以输入路径，回车前往，是文件就定位并打开；Windows 上能从盘根上到“此电脑”，列出各个盘。（sun168567/cc-desk-tunnel#433）
+- 用源码部署服务端：`install-source.sh` 从本仓库的分支装到 `/opt/cc-tunnel`，在本机构建镜像，以后用 `sudo cc-tunnel upgrade` 跟随分支升级；能接管本仓库 `install.sh` 装在同一位置的部署，配置和数据保留（改名前的旧位置不接管，见升级说明）。
+
+### 优化改进
+
+- 改名：CC Desk Tunnel 改为 CC Tunnel，命令 `ccdt` 改为 `cctun`。安装包、安装脚本（`install-cctun.sh`、`install-cctun.ps1`）、服务端管理命令（`cc-tunnel`）、安装和数据目录、系统服务、容器、数据库和环境变量（`CCDT_*` 改为 `CCTUN_*`，`CC_DESK_TUNNEL_*` 改为 `CC_TUNNEL_*`）随之改名，预构建镜像改为 `ghcr.io/ipest-info/cc-tunnel`，GitHub 仓库改为 [ipest-info/cc-tunnel](https://github.com/ipest-info/cc-tunnel)（旧地址会自动跳转）。
+- 发往电脑的危险删除（删整个盘、主目录、系统目录或项目目录）在任何审批模式下都直接拒绝，不能批准，Claude 会被告知请你自己在那台电脑上执行；查不全的仍然询问。
+- 删除检查对很长的脚本快了约三倍。
+- `cctun login` 连自签证书的服务端、又没给指纹时，在终端里当场让你粘贴指纹，不再只说去图形客户端的一栏里填。
+- 客户端与服务端版本不一致时，提示里写出两边的协议号。
+- 设置里一行按钮太多时按钮折行，左边的文字不再被挤成竖排。（sun168567/cc-desk-tunnel#435，Pandaver）
+- 下载、应用内升级、`cctun upgrade`、服务端检查新版本、安装脚本和预构建镜像（`ghcr.io/ipest-info/cc-tunnel`）都改用本仓库，问题反馈也引到本仓库。
+
+### 问题修复
+
+- 删除检查被 `sudo -n rm -rf /`、`sudo -k rm -rf ~`、`FOO="$BAR" rm -rf ~` 等写法绕过；`cd x; rm -rf *` 这类 `cd` 可能失败的写法、`"$(pwd)"/*` 这类以命令输出开头的路径、`**`、经 `bash -c` 或从标准输入转给电脑的命令也会漏查。
+- 结果已经出来、之后才被停止或断开的运行记成取消，排队也因此暂停。
+- 后台任务结束后几秒内发来的消息丢失。
+- Claude Code 撤回的审批一直挂在界面上，直到这一轮结束。
+- 共享记忆归并时遇到读不了的文件或磁盘满，整个服务退出。
+- 改名、分叉会话时，别的会话到期的排队消息被暂停。
+- 会话目录里的 `settings.local.json` 是坏 JSON、管道或链接时，这个会话每次运行都失败或卡住。
+- 文件面板断线后，服务器上留下 `sftp-server` 进程，之后的操作一直报“Not connected”。
+- 转发的连接还没建立就断开时，`cctun online` 和桌面客户端退出。
+- 经反向代理收到带接口名的 IPv6 地址（如 `fe80::1%eth0`）时，服务端退出。
+- 内置浏览器换到图标地址相同的另一个站点时，标签的图标丢失。（sun168567/cc-desk-tunnel#439，Pandaver）
+- 企业后台：数据库连接中断时后台退出；进程崩溃后留下的锁让后台一直忙；刷新状态与其他操作互相挡住；别人登录失败多次后，正确的密码也登不进去；工作空间的网页版一直返回 404。
+
+### 升级说明
+
+- 协议版本升到 37，图形客户端、`cctun` 与服务端需要一起升级到 0.3.31。
+- 从原项目（sun168567/cc-desk-tunnel）装的 0.3.30 及更早的客户端会到原项目找更新，升级不到这一版：重新从[本仓库的发布页](https://github.com/ipest-info/cc-tunnel/releases/latest)下载安装一次，之后照常在应用内或用 `cctun upgrade` 升级。
+- 改名后不识别旧名字下的安装，也不迁移旧数据，旧的都要先卸载、再重新安装：
+  - 图形客户端换了应用标识，会和旧的 CC Desk Tunnel 并存。装好新版后卸载旧版，重新填服务地址和凭据。
+  - 终端客户端：装好 `cctun` 后删掉旧的 `ccdt`：macOS、Linux 上删 `~/.local/bin/ccdt`、`~/.local/share/ccdt` 和 shell 配置文件里标着 `# ccdt` 的一行；Windows 上删 `%LOCALAPPDATA%\Programs\ccdt`，并从用户 PATH 去掉它。`cctun` 用自己的设置目录，要重新 `cctun login`。
+  - 个人部署的服务端：旧部署先运行 `sudo cc-desk-tunnel uninstall`，再用 `install-source.sh` 重新部署。`/srv/cc-desk-tunnel` 里的旧数据不会被接管，确认不要后自行删除。
+  - 企业后台：先停用并删除旧后台（`ccdt-admin` 系列系统服务、`ccdt-admin-postgres` 容器和 `ccdt-admin-pgdata` 卷、`ccdt-` 开头的工作空间容器、`/opt/ccdt-admin` 和 `/srv/ccdt-workspaces`），再运行 `sudo ./install-admin.sh` 全新安装，重新建账号和工作空间，员工重新登录 Claude。
+- 以后升级企业后台照常运行 `sudo ./install-admin.sh --upgrade`；已有的工作空间在后台逐个停用再恢复，才会换上新镜像；本机运行中的也可以在升级时加 `--with-workspaces` 一并重建，这会中断它们的任务。
+
 ## 0.3.30
 
 记忆与账号版：同一个项目在几台电脑上共用一份 Claude 记忆；可以用官方 API key 登录，并与订阅随时切换；对话内查找重做；`ccdt` 多了本机编辑的输入框；会话的名字在各端一致；内置的 Claude Code 升到 2.1.346。

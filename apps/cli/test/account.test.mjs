@@ -49,7 +49,7 @@ async function run(fake, args, { input = noTerminal, json = false, secret = '' }
   return { code, said: said.join('\n'), printed };
 }
 
-test('ccdt account shows both credentials and which is used, the key by its last characters', async () => {
+test('cctun account shows both credentials and which is used, the key by its last characters', async () => {
   const fake = service({
     loggedIn: true,
     authMethod: 'claude.ai',
@@ -77,7 +77,7 @@ test('ccdt account shows both credentials and which is used, the key by its last
   });
 });
 
-test('ccdt account saves a key read without echo, switches, and removes it', async () => {
+test('cctun account saves a key read without echo, switches, and removes it', async () => {
   const fake = service({ loggedIn: false, authMethod: 'none', login: null });
   const saved = await run(fake, ['api-key'], { secret: `${KEY}\n` });
   assert.equal(saved.code, 0);
@@ -95,7 +95,7 @@ test('ccdt account saves a key read without echo, switches, and removes it', asy
   assert.equal(fake.account.apiKey, undefined);
 });
 
-test('in a terminal, ccdt account offers what can be done, and asks before removing', async () => {
+test('in a terminal, cctun account offers what can be done, and asks before removing', async () => {
   const fake = service({
     loggedIn: true,
     authMethod: 'oauth_token',
@@ -110,4 +110,15 @@ test('in a terminal, ccdt account offers what can be done, and asks before remov
   const kept = await run(fake, ['api-key', 'remove'], { input: terminal('\x1b') });
   assert.equal(kept.code, 1);
   assert.notDeepEqual(fake.asked.at(-1), { type: 'account.apiKey.remove' });
+});
+
+test('managed workspaces show status but cannot change authorization', async () => {
+  const fake = service({ loggedIn: false, login: null, use: 'api-key' });
+  fake.workspace = { id: 'alice', mode: 'api-key' };
+  assert.equal((await run(fake, [], { input: terminal('') })).code, 0);
+  assert.equal((await run(fake, ['use', 'subscription'])).code, 1);
+  assert.deepEqual(
+    fake.asked.map((m) => m.type),
+    ['account.status', 'account.status'],
+  );
 });

@@ -1,13 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { IDENTITY_COLORS, serviceIdentitySchema } from '@cc-desk-tunnel/protocol';
-import type { IdentityColor } from '@cc-desk-tunnel/protocol';
+import { IDENTITY_COLORS, serviceIdentitySchema } from '@cc-tunnel/protocol';
+import type { IdentityColor } from '@cc-tunnel/protocol';
 import type { ProxyClient } from './client.ts';
 import { useT } from './i18n.ts';
 import { IdentityMark } from './identity.tsx';
 import { Row } from './ui.tsx';
 
 // The service's name, colour and mark, which tell it from the user's others in every window, browser and terminal of
-// ccdt. Kept by the service; saved with the button, or taken away.
+// cctun. Kept by the service; saved with the button, or taken away.
 export default function IdentitySettings({ client }: { client: ProxyClient }) {
   const t = useT();
   const identity = useSyncExternalStore(client.subscribe, () => client.getSnapshot().identity);

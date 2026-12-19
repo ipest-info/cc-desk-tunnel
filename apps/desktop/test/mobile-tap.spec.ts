@@ -1,8 +1,8 @@
 import { test, expect, devices } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 
 const { defaultBrowserType: _unusedBrowserType, ...iPhone13 } = devices['iPhone 13'];
 

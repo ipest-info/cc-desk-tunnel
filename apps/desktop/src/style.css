@@ -5466,14 +5466,14 @@ dialog:has(.web-settings-form) {
 .web-proxy-trust > pre {
   margin-top: 10px;
 }
-/* The one line that installs ccdt, wrapped to the dialog rather than scrolled. */
-dialog:has(.ccdt-dialog) {
+/* The one line that installs cctun, wrapped to the dialog rather than scrolled. */
+dialog:has(.cctun-dialog) {
   width: min(600px, calc(100vw - 32px));
 }
-.ccdt-dialog p {
+.cctun-dialog p {
   margin: 0;
 }
-.ccdt-dialog pre {
+.cctun-dialog pre {
   margin: 0;
   padding: 10px 96px 10px 12px;
   border-radius: var(--radius-s);
@@ -5907,4 +5907,136 @@ dialog:has(.ccdt-dialog) {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
+}
+
+.workspace-setup {
+  overflow-wrap: anywhere;
+  padding-block: 16px;
+}
+.workspace-setup h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.workspace-setup li p {
+  color: var(--text-2);
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+.workspace-setup label {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.workspace-setup input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.workspace-check {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.workspace-heading,
+.workspace-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+.workspace-heading {
+  justify-content: space-between;
+}
+.workspace-setup .setup-done {
+  color: var(--ok-text);
+}
+.workspace-setup .setup-bad {
+  color: var(--danger-text);
+}
+.workspace-setup ol {
+  padding: 0;
+  list-style: none;
+}
+.workspace-setup li {
+  padding: 13px 0 13px 28px;
+  border-top: 1px solid var(--line-soft);
+}
+.workspace-setup li strong {
+  position: relative;
+  display: block;
+  font-size: 14px;
+}
+.workspace-setup li strong svg {
+  position: absolute;
+  left: -28px;
+  top: 2px;
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+.workspace-setup li strong svg.setup-done {
+  color: var(--ok);
+}
+.workspace-setup li strong svg.setup-bad {
+  color: var(--danger);
+}
+.workspace-setup details {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.workspace-setup summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+}
+.workspace-local[open] {
+  background: var(--surface-2);
+  padding: 12px;
+  border-radius: 10px;
+}
+.workspace-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.workspace-fields label {
+  align-items: stretch;
+  flex-direction: column;
+  margin: 0;
+}
+.workspace-fields input {
+  width: 100%;
+  min-width: 0;
+}
+.workspace-setup .muted {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 7px 0 0;
+}
+.workspace-setup .button {
+  height: auto;
+  white-space: normal;
+  min-height: 32px;
+}
+
+.workspace-setup .workspace-key {
+  align-items: stretch;
+  flex-direction: column;
+  margin: 10px 0;
+}
+.workspace-key input {
+  min-width: 0;
+  width: 100%;
 }

@@ -29,21 +29,21 @@ import {
   jsonByteLength,
   truncateBgCommandPreview,
   truncateBgLogTail,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import { findGitBash } from './git-bash.mjs';
 import { ProcessSupervisor } from './process-supervisor.mjs';
 import { captureShellEnvironment, resolvePosixShell } from './shell-environment.mjs';
 
 const PRIVATE_ENV_EXACT = new Set([
-  'CC_DESK_TUNNEL_START',
-  'CC_DESK_TUNNEL_PWSH',
-  'CC_DESK_TUNNEL_BASH',
-  'CC_DESK_TUNNEL_SHELL',
-  'CC_DESK_TUNNEL_FILES',
-  'CCDT_TOKEN',
-  'CCDT_CONFIG_DIR',
-  'CCDT_LOG',
-  'CCDT_ARGUMENTS_AS_WRITTEN',
+  'CC_TUNNEL_START',
+  'CC_TUNNEL_PWSH',
+  'CC_TUNNEL_BASH',
+  'CC_TUNNEL_SHELL',
+  'CC_TUNNEL_FILES',
+  'CCTUN_TOKEN',
+  'CCTUN_CONFIG_DIR',
+  'CCTUN_LOG',
+  'CCTUN_ARGUMENTS_AS_WRITTEN',
   'PROXY_TOKEN',
   'PROXY_VENDOR_DIR',
   'PROXY_OPENSSH_DIR',
@@ -556,7 +556,7 @@ export class BgServiceManager {
     this.#scriptDirectory = binaries.scriptDirectory;
     this.#extraEnvironment = {
       ...binaries.environment,
-      ...(serviceUrl ? { CC_DESK_TUNNEL_SERVICE: serviceUrl } : {}),
+      ...(serviceUrl ? { CC_TUNNEL_SERVICE: serviceUrl } : {}),
     };
     this.#allowStart = allowStart;
     this.#graceMs = graceMs;

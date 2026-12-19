@@ -12,7 +12,7 @@ import {
   webCommandSchema,
   webLoginSchema,
   webStoredSettingsSchema,
-} from '@cc-desk-tunnel/protocol';
+} from '@cc-tunnel/protocol';
 import type {
   ServerMessage,
   WebCommand,
@@ -20,8 +20,8 @@ import type {
   WebProof,
   WebSession,
   WebSettingsState,
-} from '@cc-desk-tunnel/protocol';
-import { phrase, type Words } from '@cc-desk-tunnel/i18n';
+} from '@cc-tunnel/protocol';
+import { phrase, type Words } from '@cc-tunnel/i18n';
 import { DomainError, said } from './errors.ts';
 import { Throttle } from './throttle.ts';
 import { WebCertificates } from './web-certificate.ts';
@@ -67,6 +67,7 @@ export type WebAccessOptions = {
   directory: string;
   dataDir: string;
   tls?: { cert: string | Buffer; key: string | Buffer };
+  managedWeb?: boolean;
   reverseProxy?: boolean;
   host?: string;
   now?: () => number;
@@ -147,6 +148,8 @@ export class WebAccess {
       .run(JSON.stringify(defaults), randomUUID());
     const row = this.record();
     this.settings = webStoredSettingsSchema.parse(JSON.parse(row.settings));
+    if (options.managedWeb)
+      this.settings = { ...this.settings, enabled: true, domain: '', path: '' };
     this.serverDeviceId = z.uuid().parse(row.device_id);
     this.certificates = new WebCertificates({
       dataDir: options.dataDir,
@@ -464,6 +467,8 @@ export class WebAccess {
       fail('web_desktop_only', phrase('service:web.settingDesktopOnly'));
     this.reauthenticate(proof, context);
     const next = { ...this.settings, ...values };
+    if (this.options.managedWeb && (!next.enabled || next.path || next.domain))
+      fail('web_invalid_settings', phrase('service:web.managedSetting'));
     this.certificates.validateDomain(next.domain);
     const proxies = next.trustedProxies.map(ip);
     if (proxies.some((value) => !isIP(value)) || (next.proxyEnabled && !proxies.length))

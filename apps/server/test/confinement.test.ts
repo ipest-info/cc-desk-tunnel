@@ -56,7 +56,7 @@ test('the rules join the auto mode settings already there, each once', () => {
 });
 
 test('the CLI gets the provider settings as they are read here, with a session’s rules', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-settings-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-settings-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, 'provider.json');
   writeFileSync(path, '{"env":{"ANTHROPIC_BASE_URL":"https://gateway.example"}}');
@@ -98,7 +98,7 @@ test(
   { skip: process.platform !== 'linux' && 'Landlock is Linux only', timeout: 60_000 },
   async (t) => {
     if (!(await landlockAvailable())) return t.skip('the kernel has no Landlock');
-    const root = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-confined-'));
+    const root = mkdtempSync(join(tmpdir(), 'cc-tunnel-confined-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const dataDir = join(root, 'state');
     const program = join(root, 'program');

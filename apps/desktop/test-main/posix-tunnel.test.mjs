@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { WebSocket } from 'ws';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { openProxyBridge } from '../electron/proxy-bridge.mjs';
 
 // The whole execution channel on one machine, on macOS and Linux: the real service over TLS, the real
@@ -46,7 +46,7 @@ async function connected(t) {
   });
   const port = Number(new URL(await server.listen(0)).port);
   const schedules = join(home, 'schedules.json');
-  // What the bridge tells of its channel, for ccdt of the computer to leave the commands to it.
+  // What the bridge tells of its channel, for cctun of the computer to leave the commands to it.
   const carrying = [];
   const bridge = await openProxyBridge(
     {
@@ -54,7 +54,7 @@ async function connected(t) {
       fingerprint: new X509Certificate(tls.cert).fingerprint256,
     },
     {
-      environment: { CC_DESK_TUNNEL_SCHEDULES: schedules },
+      environment: { CC_TUNNEL_SCHEDULES: schedules },
       shellPath: '/bin/zsh',
       env: { ...process.env, HOME: home, ZDOTDIR: home },
       cwd: home,
@@ -123,16 +123,16 @@ test(
   async (t) => {
     const device = await connected(t);
     const config = await readFile(device.config, 'utf8');
-    assert.match(config, /^Host device-zsh\n {2}RemoteCommand exec "\$CC_DESK_TUNNEL_SHELL" -s\n/m);
+    assert.match(config, /^Host device-zsh\n {2}RemoteCommand exec "\$CC_TUNNEL_SHELL" -s\n/m);
     assert.match(config, /^Host device device-zsh$/m);
     assert.match(config, /ControlMaster auto/);
     // A script as the system prompt has it written: begun in the project, any length, its exit code kept.
     const result = await device.script(
-      `cd -- '${device.project}'\nprintf '%s\\n' "$PWD" "$CC_DESK_TUNNEL_SCHEDULES"\nprintf '内容' > '文件 一.txt'\nexit 5\n`,
+      `cd -- '${device.project}'\nprintf '%s\\n' "$PWD" "$CC_TUNNEL_SCHEDULES"\nprintf '内容' > '文件 一.txt'\nexit 5\n`,
     );
     assert.deepEqual(result.stdout.split('\n'), [device.project, device.schedules, '']);
     assert.equal(result.code, 5);
-    assert.equal((await device.command('printf %s "$CC_DESK_TUNNEL_SHELL"')).stdout, '/bin/zsh');
+    assert.equal((await device.command('printf %s "$CC_TUNNEL_SHELL"')).stdout, '/bin/zsh');
     // Together, over the one connection the first of them opened.
     const together = await Promise.all(
       Array.from({ length: 10 }, (_, index) => device.script(`sleep 0.2\nprintf '%s' ${index}\n`)),
@@ -184,7 +184,7 @@ test('closing the client ends what its commands were running', posix, async (t) 
   }
 });
 
-// A window that lets its connection go as soon as the bridge says it closed, as ccdt does, is still told why it was
+// A window that lets its connection go as soon as the bridge says it closed, as cctun does, is still told why it was
 // given up, here a computer without an SFTP server. Cut at once, the reason was lost with the socket's buffer.
 test(
   'a connection given up tells the window why before it ends',

@@ -1,4 +1,4 @@
-import { isWindowsPath, pathKey } from '@cc-desk-tunnel/protocol';
+import { isWindowsPath, pathKey } from '@cc-tunnel/protocol';
 import { localeOf } from './i18n.ts';
 import type { T } from './i18n.ts';
 

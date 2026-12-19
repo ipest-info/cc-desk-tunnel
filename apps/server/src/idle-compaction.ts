@@ -1,7 +1,7 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { idleCompactionSchema } from '@cc-desk-tunnel/protocol';
-import type { EventPayload, IdleCompaction } from '@cc-desk-tunnel/protocol';
+import { idleCompactionSchema } from '@cc-tunnel/protocol';
+import type { EventPayload, IdleCompaction } from '@cc-tunnel/protocol';
 
 type Metrics = Extract<EventPayload, { type: 'native.metrics' }>;
 

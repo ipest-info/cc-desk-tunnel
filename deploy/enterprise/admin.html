@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>企业管理平台 · CCTUN</title>
+    <link rel="stylesheet" href="/admin.css" />
+    <link rel="stylesheet" href="/console.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#48d7bc" />
+            <path stroke="#122e36" stroke-width="2.5" fill="none" d="m7 10 6 6-6 6m9 0h9" /></svg
+          >CCTUN <span>企业管理平台</span>
+        </div>
+        <div class="session">
+          <span id="mode">连接中</span><span id="who"></span
+          ><button id="logout" hidden>退出登录</button>
+        </div>
+      </div>
+    </header>
+    <section id="signin" hidden>
+      <form id="login">
+        <h1 id="login-title">登录工作空间</h1>
+        <p id="login-note"></p>
+        <label
+          >登录名<input
+            id="username"
+            autocomplete="username"
+            required
+            pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"
+            minlength="2"
+            maxlength="32"
+            placeholder="2 至 32 位小写字母、数字或连字符"
+        /></label>
+        <label
+          >后台密码<input
+            type="password"
+            id="password"
+            required
+            autocomplete="current-password"
+            minlength="12"
+            maxlength="256"
+            placeholder="至少 12 个字符"
+        /></label>
+        <p id="login-error" role="alert" class="error"></p>
+        <button type="submit" class="primary">登录</button>
+      </form>
+    </section>
+    <main hidden>
+      <nav aria-label="管理分类" hidden>
+        <button data-tab="home">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg
+          >工作台
+        </button>
+        <button data-tab="employees">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path
+              d="M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4q6 3 0 6M17 13q5 1 5 7"
+            /></svg
+          ><span id="workspace-label">工作空间管理</span>
+        </button>
+        <button data-tab="servers">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4" /></svg
+          >服务器管理
+        </button>
+        <button data-tab="browser">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M3 4h18v16H3zM3 9h18M6 6.5h.1M9 6.5h.1" /></svg
+          >浏览器环境
+        </button>
+        <button data-tab="models">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M12 2l8 4v6q0 6-8 10-8-4-8-10V6zM8 12l3 3 5-6" /></svg
+          >模型授权
+        </button>
+        <button data-tab="monitor">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M4 3v18h17M8 16v-5M13 16V5M18 16V9" /></svg
+          >用量统计
+        </button>
+        <button data-tab="events">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4" /></svg
+          >审计日志
+        </button>
+        <button data-tab="accounts" hidden>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg
+          >用户管理
+        </button>
+        <button data-tab="downloads"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>客户端下载</button>
+        <button data-tab="help"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 2v2"/></svg>帮助中心</button>
+      </nav>
+      <div class="content">
+        <div class="heading">
+          <div>
+            <h1>员工工作空间</h1>
+            <p id="notice" role="status">正在读取开通清单…</p>
+          </div>
+          <button id="add" class="primary" hidden>新增工作空间</button>
+        </div>
+        <section aria-label="资源分配" id="summary"></section>
+        <section id="capacity" hidden aria-label="资源与费用概览"></section>
+        <div class="toolbar">
+          <select id="usage-filter" hidden aria-label="用量筛选">
+            <option value="all">全部工作空间</option>
+            <option value="alert">预算预警</option>
+            <option value="missing">数据待核实</option></select
+          ><input
+            type="search"
+            placeholder="搜索工作空间或服务器"
+            aria-label="搜索工作空间或服务器"
+          /><select id="filter" aria-label="筛选状态">
+            <option value="all">全部状态</option>
+            <option value="healthy">服务健康</option>
+            <option value="unprovisioned">未开通</option>
+            <option value="disabled">已停用</option>
+            <option value="changed">待应用</option>
+            <option value="problem">需关注</option></select
+          ><button id="refresh" disabled>刷新状态</button>
+        </div>
+        <p id="message" role="status"></p>
+        <section id="rows" aria-label="管理列表"></section>
+        <footer>服务健康仅代表 CCTUN 实例运行正常。请在员工端验证账号与模型可用性。</footer>
+      </div>
+    </main>
+    <dialog id="server-dialog">
+      <form id="server-form" autocomplete="off"><h2>添加 SSH 服务器</h2>
+      <p>将部署公钥追加到目标用户的 ~/.ssh/authorized_keys。目标机需安装 Docker 和 Compose v2，使用 root 或免交互 sudo。</p>
+      <textarea id="public-key" aria-label="部署公钥" rows="3" readonly></textarea>
+      <button type="button" id="copy-key">复制部署公钥</button>
+      <fieldset><label>服务器编号<input name="id" required placeholder="例如 node-01" pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"/></label>
+      <label>主机名或 IPv4<input name="host" required placeholder="node.example.com"/></label>
+      <label>SSH 用户<input name="user" required value="root"/></label><label>SSH 端口<input type="number" name="port" required min="1" max="65535" value="22"/></label>
+      <label class="wide">目标机 Ed25519 主机公钥<input name="hostKey" required placeholder="ssh-ed25519 AAAA…"/><small>通过可信终端读取 /etc/ssh/ssh_host_ed25519_key.pub，勿填写私钥。</small></label></fieldset>
+      <p id="server-error" class="error" role="alert"></p><div class="buttons"><button type="button" id="server-close">取消</button><button class="primary">保存服务器</button></div></form>
+    </dialog>
+    <dialog id="client-dialog"><div class="client-details"><h2 id="client-title">客户端参数</h2><p>桌面端与命令行共用 WSS 地址。运行 cctun login 后按提示输入地址和连接凭据。网页端首次登录还需输入凭据和已启用的动态码。</p><div id="client-fields"></div><p id="secret-note" role="status"></p><div class="buttons"><button id="get-client">客户端下载</button><button id="get-help">登录教程</button><button id="client-close">关闭</button></div></div></dialog>
+    <dialog id="budget-dialog" aria-labelledby="budget-title">
+      <form id="budget-form">
+        <h2 id="budget-title">设置月度预算</h2>
+        <fieldset>
+          <label class="wide"
+            >每月预算（美元）<input
+              id="budget-amount"
+              type="number"
+              min="0.01"
+              max="1000000"
+              step="0.01"
+              required
+          /></label>
+        </fieldset>
+        <p>
+          按 UTC 自然月统计，每月沿用。达到 80% 和 100%
+          时在页面提醒，任务继续运行。实际费用请核对供应商账单。
+        </p>
+        <p id="budget-error" role="alert" class="error"></p>
+        <div class="buttons">
+          <button type="button" class="danger" id="budget-clear">取消预算</button
+          ><button type="button" id="budget-cancel">关闭</button
+          ><button class="primary" type="submit">保存预算</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title">
+      <form id="delete-form"><h2 id="delete-title">删除工作空间</h2>
+        <p id="delete-note"></p>
+        <label>输入工作空间编号确认<input name="confirmId" required autocomplete="off" /></label>
+        <p id="delete-error" role="alert" class="error"></p>
+        <div class="buttons"><button type="button" id="delete-cancel">取消</button><button type="submit" class="danger">确认删除</button></div>
+      </form>
+    </dialog>
+    <dialog id="editor" aria-labelledby="dialog-title">
+      <form id="editor-form" autocomplete="off">
+        <div class="heading">
+          <h2 id="dialog-title"></h2>
+          <button type="button" aria-label="关闭" id="close">×</button>
+        </div>
+        <fieldset id="person">
+          <label
+            >工作空间编号<input
+              name="id"
+              required
+              minlength="2"
+              maxlength="32"
+              placeholder="例如 carol"
+          /></label>
+          <label>节点端口<input name="port" required type="number" min="1024" max="65535" /></label>
+          <label
+            >授权方式<select name="mode">
+              <option value="terminal">Claude Code 终端</option>
+              <option value="api-key">企业 API</option>
+            </select></label
+          >
+          <label>部署服务器<select name="server"></select></label>
+          <label class="wide">访问方式<select name="entryMode">
+            <option value="shared">后台域名 + 独立 HTTPS 端口（复用证书）</option>
+            <option value="subdomain">独立子域名（自行配置证书和反向代理）</option>
+          </select></label>
+          <label class="wide">员工 HTTPS 端口<input name="httpsPort" required type="number" min="1024" max="65535" /></label>
+          <p class="wide" id="entry-note"></p>
+          <label
+            >CPU 核数<input name="cpus" type="number" required min="0.25" max="32" step="any"
+          /></label>
+          <label
+            >内存上限（MiB）<input name="memoryMiB" type="number" required min="1024" max="65536"
+          /></label>
+          <label
+            >最大并发任务<input name="maxRuns" type="number" required min="1" max="32"
+          /></label>
+          <p id="mode-note"></p>
+        </fieldset>
+        <fieldset id="network-fields"><label class="wide">网络代理<select name="route"><option value="proxy">填写 HTTP / HTTPS 代理</option><option value="keep">保留原代理及账密</option><option value="rotate">保留地址，更新账号和密码</option><option value="reuse">复用已有工作空间代理</option></select></label>
+          <label class="wide" hidden>来源工作空间<select name="reuseFrom" required disabled></select><small>复制该空间当前保存的地址和账密。后续更改互不联动，浏览器代理名称需单独核对。</small></label>
+          <small class="wide" id="sharing" role="status"></small>
+          <label class="wide"
+            >HTTP / HTTPS 代理地址<input
+              type="url"
+              name="proxy"
+              placeholder="https://proxy.example.com:8443"
+              maxlength="280"
+              autocomplete="off"
+              required
+            /><small>可直接粘贴带账号和密码的代理 URL，系统会自动拆分。建议使用 HTTPS。</small></label>
+          <label>代理账号<input name="proxyUser" autocomplete="off" required maxlength="256" placeholder="必填，不含冒号" /></label>
+          <label>代理密码<input name="proxyPassword" type="password" autocomplete="new-password" required maxlength="1024" placeholder="必填，保存后不回显" /></label>
+          <label class="wide"
+            >RoxyBrowser 已有代理名称<input
+              name="browserProxy"
+              placeholder="如 Office A，登录时选择同一代理"
+              maxlength="64"
+            /><small>该名称将显示在员工的登录向导中。请确保员工可使用对应代理。</small></label
+          >
+        </fieldset>
+        <p id="hint"></p>
+        <p role="alert" id="error"></p>
+        <div class="buttons">
+          <button id="cancel" type="button">取消</button
+          ><button class="primary" type="submit">保存工作空间</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="handoff" aria-labelledby="handoff-title">
+      <div class="heading">
+        <h2 id="handoff-title">交付指引</h2>
+        <button type="button" id="dismiss" aria-label="关闭">×</button>
+      </div>
+      <p>发送前确认网关和域名已配置。员工可在「我的工作空间 → 客户端参数」获取连接凭据。</p>
+      <textarea id="instructions" aria-label="员工连接与授权步骤" readonly rows="10"></textarea>
+      <div class="buttons">
+        <span id="copied" role="status"></span><button class="primary" id="copy">复制指引</button>
+      </div>
+    </dialog>
+    <dialog id="account-dialog" aria-labelledby="account-title">
+      <form id="account-form" autocomplete="off">
+        <h2 id="account-title">邀请成员</h2>
+        <fieldset>
+          <label
+            >登录名<input
+              id="account-name"
+              required
+              pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"
+              minlength="2"
+              maxlength="32"
+              placeholder="例如 alice"
+          /></label>
+          <label
+            >成员角色<select id="role">
+              <option value="employee">员工</option>
+              <option value="auditor">审计员</option>
+              <option value="admin">管理员</option>
+            </select></label
+          >
+<div class="wide" id="workspace-choice">工作空间权限（可多选）<div id="grants"></div></div>
+        </fieldset>
+        <p id="role-note"></p>
+        <p role="alert" id="account-error" class="error"></p>
+        <div class="buttons">
+          <button type="button" id="account-cancel">取消</button
+          ><button class="primary" type="submit">生成邀请</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="invitation" aria-labelledby="invite-title">
+      <h2 id="invite-title">一次性邀请</h2>
+      <p id="invite-note"></p>
+      <label>激活链接<input id="invite-link" readonly /></label>
+      <p>
+        链接只显示一次，有效期 24 小时。请私下交给本人，并确认对方能访问链接中的管理后台地址。
+      </p>
+      <div class="buttons">
+        <button id="invite-close">关闭</button
+        ><button id="invite-copy" class="primary">复制邀请链接</button>
+      </div>
+    </dialog>
+  </body>
+</html>

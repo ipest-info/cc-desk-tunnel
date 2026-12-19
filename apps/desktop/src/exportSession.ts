@@ -1,4 +1,4 @@
-import type { Session, SessionEvent } from '@cc-desk-tunnel/protocol';
+import type { Session, SessionEvent } from '@cc-tunnel/protocol';
 import type { ProxyClient } from './client.ts';
 import { localeOf, t } from './i18n.ts';
 import { conversation, planOf } from './transcript.ts';

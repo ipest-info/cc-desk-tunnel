@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createI18n } from '@cc-desk-tunnel/i18n';
+import { createI18n } from '@cc-tunnel/i18n';
 import {
   QUIET_DEVICES_MAX,
   getPrefs,

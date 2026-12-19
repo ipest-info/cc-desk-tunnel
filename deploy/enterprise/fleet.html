@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>客户节点 · CCTUN</title>
+    <link rel="stylesheet" href="/admin.css" />
+    <link rel="stylesheet" href="/customers.css" />
+    <script type="module" src="/fleet.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">CCTUN <span>服务商运维</span></div>
+        <span id="mode">只读视图</span>
+      </div>
+    </header>
+    <main class="wrap fleet">
+      <div class="heading">
+        <h1>客户节点</h1>
+        <button class="primary" id="add" aria-label="新增客户" hidden>新增客户</button>
+      </div>
+      <p id="notice">仅显示节点资源摘要。员工资料、会话与模型凭据保留在客户侧。</p>
+      <nav id="pages" aria-label="服务商管理" hidden>
+        <button data-page="customers">客户与授权</button>
+        <button data-page="nodes">节点监控</button>
+        <button data-page="history">变更记录</button>
+      </nav>
+      <section id="portfolio" hidden>
+        <div class="capacity-grid" id="customer-totals"></div>
+        <div class="toolbar">
+          <input
+            type="search"
+            id="keyword"
+            aria-label="搜索客户"
+            placeholder="搜索客户名称或代号"
+          />
+          <select id="license" aria-label="授权筛选">
+            <option value="">全部客户</option>
+            <option value="due">即将到期</option>
+            <option value="expired">已到期</option>
+            <option value="over">席位超额</option>
+            <option value="incomplete">数据待核实</option>
+            <option value="unset">待设置</option>
+          </select>
+          <button id="reload-customers">刷新档案</button>
+        </div>
+        <section id="clients" aria-label="客户档案"></section>
+        <footer>
+          席位按 15
+          分钟内的工作空间清单合计，包含已停用和未开通的工作空间。到期日按北京时间计算，当日仍有效。超额或到期只提醒。
+        </footer>
+      </section>
+      <section id="history" hidden>
+        <div id="changes"></div>
+        <footer>显示最近 100 条成功变更。来源区分本机控制台和命令行。</footer>
+      </section>
+      <div id="nodes">
+        <section id="summary" aria-label="所选客户概览"></section>
+        <div class="toolbar">
+          <select aria-label="选择客户" id="tenant">
+            <option value="">全部客户</option>
+          </select>
+          <select aria-label="节点状态" id="state">
+            <option value="">全部状态</option>
+            <option value="attention">需关注</option>
+            <option value="ok">采样完整</option>
+            <option value="revoked">已撤销</option>
+          </select>
+          <select aria-label="上报状态" id="delivery">
+            <option value="">全部上报方式</option>
+            <option value="online">上报正常</option>
+            <option value="lost">上报中断</option>
+            <option value="manual">仅手工导入</option>
+            <option value="waiting">尚无摘要</option>
+          </select>
+          <button id="refresh">刷新摘要</button>
+        </div>
+        <p id="message"></p>
+        <section id="rows" aria-label="节点列表"></section>
+        <footer>
+          连续 3 分钟未收到自动上报会标记中断。手工导入不会更新上报时间。摘要超过 15
+          分钟会标为过期。 清单总数包含停用与未开通的工作空间，实际运行状态请在客户节点核实。
+        </footer>
+      </div>
+      <p role="status" id="feedback"></p>
+    </main>
+    <dialog id="editor" aria-labelledby="form-title">
+      <form id="edit-form" autocomplete="off">
+        <h2 id="form-title"></h2>
+        <fieldset id="profile-fields">
+          <label
+            >客户代号<input
+              name="tenant"
+              required
+              pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"
+              maxlength="32"
+              placeholder="例如 acme"
+          /></label>
+          <label>客户名称<input name="name" required maxlength="64" /></label>
+          <label class="wide"
+            >客户管理员称呼（选填）<input
+              name="contact"
+              maxlength="64"
+              placeholder="仅用于联系，不创建登录账号"
+          /></label>
+          <label>授权席位<input type="number" name="seats" min="1" max="1000000" required /></label>
+          <label
+            >授权到期日<input type="date" name="expires" required min="2000-01-01" max="9999-12-31"
+          /></label>
+        </fieldset>
+        <fieldset id="node-fields">
+          <label class="wide"
+            >节点代号<input
+              name="node"
+              required
+              pattern="[a-z][a-z0-9\-]{0,30}[a-z0-9]"
+              maxlength="32"
+              placeholder="例如 east-01"
+          /></label>
+          <label class="wide" id="public-key"
+            >节点公钥<input name="key" required minlength="43" maxlength="43"
+          /></label>
+        </fieldset>
+        <p id="hint"></p>
+        <p class="error" id="form-error" role="alert"></p>
+        <div class="buttons">
+          <button type="button" id="cancel">取消</button
+          ><button class="primary" id="submit">保存档案</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

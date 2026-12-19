@@ -30,7 +30,7 @@ import {
   UserRound,
   Wifi,
 } from 'lucide-react';
-import type { T } from '@cc-desk-tunnel/i18n';
+import type { T } from '@cc-tunnel/i18n';
 import type { Section } from './SettingsPage.tsx';
 
 // The help's articles. What does not change with the language is written once here: the articles' ids, groups and
@@ -281,7 +281,7 @@ const shapes: ArticleShape[] = [
         ],
       },
     ],
-    related: ['devices', 'conversation', 'ccdt'],
+    related: ['devices', 'conversation', 'cctun'],
   },
   {
     id: 'conversation',
@@ -597,7 +597,7 @@ const shapes: ArticleShape[] = [
       { kind: 'p', key: 'p2' },
       { kind: 'figure', name: 'forward-request' },
       { kind: 'prompts', key: 'prompts1' },
-      { kind: 'heading', id: 'ccdt' },
+      { kind: 'heading', id: 'cctun' },
       { kind: 'code', key: 'code1' },
       { kind: 'p', key: 'p3' },
       { kind: 'list', key: 'list1' },
@@ -626,7 +626,7 @@ const shapes: ArticleShape[] = [
       { kind: 'heading', id: 'claude' },
       { kind: 'p', key: 'p2' },
       { kind: 'prompts', key: 'prompts1' },
-      { kind: 'heading', id: 'ccdt' },
+      { kind: 'heading', id: 'cctun' },
       { kind: 'code', key: 'code1' },
       { kind: 'p', key: 'p3' },
       { kind: 'heading', id: 'servers' },
@@ -636,7 +636,7 @@ const shapes: ArticleShape[] = [
       { kind: 'list', key: 'list1' },
       { kind: 'callout', key: 'note1', tone: 'note' },
     ],
-    related: ['forwards', 'devices', 'always-online', 'ccdt'],
+    related: ['forwards', 'devices', 'always-online', 'cctun'],
   },
   {
     id: 'built-in-browser',
@@ -707,7 +707,7 @@ const shapes: ArticleShape[] = [
         tone: 'note',
       },
     ],
-    related: ['remote-ops', 'ccdt'],
+    related: ['remote-ops', 'cctun'],
   },
   {
     id: 'browser',
@@ -736,7 +736,7 @@ const shapes: ArticleShape[] = [
   },
   // Terminal and agents
   {
-    id: 'ccdt',
+    id: 'cctun',
     group: 'agents',
     icon: SquareTerminal,
     blocks: [
@@ -825,7 +825,7 @@ const shapes: ArticleShape[] = [
         tone: 'tip',
       },
     ],
-    related: ['acp', 'ccdt'],
+    related: ['acp', 'cctun'],
   },
   {
     id: 'acp',
@@ -851,7 +851,7 @@ const shapes: ArticleShape[] = [
         tone: 'note',
       },
     ],
-    related: ['agents', 'ccdt'],
+    related: ['agents', 'cctun'],
   },
   // Quota and account
   {
@@ -877,7 +877,7 @@ const shapes: ArticleShape[] = [
         ],
       },
     ],
-    related: ['ccdt', 'context', 'model-settings'],
+    related: ['cctun', 'context', 'model-settings'],
   },
   {
     id: 'account',
@@ -911,7 +911,7 @@ const shapes: ArticleShape[] = [
         kind: 'actions',
         key: 'apiKeyActions',
         since: '0.3.30',
-        targets: [{ settings: 'account' }, { article: 'ccdt' }],
+        targets: [{ settings: 'account' }, { article: 'cctun' }],
       },
     ],
     related: ['quota', 'safety'],

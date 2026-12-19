@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { once } from 'node:events';
-import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpServer, get as httpGet } from 'node:http';
 import { connect as connectTcp } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -10,10 +10,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { WebSocket } from 'ws';
-import { PROTOCOL_VERSION, serverMessageSchema } from '@cc-desk-tunnel/protocol';
-import type { Project, ServerMessage, Session, SessionEvent } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION, serverMessageSchema } from '@cc-tunnel/protocol';
+import type { Project, ServerMessage, Session, SessionEvent } from '@cc-tunnel/protocol';
 import { readIdleCompaction } from '../src/idle-compaction.ts';
 import { quotas } from '../src/claude.ts';
+import { clearServiceVariables, environmentConfig } from '../src/config.ts';
 import { createProxyServer, upgradeHeld } from '../src/server.ts';
 import { SessionStore } from '../src/store.ts';
 import { serviceVersion } from '../src/updates.ts';
@@ -77,7 +78,7 @@ class Client {
 }
 
 async function fixture(t: TestContext, stepMs = 2, graceMs?: number) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-test-'));
   const server = createProxyServer({ token, dataDir: directory, stepMs, graceMs });
   const url = await server.listen(0);
   const clients: Client[] = [];
@@ -285,8 +286,10 @@ test('requires authentication, rejects wrong token/version/origin and accepts he
     f.clients.push(client);
     const message = await client.open(badToken, version);
     assert.ok(message.type === 'connection.error' && message.code === code);
-    // Only a client holding the token learns which version runs here.
+    // Only a client holding the token learns which version runs here, and the protocol it speaks: a build between
+    // two releases carries the last one's number.
     assert.equal(message.service, code === 'unauthorized' ? undefined : serviceVersion());
+    assert.equal(message.protocol, code === 'unauthorized' ? undefined : PROTOCOL_VERSION);
   }
   const denied = new Client(f.url, 'https://untrusted.example');
   f.clients.push(denied);
@@ -888,7 +891,7 @@ test('simulated upstream errors are terminal and session deletion removes histor
 });
 
 test('restart recovery closes interrupted tools and does not replay side effects', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-recovery-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-recovery-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const store = new SessionStore(directory);
   const session = store.create(randomUUID(), '重启', 'D:\\项目', device);
@@ -1283,7 +1286,7 @@ test('offline mode cannot open a native terminal or accept unauthenticated termi
 });
 
 test('restart marks pending native sends unconfirmed and never queues them again', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-input-recovery-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-input-recovery-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const store = new SessionStore(directory);
   const session = store.create(randomUUID(), '消息恢复', 'D:\\项目', device);
@@ -1356,13 +1359,10 @@ test('a service that follows no releases says so and reports its version at sign
 });
 
 test('the newest client installer is announced on sign-in and downloads only with the token', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-test-'));
   mkdirSync(join(directory, 'client'));
-  writeFileSync(join(directory, 'client', 'CC-Desk-Tunnel-Setup-0.9.0-x64.exe'), 'old');
-  writeFileSync(
-    join(directory, 'client', 'CC-Desk-Tunnel-Setup-0.10.1-x64.exe'),
-    'installer bytes',
-  );
+  writeFileSync(join(directory, 'client', 'CC-Tunnel-Setup-0.9.0-x64.exe'), 'old');
+  writeFileSync(join(directory, 'client', 'CC-Tunnel-Setup-0.10.1-x64.exe'), 'installer bytes');
   writeFileSync(join(directory, 'client', 'notes.txt'), 'ignored');
   const server = createProxyServer({ token, dataDir: directory });
   const url = await server.listen(0);
@@ -1753,7 +1753,7 @@ test('the quota is the account’s: a new connection is handed what the service 
 
 test('clients connected before the installer for clients has arrived are told of it once it has', async (t) => {
   const version = serviceVersion();
-  const name = `CC-Desk-Tunnel-Setup-${version}-x64.exe`;
+  const name = `CC-Tunnel-Setup-${version}-x64.exe`;
   const installer = Buffer.alloc(5000, 7);
   const sha256 = createHash('sha256').update(installer).digest('hex');
   // The release page holds the installer back until the client has connected.
@@ -1776,7 +1776,7 @@ test('clients connected before the installer for clients has arrived are told of
     else response.writeHead(404).end();
   });
   await new Promise<void>((resolve) => page.listen(0, '127.0.0.1', resolve));
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-test-'));
   const server = createProxyServer({
     token,
     dataDir: directory,
@@ -2052,3 +2052,129 @@ test('withdrawing a message that already went out reports it gone', async (t) =>
     1,
   );
 });
+
+// main.ts clears the service's variables before it makes the server, so what the server needs of them is read with
+// the rest of the configuration: a workspace behind the gateway answered its page with an empty 404 before.
+test('a managed workspace started from its environment opens its Web entry at the gateway root', async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'cctun-managed-web-'));
+  const web = join(dataDir, 'web');
+  mkdirSync(web);
+  writeFileSync(join(web, 'index.html'), '<!doctype html><title>CCTUN</title>');
+  const env: NodeJS.ProcessEnv = {
+    PROXY_ADAPTER: 'claude-code',
+    PROXY_TOKEN: token,
+    PROXY_TLS_MODE: 'reverse-proxy',
+    PROXY_WORKSPACE_ID: 'alice',
+    PROXY_WORKSPACE_MODE: 'terminal',
+    PROXY_MANAGED_WEB: '1',
+    HTTPS_PROXY: 'http://proxy.invalid:8080',
+  };
+  const { options } = environmentConfig(env, dataDir);
+  clearServiceVariables(env);
+  const server = createProxyServer({
+    ...options,
+    dataDir,
+    webDirectory: web,
+    claude: { executable: join(dataDir, 'unused') },
+    tunnel: { probe: async () => {} },
+    workspaceProbe: async () => ({ status: 'reachable' as const, http: 404, checkedAt: 1234 }),
+    graceMs: 0,
+  });
+  const url = new URL(await server.listen(0));
+  // Closed first: Windows does not remove a directory whose files the server still holds.
+  t.after(async () => {
+    await server.close();
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const [response] = await once(
+    httpGet({
+      host: url.hostname,
+      port: url.port,
+      path: '/',
+      headers: { host: 'ai.example.com:28001', 'x-real-ip': '203.0.113.7' },
+    }),
+    'response',
+  );
+  const body = await new Promise<string>((resolve) => {
+    let text = '';
+    response.on('data', (chunk: Buffer) => (text += chunk));
+    response.on('end', () => resolve(text));
+  });
+  assert.equal(response.statusCode, 200);
+  assert.ok(response.headers['content-security-policy']);
+  assert.match(body, /<title>CCTUN<\/title>/);
+});
+
+for (const mode of ['terminal', 'api-key'] as const) {
+  test(`managed ${mode} workspace enforces its authorization boundary`, async (t) => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'cctun-managed-'));
+    let close = async () => {};
+    // After hooks run in the order they were added: the server is closed before its directory is removed.
+    t.after(async () => {
+      await close();
+      rmSync(dataDir, { recursive: true, force: true });
+    });
+    const workspace = { id: 'alice', mode, network: 'direct' as const };
+    const options = {
+      token,
+      dataDir,
+      workspace,
+      workspaceProbe: async () => ({ status: 'reachable' as const, http: 404, checkedAt: 1234 }),
+      claude: { executable: join(dataDir, 'unused') },
+      reverseProxy: true,
+      tunnel: { probe: async () => {} },
+      graceMs: 0,
+    };
+    const key = 'sk-ant-api03-' + 'x'.repeat(34);
+    if (mode === 'api-key') {
+      assert.throws(() => createProxyServer(options), { code: 'api_key_missing' });
+      const { saveApiKey } = await import('../src/credentials.ts');
+      saveApiKey(dataDir, key);
+    }
+    const server = createProxyServer(options);
+    const client = new Client(await server.listen(0));
+    close = async () => {
+      client.socket.terminate();
+      await server.close();
+    };
+    const ready = await client.open();
+    assert.ok(ready.type === 'ready');
+    assert.deepEqual(ready.workspace, workspace);
+    assert.equal(ready.workspaceCheck, true);
+    const checked = await client.request({ type: 'workspace.check' });
+    const report = await client.wait((m) => m.type === 'workspace.network');
+    assert.ok(checked.type === 'response' && checked.ok && report.type === 'workspace.network');
+    assert.equal(checked.requestId, report.requestId);
+    assert.deepEqual(report.result, { status: 'reachable', http: 404, checkedAt: 1234 });
+    const denied = async (command: object, code: string) => {
+      const response = await client.request(command);
+      assert.ok(response.type === 'response');
+      assert.equal(response.code, code);
+    };
+    for (const command of [
+      { type: 'account.logout' },
+      { type: 'account.use', use: 'subscription' },
+      { type: 'account.apiKey.remove' },
+      { type: 'account.login' },
+    ])
+      await denied(command, 'managed_account');
+    if (mode === 'api-key') {
+      await client.request({ type: 'account.status' });
+      const state = await client.wait((m) => m.type === 'account.state');
+      assert.ok(state.type === 'account.state' && state.use === 'api-key');
+      assert.ok(!JSON.stringify(state).includes(key));
+      rmSync(join(dataDir, 'credentials.json'));
+      await denied({ type: 'account.status' }, 'api_key_missing');
+    } else {
+      const created = await client.request({ type: 'server.session.create', title: 'setup' });
+      assert.ok(created.type === 'response' && created.sessionId);
+      const { sessionId } = created;
+      await denied({ type: 'message.send', sessionId, text: 'test' }, 'terminal_only');
+      await denied({ type: 'session.status', sessionId }, 'terminal_only');
+      await denied(
+        { type: 'queue.add', sessionId, itemId: randomUUID(), text: 'later' },
+        'terminal_only',
+      );
+    }
+  });
+}

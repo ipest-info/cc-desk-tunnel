@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { ProxyClient } from '../src/client.ts';
 import { hostCapabilities } from '../src/host-capabilities.ts';
 import { browserEndpoint, browserSocket } from '../src/browser-api.ts';

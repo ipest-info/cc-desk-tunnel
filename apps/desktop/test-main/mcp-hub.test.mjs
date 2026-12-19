@@ -674,7 +674,7 @@ test('hub serves 1.x stdio, Streamable HTTP, and legacy SSE upstreams to v2 and 
   }, 'v1 disconnect cancellation observed by upstream');
 });
 
-test('hub answers roots/list from X-CCDT-Root header and refuses sampling/createMessage', async (t) => {
+test('hub answers roots/list from X-CCTUN-Root header and refuses sampling/createMessage', async (t) => {
   const base = makeDir(t);
   const projectDir = makeDir(t, 'mcp-root-proj-');
   saveMcpServer(base, 'ctx-srv', {
@@ -696,7 +696,7 @@ test('hub answers roots/list from X-CCDT-Root header and refuses sampling/create
     new HttpClientV2(new URL(`${baseUrl}/mcp/ctx-srv`), {
       requestInit: {
         headers: {
-          'X-CCDT-Root': Buffer.from(projectDir, 'utf8').toString('base64url'),
+          'X-CCTUN-Root': Buffer.from(projectDir, 'utf8').toString('base64url'),
         },
       },
     }),
@@ -1152,7 +1152,7 @@ test('startup failures report concise localized messages, decode GBK stderr, and
     'café',
   );
   assert.equal(commandExists(process.execPath), true);
-  assert.equal(commandExists('definitely-missing-ccdt-binary-xyz-99999'), false);
+  assert.equal(commandExists('definitely-missing-cctun-binary-xyz-99999'), false);
 
   const base = makeDir(t, 'mcp-err-');
   const missingCmd = join(base, 'nope', 'missing.exe');

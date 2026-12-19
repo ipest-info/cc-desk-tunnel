@@ -13,8 +13,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { WebSocket } from 'ws';
-import { PROTOCOL_VERSION, serverMessageSchema } from '@cc-desk-tunnel/protocol';
-import type { ServerMessage } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION, serverMessageSchema } from '@cc-tunnel/protocol';
+import type { ServerMessage } from '@cc-tunnel/protocol';
 import { take } from './fixtures/wait.ts';
 import {
   API_KEY_VARIABLE,

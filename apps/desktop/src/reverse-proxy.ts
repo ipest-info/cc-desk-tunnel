@@ -1,6 +1,6 @@
 import { t } from './i18n.ts';
-import { webDomainSchema, webPathSchema } from '@cc-desk-tunnel/protocol';
-import type { WebCertificateState } from '@cc-desk-tunnel/protocol';
+import { webDomainSchema, webPathSchema } from '@cc-tunnel/protocol';
+import type { WebCertificateState } from '@cc-tunnel/protocol';
 
 export type ProxyConfiguration = {
   domain: string;
@@ -27,7 +27,7 @@ export function proxyCertificateName(
 ) {
   if (certificate?.details?.domain) return certificate.details.domain;
   // Both managed deployment scripts use this SAN for their default self-signed certificate.
-  if (certificate?.mode === 'default' && certificate.selfSigned) return 'cc-desk-tunnel.local';
+  if (certificate?.mode === 'default' && certificate.selfSigned) return 'cc-tunnel.local';
   try {
     const hostname = new URL(connectionUrl).hostname;
     return hostname.includes(':') || !/[a-z]/i.test(hostname) ? '' : hostname;
@@ -79,7 +79,7 @@ ${path.data ? `    redir /${path.data} /${path.data}/?{query} 308\n` : ''}    @w
     }
 }
 `;
-  return `# Place this in the http context (for example, conf.d/cc-desk-tunnel.conf).
+  return `# Place this in the http context (for example, conf.d/cc-tunnel.conf).
 map $http_upgrade $cc_web_connection {
     default upgrade;
     '' close;

@@ -1,9 +1,9 @@
 import { t } from './i18n.mjs';
 import { pick } from './picker.mjs';
 
-// `ccdt account`: the credentials the service starts Claude Code with, as the desktop client's account page has
+// `cctun account`: the credentials the service starts Claude Code with, as the desktop client's account page has
 // them: the subscription sign-in, an API key kept on the service, and which of the two is used. The subscription is
-// signed in to in the desktop client, or with `/login` in a terminal of ccdt; the API key is added, replaced, removed
+// signed in to in the desktop client, or with `/login` in a terminal of cctun; the API key is added, replaced, removed
 // and switched to here as well. A switch applies to runs and terminals started afterwards.
 export async function accountCommand(
   service,
@@ -15,13 +15,17 @@ export async function accountCommand(
     return service.account;
   };
   let account = await read({ type: 'account.status' });
+  if (service.workspace && action) {
+    say(t('service:account.managed'));
+    return 1;
+  }
   if (!action) {
     if (json) {
       out(`${JSON.stringify(described(account))}\n`);
       return 0;
     }
     say(shown(account));
-    if (!input.isTTY) return 0;
+    if (!input.isTTY || service.workspace) return 0;
     // Offered as in the desktop client: switching once there is a key to switch to, adding or replacing one, and
     // removing it.
     const choices = [

@@ -7,7 +7,7 @@ import 'katex/dist/katex.min.css';
 import { isValidElement, memo, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Code, Image } from 'lucide-react';
-import { hostPath } from '@cc-desk-tunnel/protocol';
+import { hostPath } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { CopyButton } from './copy.tsx';
 import { codeLink, isPicture, LinkPlace, linkTarget, localPicture } from './links.ts';

@@ -14,6 +14,12 @@ PROGRAM=/app
 STORE=/data/program
 IMAGE_VERSION="$(node -p "require('/app/apps/desktop/package.json').version")"
 VERSION="$(head -n 1 "$STORE/current" 2>/dev/null || true)"
+# A managed (enterprise) workspace never upgrades itself: the administrator ships the image. Anything under
+# /data/program there was written from inside the container, so it is never started as the service.
+if [[ -n "${PROXY_WORKSPACE_ID:-}" || -n "${PROXY_WORKSPACE_MODE:-}" ]]; then
+  [ -z "$VERSION" ] || echo "Managed workspace: ignoring program $VERSION in $STORE; running $IMAGE_VERSION from the image." >&2
+  VERSION=''
+fi
 if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && -f "$STORE/$VERSION/apps/server/src/main.ts" \
   && "$VERSION" != "$IMAGE_VERSION" \
   && "$(printf '%s\n' "$IMAGE_VERSION" "$VERSION" | sort -V | tail -n 1)" = "$VERSION" ]]; then

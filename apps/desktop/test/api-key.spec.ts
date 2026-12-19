@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { AccountState } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { AccountState } from '@cc-tunnel/protocol';
 import { screenshots } from './helpers.ts';
 
 const KEY = `sk-ant-api03-${'f'.repeat(40)}Wxyz`;

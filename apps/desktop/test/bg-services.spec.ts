@@ -7,8 +7,8 @@ import type { AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
 import type WebSocket from 'ws';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { BgServiceSummary } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { BgServiceSummary } from '@cc-tunnel/protocol';
 import { defaultCertificate } from '../../server/test/fixtures/web-certificates.ts';
 import { connectionArgs, connectionWindow, endStrays, screenshots } from './helpers.ts';
 
@@ -196,9 +196,9 @@ test('background services UI: settings toggle, help article, client list/log/sto
             if ('allowBackgroundServices' in values)
               allowBackgroundServices = values.allowBackgroundServices !== false;
           },
-          workspaceRoots: async () => ['D:\\Documents\\CC Desk Tunnel'],
-          chooseWorkspace: async () => ['D:\\Documents\\CC Desk Tunnel'],
-          createWorkspace: async () => 'D:\\Documents\\CC Desk Tunnel\\2026-12-06\\120000',
+          workspaceRoots: async () => ['D:\\Documents\\CC Tunnel'],
+          chooseWorkspace: async () => ['D:\\Documents\\CC Tunnel'],
+          createWorkspace: async () => 'D:\\Documents\\CC Tunnel\\2026-12-06\\120000',
           removeWorkspace: async () => {},
           asOnDisk: async (p: string) => p,
           foldersExist: async (list: string[]) => list.map(() => true),
@@ -648,9 +648,9 @@ test('side panel Background Tasks view: grouped list, CodeViewer tail follow, st
           releaseNotes: async () => '',
           windowSettings: async () => ({ closeToTray: true, allowBackgroundServices: true }),
           setWindowSettings: async () => {},
-          workspaceRoots: async () => ['D:\\Documents\\CC Desk Tunnel'],
-          chooseWorkspace: async () => ['D:\\Documents\\CC Desk Tunnel'],
-          createWorkspace: async () => 'D:\\Documents\\CC Desk Tunnel\\2026-12-06\\120000',
+          workspaceRoots: async () => ['D:\\Documents\\CC Tunnel'],
+          chooseWorkspace: async () => ['D:\\Documents\\CC Tunnel'],
+          createWorkspace: async () => 'D:\\Documents\\CC Tunnel\\2026-12-06\\120000',
           removeWorkspace: async () => {},
           asOnDisk: async (p: string) => p,
           foldersExist: async (list: string[]) => list.map(() => true),

@@ -15,7 +15,7 @@ const mac = { skip: process.platform !== 'darwin', timeout: 120_000 };
 // A small signed native application in a disposable directory. Its two builds either acknowledge launch or
 // exit without acknowledging it. Neither test needs to run, stop or change the installed desktop client.
 async function fixture(t, { legacy = false } = {}) {
-  const root = await mkdtemp(join(await realpath(tmpdir()), 'ccdt mac-update-'));
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'cctun mac-update-'));
   const stop = join(root, 'stop-fixture');
   const running = join(root, 'fixture-running');
   t.after(async () => {
@@ -24,9 +24,9 @@ async function fixture(t, { legacy = false } = {}) {
     await rm(root, { recursive: true, force: true });
   });
   const source = join(root, 'probe.m');
-  const bundle = join(root, 'CC Desk Tunnel.app');
+  const bundle = join(root, 'CC Tunnel.app');
   const payload = join(root, 'payload');
-  const update = join(payload, 'CC Desk Tunnel.app');
+  const update = join(payload, 'CC Tunnel.app');
   const directory = join(root, 'download');
   await mkdir(directory);
   await writeFile(
@@ -36,7 +36,7 @@ async function fixture(t, { legacy = false } = {}) {
 #include <string.h>
 #include <unistd.h>
 int main(int argc, char **argv) {
-  const char *prefix = "--ccdt-update-receipt=";
+  const char *prefix = "--cctun-update-receipt=";
   const char *receipt = NULL;
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--fail-test-start")) return 1;
@@ -71,10 +71,10 @@ int main(int argc, char **argv) {
     const contents = join(app, 'Contents');
     await mkdir(join(contents, 'MacOS'), { recursive: true });
     const plist = `<?xml version="1.0"?><plist version="1.0"><dict>
-      <key>CFBundleIdentifier</key><string>io.github.ccdesktunnel.desktop</string>
+      <key>CFBundleIdentifier</key><string>io.github.cctunnel.desktop</string>
       <key>CFBundleExecutable</key><string>Probe</string><key>CFBundlePackageType</key><string>APPL</string>
       <key>CFBundleVersion</key><string>${version}</string><key>CFBundleShortVersionString</key><string>${version}</string>
-      ${legacy ? '' : '<key>CCDTUpdateReceipt</key><true/>'}<key>LSUIElement</key><true/>
+      ${legacy ? '' : '<key>CCTUNUpdateReceipt</key><true/>'}<key>LSUIElement</key><true/>
     </dict></plist>`;
     await writeFile(join(contents, 'Info.plist'), plist);
     await exec('/usr/bin/clang', [

@@ -48,7 +48,7 @@ function exec(command, input) {
 const quote = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
 try {
   const home = (await exec('printf %s "$HOME"')).trim();
-  const base = `${home}/.local/share/cc-desk-tunnel`;
+  const base = `${home}/.local/share/cc-tunnel`;
   console.log('Installing ordinary-user runtime...');
   console.log(await exec('bash -s', readFileSync(join(root, 'scripts/install-linux.sh'), 'utf8')));
   const local = join(root, '.local');
@@ -59,7 +59,7 @@ try {
   const certPath = `${base}/tls/server.crt`;
   const keyPath = `${base}/tls/server.key`;
   await exec(
-    `umask 077; mkdir -p ${quote(base + '/tls')}; if [ ! -f ${quote(certPath)} ]; then openssl req -x509 -newkey rsa:3072 -sha256 -nodes -days 365 -subj '/CN=cc-desk-tunnel.local' -addext 'subjectAltName=DNS:cc-desk-tunnel.local' -addext 'basicConstraints=critical,CA:TRUE' -keyout ${quote(keyPath)} -out ${quote(certPath)} >/dev/null 2>&1; fi`,
+    `umask 077; mkdir -p ${quote(base + '/tls')}; if [ ! -f ${quote(certPath)} ]; then openssl req -x509 -newkey rsa:3072 -sha256 -nodes -days 365 -subj '/CN=cc-tunnel.local' -addext 'subjectAltName=DNS:cc-tunnel.local' -addext 'basicConstraints=critical,CA:TRUE' -keyout ${quote(keyPath)} -out ${quote(certPath)} >/dev/null 2>&1; fi`,
   );
   const fingerprint = (
     await exec(`openssl x509 -in ${quote(certPath)} -noout -fingerprint -sha256`)
@@ -110,7 +110,7 @@ try {
   console.log('Installing locked service dependencies...');
   console.log(
     await exec(
-      `tar -xzf ${quote(base + '/service.tar.gz')} -C ${quote(base + '/app')}; cd ${quote(base + '/app')}; export PATH=${quote(base + '/runtime/node/bin')}:$PATH; npm ci --omit=dev --workspace=@cc-desk-tunnel/server --workspace=@cc-desk-tunnel/protocol`,
+      `tar -xzf ${quote(base + '/service.tar.gz')} -C ${quote(base + '/app')}; cd ${quote(base + '/app')}; export PATH=${quote(base + '/runtime/node/bin')}:$PATH; npm ci --omit=dev --workspace=@cc-tunnel/server --workspace=@cc-tunnel/protocol`,
     ),
   );
   // Only stop the exact executable and script previously launched by this deployment. A small machine takes a few
@@ -118,7 +118,7 @@ try {
   const script = `${base}/app/apps/server/src/main.ts`;
   console.log(
     await exec(
-      `pid_file=${quote(base + '/service.pid')}; if [ -f "$pid_file" ]; then pid="$(cat "$pid_file")"; if [ -r "/proc/$pid/cmdline" ] && tr '\\0' '\\n' < "/proc/$pid/cmdline" | grep -Fxq ${quote(script)}; then kill -TERM "$pid"; for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done; fi; fi; cd ${quote(base + '/app')}; nohup ${quote(base + '/runtime/node/bin/node')} --disable-sigusr1 --env-file=${quote(base + '/service.env')} ${quote(script)} </dev/null >${quote(base + '/logs/service.log')} 2>&1 & echo $! > "$pid_file"; for i in $(seq 1 30); do sleep 0.5; curl --cacert ${quote(certPath)} --resolve cc-desk-tunnel.local:${port}:127.0.0.1 -fsS https://cc-desk-tunnel.local:${port}/health 2>/dev/null && exit 0; done; curl --cacert ${quote(certPath)} --resolve cc-desk-tunnel.local:${port}:127.0.0.1 -fsS https://cc-desk-tunnel.local:${port}/health`,
+      `pid_file=${quote(base + '/service.pid')}; if [ -f "$pid_file" ]; then pid="$(cat "$pid_file")"; if [ -r "/proc/$pid/cmdline" ] && tr '\\0' '\\n' < "/proc/$pid/cmdline" | grep -Fxq ${quote(script)}; then kill -TERM "$pid"; for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done; fi; fi; cd ${quote(base + '/app')}; nohup ${quote(base + '/runtime/node/bin/node')} --disable-sigusr1 --env-file=${quote(base + '/service.env')} ${quote(script)} </dev/null >${quote(base + '/logs/service.log')} 2>&1 & echo $! > "$pid_file"; for i in $(seq 1 30); do sleep 0.5; curl --cacert ${quote(certPath)} --resolve cc-tunnel.local:${port}:127.0.0.1 -fsS https://cc-tunnel.local:${port}/health 2>/dev/null && exit 0; done; curl --cacert ${quote(certPath)} --resolve cc-tunnel.local:${port}:127.0.0.1 -fsS https://cc-tunnel.local:${port}/health`,
     ),
   );
   writeFileSync(

@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { WebSocket, WebSocketServer } from 'ws';
-import type { WebCommand, WebSettingsState, WebTotpSetup } from '@cc-desk-tunnel/protocol';
+import type { WebCommand, WebSettingsState, WebTotpSetup } from '@cc-tunnel/protocol';
 import { WebAccess, webStaticPath, type WebContext } from '../src/web-access.ts';
 import { defaultCertificate } from './fixtures/web-certificates.ts';
 import { totp, totpSecret } from '../src/web-totp.ts';
@@ -313,7 +313,7 @@ test('installation badges use independent text of up to three safe graphemes wit
     assert.ok(
       page.includes(`href="./manifest.webmanifest?${query.toString().replaceAll('&', '&amp;')}"`),
     );
-    if (!name) assert.ok(page.includes('<title>CC Desk Tunnel</title>'));
+    if (!name) assert.ok(page.includes('<title>CC Tunnel</title>'));
     const path = `/private/${source.slice(2)}`;
     const svg = await f.http(path);
     assert.equal(svg.status, 200);
@@ -794,4 +794,33 @@ test('strict protocol and stored settings reject unknown or incomplete fields', 
   assert.throws(() => f.command({ type: 'web.settings.update', values: { unknown: true } }));
   f.database.prepare('UPDATE web_settings SET settings = ? WHERE id = 1').run('{}');
   assert.throws(() => f.restart());
+});
+
+test('managed web access opens at the gateway root and still requires authentication', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'cc-managed-web-'));
+  const database = new DatabaseSync(':memory:');
+  const web = new WebAccess({
+    database,
+    token: password,
+    directory,
+    dataDir: directory,
+    reverseProxy: true,
+    managedWeb: true,
+  });
+  t.after(() => {
+    web.close();
+    database.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  assert.equal(web.enabled, true);
+  assert.equal(database.prepare('SELECT count(*) AS n FROM web_sessions').get()?.n, 0);
+  // Even the desktop client cannot turn managed web access off: say who manages it.
+  assert.throws(
+    () =>
+      web.execute(
+        { type: 'web.settings.update', values: { enabled: false }, requestId: randomUUID() },
+        context,
+      ),
+    /administrator/,
+  );
 });

@@ -3,7 +3,7 @@ set -euo pipefail
 
 NODE_VERSION=v24.22.2
 CLAUDE_VERSION=2.1.346
-RUNTIME="${CC_DESK_TUNNEL_RUNTIME:-$HOME/.local/share/cc-desk-tunnel/runtime}"
+RUNTIME="${CC_TUNNEL_RUNTIME:-$HOME/.local/share/cc-tunnel/runtime}"
 case "$(uname -m)" in
   x86_64) ARCH=x64 ;;
   aarch64) ARCH=arm64 ;;
@@ -15,7 +15,7 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 mkdir -p "$RUNTIME"
 if [ -x "$RUNTIME/node/bin/node" ] && [ "$("$RUNTIME/node/bin/node" --version)" != "$NODE_VERSION" ]; then
-  echo "Existing managed Node runtime is not $NODE_VERSION. Choose a new CC_DESK_TUNNEL_RUNTIME directory." >&2
+  echo "Existing managed Node runtime is not $NODE_VERSION. Choose a new CC_TUNNEL_RUNTIME directory." >&2
   exit 1
 fi
 TEMP="$(mktemp -d)"

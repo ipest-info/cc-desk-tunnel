@@ -1,0 +1,25 @@
+{
+  "domain": "ai.example.com",
+  "networks": {
+    "west": {
+      "proxyAuth": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "proxy": "http://west.example.com:8080"
+    },
+    "office": {
+      "proxyAuth": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "proxy": "https://proxy.example.com:8443",
+      "browserProxy": "Office A"
+    }
+  },
+  "employees": [
+    { "id": "alice", "port": 18001, "network": "office", "mode": "terminal" },
+    {
+      "id": "bob",
+      "port": 18002,
+      "network": "west",
+      "mode": "api-key",
+      "memoryMiB": 4096,
+      "maxRuns": 2
+    }
+  ]
+}

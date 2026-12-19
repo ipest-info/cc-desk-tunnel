@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { IdleCompaction } from '@cc-desk-tunnel/protocol';
+import type { IdleCompaction } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import type { ProxyClient } from './client.ts';
 import { idleCompactionFields } from './setting-fields.ts';

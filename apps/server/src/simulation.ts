@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { Command, EventPayload, PermissionMode } from '@cc-desk-tunnel/protocol';
+import type { Command, EventPayload, PermissionMode } from '@cc-tunnel/protocol';
 import { keepPlanning, type PlanDecision } from './claude.ts';
 import type { Run } from './server.ts';
 

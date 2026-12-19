@@ -1,5 +1,5 @@
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
-import type { SessionEvent } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
+import type { SessionEvent } from '@cc-tunnel/protocol';
 
 // The history read from the service, kept in this browser profile (one per connection on the desktop) so that a
 // session opened again shows at once and asks the service only for what came since.

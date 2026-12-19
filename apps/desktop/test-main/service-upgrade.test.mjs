@@ -2,7 +2,7 @@ import { failureText } from '../electron/words.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WebSocket, WebSocketServer } from 'ws';
-import { PROTOCOL_VERSION } from '@cc-desk-tunnel/protocol';
+import { PROTOCOL_VERSION } from '@cc-tunnel/protocol';
 import { probeService, upgradeService } from '../electron/service-upgrade.mjs';
 
 // A 0.3.2 service: signs in only a client of protocol 17, and answers an update check with `found`.
@@ -55,7 +55,7 @@ test('a newer client signs in to an older service with its protocol version and 
 
 test('a service that cannot upgrade from here says why', async () => {
   const manual = (await upgrade('manual')).result;
-  assert.match(failureText(manual), /cc-desk-tunnel upgrade/);
+  assert.match(failureText(manual), /cc-tunnel upgrade/);
   assert.equal(manual.code, 'manual');
   const idle = (await upgrade('idle')).result;
   assert.match(failureText(idle), /没有找到/);

@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { normalizeRemote, reportedRemote } from '@cc-desk-tunnel/protocol';
+import { normalizeRemote, reportedRemote } from '@cc-tunnel/protocol';
 import { SessionStore } from '../src/store.ts';
 import { cliSettings } from '../src/claude.ts';
 import { terminalArguments } from '../src/native-terminal.ts';
@@ -33,12 +33,12 @@ const laptop = { id: randomUUID(), name: '笔记本' };
 const server = { id: randomUUID(), name: '服务端', platform: 'linux' as const };
 
 function temporary(t: TestContext) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-memory-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-memory-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   return directory;
 }
 function fixture(t: TestContext) {
-  const directory = mkdtempSync(join(tmpdir(), 'cc-desk-tunnel-memory-'));
+  const directory = mkdtempSync(join(tmpdir(), 'cc-tunnel-memory-'));
   const claudeConfig = join(directory, 'claude');
   const store = new SessionStore(join(directory, 'data'), { claudeConfig });
   t.after(() => {

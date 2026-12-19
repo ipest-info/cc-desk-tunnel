@@ -1,4 +1,4 @@
-import type { NativeCapabilities } from '@cc-desk-tunnel/protocol';
+import type { NativeCapabilities } from '@cc-tunnel/protocol';
 import type { T } from './i18n.ts';
 
 // A Claude Code command offered after "/" in the message box. It is sent as the message itself, as the CLI takes it.

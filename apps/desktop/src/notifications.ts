@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Session } from '@cc-desk-tunnel/protocol';
+import type { Session } from '@cc-tunnel/protocol';
 import type { ProxyClient } from './client.ts';
 import { say, t } from './i18n.ts';
 import { getPrefs, onPrefs } from './prefs.ts';
@@ -261,7 +261,7 @@ export function useNotifications(client: ProxyClient, viewing: () => string | nu
     inspect();
     return client.subscribe(inspect);
   }, [client, push]);
-  // What a `ccdt` terminal's Claude does is seen by the service alone, which tells when it has said what it had to or
+  // What a `cctun` terminal's Claude does is seen by the service alone, which tells when it has said what it had to or
   // waits for a choice there, unless that terminal is in front of the user.
   useEffect(
     () =>

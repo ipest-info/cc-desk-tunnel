@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { EventPayload, PermissionMode } from '@cc-desk-tunnel/protocol';
+import type { EventPayload, PermissionMode } from '@cc-tunnel/protocol';
 import { runClaude } from '../src/claude.ts';
 import type { PlanDecision } from '../src/claude.ts';
 import { NativeInput } from '../src/native-input.ts';

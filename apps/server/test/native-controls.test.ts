@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Query, SDKResultMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { AccountQuota } from '@cc-desk-tunnel/protocol';
+import type { AccountQuota } from '@cc-tunnel/protocol';
 import {
   nativeCapabilities,
   nativeMetrics,

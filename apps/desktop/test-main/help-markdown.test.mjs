@@ -3,14 +3,14 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { languages } from '@cc-desk-tunnel/i18n';
+import { languages } from '@cc-tunnel/i18n';
 import { helpShapes } from '../src/help-content.ts';
 import { writeHelp } from '../../../scripts/help-markdown.mjs';
 
 // The help as Claude reads it on the server: what the window would do is said in words, and every link leads to a
 // file and a heading that are there.
 test('the help for Claude has every article in each language, and its links lead to what is there', (t) => {
-  const folder = writeHelp(mkdtempSync(join(tmpdir(), 'ccdt-help-')));
+  const folder = writeHelp(mkdtempSync(join(tmpdir(), 'cctun-help-')));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const names = [
     'index.md',

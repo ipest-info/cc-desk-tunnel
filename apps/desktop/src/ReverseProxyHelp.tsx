@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight, Copy } from 'lucide-react';
-import type { WebCertificateState } from '@cc-desk-tunnel/protocol';
+import type { WebCertificateState } from '@cc-tunnel/protocol';
 import { useT } from './i18n.ts';
 import { IconButton } from './ui.tsx';
 import { copyText } from './copy.tsx';
@@ -23,7 +23,7 @@ export default function ReverseProxyHelp({
   const [serverName, setServerName] = useState(() =>
     proxyCertificateName(connectionUrl, certificate),
   );
-  const [trustFile, setTrustFile] = useState('/etc/cc-desk-tunnel/upstream.pem');
+  const [trustFile, setTrustFile] = useState('/etc/cc-tunnel/upstream.pem');
   const [copyState, setCopyState] = useState({ config: '', message: '' });
   let config = '';
   let error = '';
@@ -80,8 +80,8 @@ export default function ReverseProxyHelp({
           <p className="muted">{t('settings:proxy.prepareIntro')}</p>
           <pre>
             <code>
-              openssl x509 -in /srv/cc-desk-tunnel/tls/control.crt -out upstream.pem{'\n'}openssl
-              x509 -in upstream.pem -noout -ext subjectAltName -fingerprint -sha256
+              openssl x509 -in /srv/cc-tunnel/tls/control.crt -out upstream.pem{'\n'}openssl x509
+              -in upstream.pem -noout -ext subjectAltName -fingerprint -sha256
             </code>
           </pre>
           <p className="muted">{t('settings:proxy.prepareCheck')}</p>
